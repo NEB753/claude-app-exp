@@ -1,0 +1,151 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Interaction/FrontiersInteractable.h"
+#include "Weapons/FirearmTypes.h"
+#include "Save/FrontiersSaveable.h"
+#include "FrontiersFirearm.generated.h"
+
+class UBoxComponent;
+class USphereComponent;
+class UStaticMeshComponent;
+class UGrabbableComponent;
+class USoundBase;
+class UNiagaraSystem;
+class AReloadTool;
+class AFrontiersFirearm;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FFirearmReloadStep, AFrontiersFirearm*, Firearm, EReloadStep, Step);
+
+/**
+ * Muzzle-loading long arm with a physically performed reload:
+ *   1. Muzzle up, pour a powder charge (bandolier charger) into the muzzle.
+ *   2. Drop a ball into the muzzle.
+ *   3. Ram it home with the ramrod (RamStrokesRequired strokes).
+ *   4. Open the pan (A/X), prime it with the flask.
+ *   5. Matchlock: light the match cord at a fire (touch the serpentine to it). Flintlock: cock with A/X and close the frizzen.
+ *   6. Pull the trigger. Pan flash -> short ignition delay -> discharge, or a misfire.
+ * All of it is a gameplay state machine: no fluid or chemistry simulation, no per-frame cost when idle.
+ */
+UCLASS(Blueprintable)
+class FRONTIERS1650_API AFrontiersFirearm : public AActor, public IFrontiersInteractable, public IFrontiersSaveable
+{
+	GENERATED_BODY()
+
+public:
+	AFrontiersFirearm();
+
+	// ---------- Components (placeholder geometry; swap meshes in a Blueprint child) ----------
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UBoxComponent> Body;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> StockMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> BarrelMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> SerpentineMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> PanCoverMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> MatchGlowMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USceneComponent> Muzzle;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USphereComponent> MuzzleZone;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USphereComponent> PanZone;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USphereComponent> MatchZone;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UGrabbableComponent> WristGrip;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UGrabbableComponent> ForeGrip;
+
+	// ---------- Config ----------
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm")
+	EFirearmLock Lock = EFirearmLock::Matchlock;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm")
+	FFirearmTuning Tuning;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, SaveGame, Category = "Firearm")
+	FFirearmState State;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|FX")
+	TObjectPtr<UNiagaraSystem> MuzzleSmokeFX;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|FX")
+	TObjectPtr<UNiagaraSystem> PanFlashFX;
+	/** Several shot variants; one is chosen at random with a small pitch variation. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Audio")
+	TArray<TObjectPtr<USoundBase>> ShotSounds;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Audio")
+	TObjectPtr<USoundBase> PanFlashSound;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Audio")
+	TObjectPtr<USoundBase> LockClickSound;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Audio")
+	TObjectPtr<USoundBase> LoadStepSound;
+
+	UPROPERTY(BlueprintAssignable, Category = "Firearm")
+	FFirearmReloadStep OnReloadStep;
+
+	/** Blueprint hook for extra audio/visuals on any step. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Firearm")
+	void ReceiveReloadStep(EReloadStep Step);
+
+	UFUNCTION(BlueprintPure, Category = "Firearm")
+	bool IsReadyToFire() const;
+
+	UFUNCTION(BlueprintPure, Category = "Firearm")
+	FString DescribeState() const;
+
+	/** Called by fires / match sources. */
+	UFUNCTION(BlueprintCallable, Category = "Firearm")
+	void LightMatch();
+
+	/** Rain or water: makes the next ignition very unreliable until dried (not yet driven by weather). */
+	UFUNCTION(BlueprintCallable, Category = "Firearm")
+	void SetWet(bool bNewWet) { State.bWet = bNewWet; }
+
+	// IFrontiersInteractable
+	virtual void OnGrabbed_Implementation(UFrontiersHandComponent* Hand, UGrabbableComponent* Grip) override;
+	virtual void OnReleased_Implementation(UFrontiersHandComponent* Hand, UGrabbableComponent* Grip) override;
+	virtual void OnTriggerPressed_Implementation(UFrontiersHandComponent* Hand) override;
+	virtual void OnPrimaryButton_Implementation(UFrontiersHandComponent* Hand) override;
+	virtual FString GetInteractionHint_Implementation() const override;
+
+	// IFrontiersSaveable
+	virtual void PostRestoreFromSave() override;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	UFUNCTION()
+	void OnMuzzleOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+	UFUNCTION()
+	void OnPanOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+	UFUNCTION()
+	void OnMatchOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+private:
+	void HandleMuzzleTool(AReloadTool* Tool);
+	void HandlePanTool(AReloadTool* Tool);
+	void Step(EReloadStep S, bool bHaptic = true);
+	void SetPanCover(bool bOpen);
+	void IgnitePan();
+	void Discharge();
+	void SlowTick();
+	void UpdateLockVisuals();
+	void UpdateSlowTimer();
+	float MuzzleUp() const;
+	void ConsumeTool(AReloadTool* Tool);
+	void PulseHeldHands(float Amplitude, float Seconds);
+
+	FTimerHandle SlowTickTimer;
+	FTimerHandle IgnitionTimer;
+	FTimerHandle SerpentineResetTimer;
+	float LastRamTime = -10.f;
+	bool bSerpentineDown = false;
+	bool bIgnitionPending = false;
+};

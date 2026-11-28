@@ -1,0 +1,663 @@
+#include "Core/FrontiersVRCharacter.h"
+#include "Frontiers1650.h"
+#include "Interaction/FrontiersHandComponent.h"
+#include "Interaction/GrabbableComponent.h"
+#include "Interaction/HolsterComponent.h"
+#include "Interaction/FrontiersInteractable.h"
+#include "Inventory/InventoryComponent.h"
+#include "Inventory/InventorySlotZone.h"
+#include "Inventory/FrontiersItemTypes.h"
+#include "Survival/SurvivalComponent.h"
+#include "Construction/ConstructionComponent.h"
+#include "Save/FrontiersSaveSubsystem.h"
+
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SphereComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+#include "MotionControllerComponent.h"
+#include "HeadMountedDisplayFunctionLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
+#include "InputAction.h"
+#include "InputModifiers.h"
+#include "UObject/ConstructorHelpers.h"
+#include "TimerManager.h"
+#include "Engine/LocalPlayer.h"
+
+namespace
+{
+	const FName KeyName_LStick(TEXT("OculusTouch_Left_Thumbstick_2D"));
+	const FName KeyName_RStick(TEXT("OculusTouch_Right_Thumbstick_2D"));
+	const FName KeyName_LGrip(TEXT("OculusTouch_Left_Grip_Axis"));
+	const FName KeyName_RGrip(TEXT("OculusTouch_Right_Grip_Axis"));
+	const FName KeyName_LTrigger(TEXT("OculusTouch_Left_Trigger_Axis"));
+	const FName KeyName_RTrigger(TEXT("OculusTouch_Right_Trigger_Axis"));
+	const FName KeyName_X(TEXT("OculusTouch_Left_X_Click"));
+	const FName KeyName_Y(TEXT("OculusTouch_Left_Y_Click"));
+	const FName KeyName_A(TEXT("OculusTouch_Right_A_Click"));
+	const FName KeyName_B(TEXT("OculusTouch_Right_B_Click"));
+	const FName KeyName_LStickClick(TEXT("OculusTouch_Left_Thumbstick_Click"));
+	const FName KeyName_Menu(TEXT("OculusTouch_Left_Menu_Click"));
+
+	UInputAction* MakeAction(UObject* Outer, const TCHAR* Name, EInputActionValueType Type)
+	{
+		UInputAction* A = NewObject<UInputAction>(Outer, FName(Name));
+		A->ValueType = Type;
+		return A;
+	}
+}
+
+AFrontiersVRCharacter::AFrontiersVRCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
+
+	GetCapsuleComponent()->InitCapsuleSize(22.f, 88.f);
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	Move->MaxWalkSpeed = WalkSpeed;
+	Move->bOrientRotationToMovement = false;
+	Move->BrakingDecelerationWalking = 2500.f; // stop crisply: comfort
+	Move->GroundFriction = 10.f;
+	Move->MaxStepHeight = 35.f;
+	Move->SetWalkableFloorAngle(46.f);
+	Move->MaxFlySpeed = 400.f;
+	Move->BrakingDecelerationFlying = 4000.f;
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+
+	VROrigin = CreateDefaultSubobject<USceneComponent>(TEXT("VROrigin"));
+	VROrigin->SetupAttachment(GetCapsuleComponent());
+	VROrigin->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(VROrigin);
+	Camera->bLockToHmd = true;
+
+	MouthZone = CreateDefaultSubobject<USphereComponent>(TEXT("MouthZone"));
+	MouthZone->SetupAttachment(Camera);
+	MouthZone->SetRelativeLocation(FVector(6.f, 0.f, -10.f));
+	MouthZone->InitSphereRadius(10.f);
+	MouthZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	auto MakeController = [this](const TCHAR* Name, FName Source) -> UMotionControllerComponent*
+	{
+		UMotionControllerComponent* MC = CreateDefaultSubobject<UMotionControllerComponent>(Name);
+		MC->SetupAttachment(VROrigin);
+		MC->MotionSource = Source;
+		return MC;
+	};
+	LeftController = MakeController(TEXT("LeftController"), FName(TEXT("Left")));
+	RightController = MakeController(TEXT("RightController"), FName(TEXT("Right")));
+
+	auto MakeHand = [this](const TCHAR* Name, UMotionControllerComponent* Parent, EFrontiersHand Which) -> UFrontiersHandComponent*
+	{
+		UFrontiersHandComponent* H = CreateDefaultSubobject<UFrontiersHandComponent>(Name);
+		H->SetupAttachment(Parent);
+		H->Hand = Which;
+		// Palm centre is a little forward of and below the OpenXR grip pose origin.
+		H->SetRelativeLocation(FVector(2.f, 0.f, -2.f));
+		return H;
+	};
+	LeftHand = MakeHand(TEXT("LeftHand"), LeftController, EFrontiersHand::Left);
+	RightHand = MakeHand(TEXT("RightHand"), RightController, EFrontiersHand::Right);
+
+	auto MakeHandMesh = [&](const TCHAR* Name, USceneComponent* Parent) -> UStaticMeshComponent*
+	{
+		UStaticMeshComponent* M = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		M->SetupAttachment(Parent);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->CastShadow = false;
+		if (SphereMesh.Succeeded()) M->SetStaticMesh(SphereMesh.Object);
+		M->SetRelativeScale3D(FVector(0.09f, 0.05f, 0.09f));
+		return M;
+	};
+	LeftHandMesh = MakeHandMesh(TEXT("LeftHandMesh"), LeftHand);
+	RightHandMesh = MakeHandMesh(TEXT("RightHandMesh"), RightHand);
+
+	auto MakePalmSensor = [&](const TCHAR* Name, USceneComponent* Parent) -> USphereComponent*
+	{
+		USphereComponent* S = CreateDefaultSubobject<USphereComponent>(Name);
+		S->SetupAttachment(Parent);
+		S->InitSphereRadius(5.f);
+		S->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
+		S->SetGenerateOverlapEvents(true);
+		S->SetCanEverAffectNavigation(false);
+		return S;
+	};
+	LeftPalmSensor = MakePalmSensor(TEXT("LeftPalmSensor"), LeftHand);
+	RightPalmSensor = MakePalmSensor(TEXT("RightPalmSensor"), RightHand);
+
+	WristReadout = CreateDefaultSubobject<UTextRenderComponent>(TEXT("WristReadout"));
+	WristReadout->SetupAttachment(LeftController);
+	WristReadout->SetRelativeLocation(FVector(-6.f, 4.f, 4.f));
+	WristReadout->SetRelativeRotation(FRotator(60.f, 180.f, 0.f));
+	WristReadout->SetWorldSize(1.1f);
+	WristReadout->SetHorizontalAlignment(EHTA_Center);
+	WristReadout->SetTextRenderColor(FColor(235, 220, 180));
+	WristReadout->SetCastShadow(false);
+
+	TeleportMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeleportMarker"));
+	TeleportMarker->SetupAttachment(GetCapsuleComponent());
+	TeleportMarker->SetUsingAbsoluteLocation(true);
+	TeleportMarker->SetUsingAbsoluteRotation(true);
+	TeleportMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	TeleportMarker->CastShadow = false;
+	if (CylMesh.Succeeded()) TeleportMarker->SetStaticMesh(CylMesh.Object);
+	TeleportMarker->SetWorldScale3D(FVector(0.5f, 0.5f, 0.02f));
+	TeleportMarker->SetVisibility(false);
+
+	BodyRoot = CreateDefaultSubobject<USceneComponent>(TEXT("BodyRoot"));
+	BodyRoot->SetupAttachment(VROrigin);
+	BodyRoot->SetUsingAbsoluteRotation(true);
+
+	HolsterHipLeft = CreateDefaultSubobject<UHolsterComponent>(TEXT("HolsterHipLeft"));
+	HolsterHipLeft->SetupAttachment(BodyRoot);
+	HolsterHipLeft->SetRelativeLocation(FVector(5.f, -22.f, 0.f));
+	HolsterHipLeft->SetRelativeRotation(FRotator(-70.f, 0.f, 0.f));
+
+	HolsterHipRight = CreateDefaultSubobject<UHolsterComponent>(TEXT("HolsterHipRight"));
+	HolsterHipRight->SetupAttachment(BodyRoot);
+	HolsterHipRight->SetRelativeLocation(FVector(5.f, 22.f, 0.f));
+	HolsterHipRight->SetRelativeRotation(FRotator(-70.f, 0.f, 0.f));
+
+	HolsterBack = CreateDefaultSubobject<UHolsterComponent>(TEXT("HolsterBack"));
+	HolsterBack->SetupAttachment(BodyRoot);
+	HolsterBack->SetRelativeLocation(FVector(-18.f, 15.f, 55.f));
+	HolsterBack->SetRelativeRotation(FRotator(-60.f, 0.f, 20.f));
+	HolsterBack->SnapRadius = 30.f;
+	HolsterBack->AcceptedTags.Add(FName(TEXT("LongGun")));
+
+	Inventory = CreateDefaultSubobject<UInventoryComponent>(TEXT("Inventory"));
+	Survival = CreateDefaultSubobject<USurvivalComponent>(TEXT("Survival"));
+	Construction = CreateDefaultSubobject<UConstructionComponent>(TEXT("Construction"));
+
+	SatchelZone = CreateDefaultSubobject<UInventorySlotZone>(TEXT("SatchelZone"));
+	SatchelZone->SetupAttachment(BodyRoot);
+	SatchelZone->SetRelativeLocation(FVector(-12.f, -20.f, -5.f));
+	SatchelZone->SetSphereRadius(16.f);
+
+	BandolierZone = CreateDefaultSubobject<UInventorySlotZone>(TEXT("BandolierZone"));
+	BandolierZone->SetupAttachment(BodyRoot);
+	BandolierZone->SetRelativeLocation(FVector(14.f, -6.f, 38.f));
+	BandolierZone->SetSphereRadius(12.f);
+	BandolierZone->AllowedItems.Add(FrontiersItems::PowderCharge);
+
+	ShotBagZone = CreateDefaultSubobject<UInventorySlotZone>(TEXT("ShotBagZone"));
+	ShotBagZone->SetupAttachment(BodyRoot);
+	ShotBagZone->SetRelativeLocation(FVector(10.f, 24.f, 5.f));
+	ShotBagZone->SetSphereRadius(10.f);
+	ShotBagZone->AllowedItems.Add(FrontiersItems::MusketBall);
+}
+
+void AFrontiersVRCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	LeftHand->OtherHand = RightHand;
+	RightHand->OtherHand = LeftHand;
+	SatchelZone->Inventory = Inventory;
+	BandolierZone->Inventory = Inventory;
+	ShotBagZone->Inventory = Inventory;
+	Construction->AimSource = RightController;
+
+	UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
+
+	LeftPalmSensor->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersVRCharacter::OnPalmOverlap);
+	RightPalmSensor->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersVRCharacter::OnPalmOverlap);
+	Survival->OnDied.AddDynamic(this, &AFrontiersVRCharacter::OnSurvivalDied);
+
+	GetWorldTimerManager().SetTimer(ReadoutTimer, this, &AFrontiersVRCharacter::RefreshWristReadout, 0.25f, true);
+	GetWorldTimerManager().SetTimer(MouthTimer, this, &AFrontiersVRCharacter::CheckMouth, 0.1f, true);
+}
+
+UFrontiersHandComponent* AFrontiersVRCharacter::GetHand(EFrontiersHand Which) const
+{
+	return Which == EFrontiersHand::Left ? LeftHand.Get() : RightHand.Get();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------------------------
+
+void AFrontiersVRCharacter::BuildDefaultInput()
+{
+	if (InputMapping) return;
+
+	InputMapping = NewObject<UInputMappingContext>(this, TEXT("IMC_Frontiers_Default"));
+	IA_LeftStick = MakeAction(this, TEXT("IA_LeftStick"), EInputActionValueType::Axis2D);
+	IA_RightStick = MakeAction(this, TEXT("IA_RightStick"), EInputActionValueType::Axis2D);
+	IA_GrabLeft = MakeAction(this, TEXT("IA_GrabLeft"), EInputActionValueType::Boolean);
+	IA_GrabRight = MakeAction(this, TEXT("IA_GrabRight"), EInputActionValueType::Boolean);
+	IA_TriggerLeft = MakeAction(this, TEXT("IA_TriggerLeft"), EInputActionValueType::Boolean);
+	IA_TriggerRight = MakeAction(this, TEXT("IA_TriggerRight"), EInputActionValueType::Boolean);
+	IA_PrimaryLeft = MakeAction(this, TEXT("IA_PrimaryLeft"), EInputActionValueType::Boolean);
+	IA_PrimaryRight = MakeAction(this, TEXT("IA_PrimaryRight"), EInputActionValueType::Boolean);
+	IA_Sprint = MakeAction(this, TEXT("IA_Sprint"), EInputActionValueType::Boolean);
+	IA_BuildMode = MakeAction(this, TEXT("IA_BuildMode"), EInputActionValueType::Boolean);
+	IA_QuickSave = MakeAction(this, TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
+	IA_QuickLoad = MakeAction(this, TEXT("IA_QuickLoad"), EInputActionValueType::Boolean);
+
+	auto MapStick = [this](UInputAction* Action, const FName& KeyName)
+	{
+		FEnhancedActionKeyMapping& M = InputMapping->MapKey(Action, FKey(KeyName));
+		UInputModifierDeadZone* DZ = NewObject<UInputModifierDeadZone>(InputMapping);
+		DZ->LowerThreshold = 0.15f;
+		M.Modifiers.Add(DZ);
+	};
+	MapStick(IA_LeftStick, KeyName_LStick);
+	MapStick(IA_RightStick, KeyName_RStick);
+
+	InputMapping->MapKey(IA_GrabLeft, FKey(KeyName_LGrip));
+	InputMapping->MapKey(IA_GrabRight, FKey(KeyName_RGrip));
+	InputMapping->MapKey(IA_TriggerLeft, FKey(KeyName_LTrigger));
+	InputMapping->MapKey(IA_TriggerRight, FKey(KeyName_RTrigger));
+	InputMapping->MapKey(IA_PrimaryLeft, FKey(KeyName_X));
+	InputMapping->MapKey(IA_PrimaryRight, FKey(KeyName_A));
+	InputMapping->MapKey(IA_BuildMode, FKey(KeyName_B));
+	InputMapping->MapKey(IA_QuickSave, FKey(KeyName_Y));
+	InputMapping->MapKey(IA_QuickLoad, FKey(KeyName_Menu));
+	InputMapping->MapKey(IA_Sprint, FKey(KeyName_LStickClick));
+
+	// Desktop fallback (no HMD): WASD move, Q/E turn, Shift sprint, F5/F9 save/load.
+	{
+		FEnhancedActionKeyMapping& W = InputMapping->MapKey(IA_LeftStick, EKeys::W);
+		UInputModifierSwizzleAxis* Swz = NewObject<UInputModifierSwizzleAxis>(InputMapping);
+		Swz->Order = EInputAxisSwizzle::YXZ;
+		W.Modifiers.Add(Swz);
+
+		FEnhancedActionKeyMapping& S = InputMapping->MapKey(IA_LeftStick, EKeys::S);
+		UInputModifierSwizzleAxis* Swz2 = NewObject<UInputModifierSwizzleAxis>(InputMapping);
+		Swz2->Order = EInputAxisSwizzle::YXZ;
+		S.Modifiers.Add(Swz2);
+		S.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping));
+
+		InputMapping->MapKey(IA_LeftStick, EKeys::D);
+		FEnhancedActionKeyMapping& A = InputMapping->MapKey(IA_LeftStick, EKeys::A);
+		A.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping));
+
+		InputMapping->MapKey(IA_RightStick, EKeys::E);
+		FEnhancedActionKeyMapping& Q = InputMapping->MapKey(IA_RightStick, EKeys::Q);
+		Q.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping));
+
+		InputMapping->MapKey(IA_Sprint, EKeys::LeftShift);
+		InputMapping->MapKey(IA_QuickSave, EKeys::F5);
+		InputMapping->MapKey(IA_QuickLoad, EKeys::F9);
+	}
+}
+
+void AFrontiersVRCharacter::NotifyControllerChanged()
+{
+	Super::NotifyControllerChanged();
+	BuildDefaultInput();
+	if (APlayerController* PC = Cast<APlayerController>(Controller))
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+		{
+			Sub->AddMappingContext(InputMapping, 0);
+		}
+	}
+}
+
+void AFrontiersVRCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	BuildDefaultInput();
+
+	UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (!EIC)
+	{
+		UE_LOG(LogFrontiers, Error, TEXT("Enhanced Input component missing; check DefaultInput.ini"));
+		return;
+	}
+
+	EIC->BindAction(IA_LeftStick, ETriggerEvent::Triggered, this, &AFrontiersVRCharacter::OnLeftStick);
+	EIC->BindAction(IA_LeftStick, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::OnLeftStickReleased);
+	EIC->BindAction(IA_RightStick, ETriggerEvent::Triggered, this, &AFrontiersVRCharacter::OnRightStick);
+	EIC->BindAction(IA_RightStick, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::OnRightStickReleased);
+
+	EIC->BindAction(IA_GrabLeft, ETriggerEvent::Started, this, &AFrontiersVRCharacter::GrabLeftStarted);
+	EIC->BindAction(IA_GrabLeft, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::GrabLeftCompleted);
+	EIC->BindAction(IA_GrabRight, ETriggerEvent::Started, this, &AFrontiersVRCharacter::GrabRightStarted);
+	EIC->BindAction(IA_GrabRight, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::GrabRightCompleted);
+	EIC->BindAction(IA_TriggerLeft, ETriggerEvent::Started, this, &AFrontiersVRCharacter::TriggerLeftStarted);
+	EIC->BindAction(IA_TriggerLeft, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::TriggerLeftCompleted);
+	EIC->BindAction(IA_TriggerRight, ETriggerEvent::Started, this, &AFrontiersVRCharacter::TriggerRightStarted);
+	EIC->BindAction(IA_TriggerRight, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::TriggerRightCompleted);
+	EIC->BindAction(IA_PrimaryLeft, ETriggerEvent::Started, this, &AFrontiersVRCharacter::PrimaryLeft);
+	EIC->BindAction(IA_PrimaryRight, ETriggerEvent::Started, this, &AFrontiersVRCharacter::PrimaryRight);
+	EIC->BindAction(IA_Sprint, ETriggerEvent::Started, this, &AFrontiersVRCharacter::SprintStarted);
+	EIC->BindAction(IA_Sprint, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::SprintCompleted);
+	EIC->BindAction(IA_BuildMode, ETriggerEvent::Started, this, &AFrontiersVRCharacter::ToggleBuildMode);
+	EIC->BindAction(IA_QuickSave, ETriggerEvent::Started, this, &AFrontiersVRCharacter::QuickSave);
+	EIC->BindAction(IA_QuickLoad, ETriggerEvent::Started, this, &AFrontiersVRCharacter::QuickLoad);
+}
+
+void AFrontiersVRCharacter::OnLeftStick(const FInputActionValue& V)
+{
+	const FVector2D Axis = V.Get<FVector2D>();
+	if (bLeftHanded) HandleTurnStick(Axis); else HandleMoveStick(Axis);
+}
+
+void AFrontiersVRCharacter::OnRightStick(const FInputActionValue& V)
+{
+	const FVector2D Axis = V.Get<FVector2D>();
+	if (bLeftHanded) HandleMoveStick(Axis); else HandleTurnStick(Axis);
+}
+
+void AFrontiersVRCharacter::OnLeftStickReleased(const FInputActionValue& V)
+{
+	if (bLeftHanded) EndTurnStick();
+}
+
+void AFrontiersVRCharacter::OnRightStickReleased(const FInputActionValue& V)
+{
+	if (!bLeftHanded) EndTurnStick();
+}
+
+void AFrontiersVRCharacter::HandleMoveStick(const FVector2D& Axis)
+{
+	if (bClimbingActive) return;
+	FRotator Basis;
+	if (MoveOrientation == EFrontiersMoveOrientation::Hand)
+	{
+		const UMotionControllerComponent* MC = bLeftHanded ? RightController : LeftController;
+		Basis = FRotator(0.f, MC->GetComponentRotation().Yaw, 0.f);
+	}
+	else
+	{
+		Basis = FRotator(0.f, Camera->GetComponentRotation().Yaw, 0.f);
+	}
+	AddMovementInput(Basis.Vector(), Axis.Y);
+	AddMovementInput(FRotationMatrix(Basis).GetScaledAxis(EAxis::Y), Axis.X);
+}
+
+void AFrontiersVRCharacter::HandleTurnStick(const FVector2D& Axis)
+{
+	// Teleport: push the turn stick forward to aim, release to go.
+	if (bTeleportEnabled && Axis.Y > 0.7f && FMath::Abs(Axis.X) < 0.5f)
+	{
+		bTeleportAiming = true;
+		return;
+	}
+
+	if (TurnMode == EFrontiersTurnMode::Smooth)
+	{
+		AddActorWorldRotation(FRotator(0.f, Axis.X * SmoothTurnDegreesPerSecond * GetWorld()->GetDeltaSeconds(), 0.f));
+		return;
+	}
+
+	if (bSnapTurnArmed && FMath::Abs(Axis.X) > 0.7f)
+	{
+		bSnapTurnArmed = false;
+		AddActorWorldRotation(FRotator(0.f, FMath::Sign(Axis.X) * SnapTurnDegrees, 0.f));
+	}
+	else if (FMath::Abs(Axis.X) < 0.3f)
+	{
+		bSnapTurnArmed = true;
+	}
+}
+
+void AFrontiersVRCharacter::EndTurnStick()
+{
+	bSnapTurnArmed = true;
+	if (bTeleportAiming)
+	{
+		bTeleportAiming = false;
+		TeleportMarker->SetVisibility(false);
+		if (bTeleportValid)
+		{
+			TeleportPlayerTo(TeleportTarget, 0.f, false);
+		}
+	}
+}
+
+void AFrontiersVRCharacter::GrabLeftStarted(const FInputActionValue& V) { LeftHand->TryGrab(); }
+void AFrontiersVRCharacter::GrabLeftCompleted(const FInputActionValue& V) { LeftHand->Release(true); }
+void AFrontiersVRCharacter::GrabRightStarted(const FInputActionValue& V) { RightHand->TryGrab(); }
+void AFrontiersVRCharacter::GrabRightCompleted(const FInputActionValue& V) { RightHand->Release(true); }
+void AFrontiersVRCharacter::TriggerLeftStarted(const FInputActionValue& V) { HandTrigger(LeftHand, true); }
+void AFrontiersVRCharacter::TriggerLeftCompleted(const FInputActionValue& V) { HandTrigger(LeftHand, false); }
+void AFrontiersVRCharacter::TriggerRightStarted(const FInputActionValue& V) { HandTrigger(RightHand, true); }
+void AFrontiersVRCharacter::TriggerRightCompleted(const FInputActionValue& V) { HandTrigger(RightHand, false); }
+void AFrontiersVRCharacter::PrimaryLeft(const FInputActionValue& V) { LeftHand->PrimaryButtonPressed(); }
+void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V) { RightHand->PrimaryButtonPressed(); }
+
+void AFrontiersVRCharacter::HandTrigger(UFrontiersHandComponent* Hand, bool bPressed)
+{
+	// An empty dominant hand drives the construction tool while build mode is on.
+	const UFrontiersHandComponent* Dominant = bLeftHanded ? LeftHand : RightHand;
+	if (Hand == Dominant && !Hand->GetHeldActor() && Construction->IsBuildMode())
+	{
+		if (bPressed) Construction->HandleTrigger(Inventory);
+		return;
+	}
+	if (bPressed) Hand->TriggerPressed(); else Hand->TriggerReleased();
+}
+
+void AFrontiersVRCharacter::SprintStarted(const FInputActionValue& V) { bSprintHeld = true; }
+void AFrontiersVRCharacter::SprintCompleted(const FInputActionValue& V) { bSprintHeld = false; }
+
+void AFrontiersVRCharacter::ToggleBuildMode(const FInputActionValue& V)
+{
+	Construction->AimSource = bLeftHanded ? LeftController : RightController;
+	Construction->SetBuildMode(!Construction->IsBuildMode());
+}
+
+void AFrontiersVRCharacter::QuickSave(const FInputActionValue& V)
+{
+	if (UFrontiersSaveSubsystem* Save = UFrontiersSaveSubsystem::Get(this))
+	{
+		const bool bOk = Save->SaveToSlot(UFrontiersSaveSubsystem::QuickSlot);
+		LeftHand->PlayHaptic(bOk ? 0.5f : 0.1f, 0.1f);
+	}
+}
+
+void AFrontiersVRCharacter::QuickLoad(const FInputActionValue& V)
+{
+	if (UFrontiersSaveSubsystem* Save = UFrontiersSaveSubsystem::Get(this))
+	{
+		Save->LoadFromSlot(UFrontiersSaveSubsystem::QuickSlot);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Per-frame
+// ---------------------------------------------------------------------------------------------
+
+void AFrontiersVRCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	FollowHMD();
+	UpdateClimbing();
+	UpdateBody();
+	if (bTeleportAiming) UpdateTeleportAim();
+
+	// Sprint gating through stamina.
+	const bool bMoving = GetVelocity().Size2D() > 50.f;
+	const bool bSprinting = bSprintHeld && bMoving && Survival->CanSprint();
+	Survival->SetSprinting(bSprinting);
+	GetCharacterMovement()->MaxWalkSpeed = bSprinting ? SprintSpeed : WalkSpeed;
+
+	// Feed analog curl to hands for empty-hand poses.
+	if (const APlayerController* PC = Cast<APlayerController>(Controller))
+	{
+		LeftHand->GripAxis = PC->GetInputAnalogKeyState(FKey(KeyName_LGrip));
+		RightHand->GripAxis = PC->GetInputAnalogKeyState(FKey(KeyName_RGrip));
+		LeftHand->TriggerAxis = PC->GetInputAnalogKeyState(FKey(KeyName_LTrigger));
+		RightHand->TriggerAxis = PC->GetInputAnalogKeyState(FKey(KeyName_RTrigger));
+	}
+}
+
+void AFrontiersVRCharacter::FollowHMD()
+{
+	// Keep the capsule under the head: move the actor by the head's floor-plane offset, then pull the origin back.
+	const FVector Before = GetActorLocation();
+	FVector Delta = Camera->GetComponentLocation() - Before;
+	Delta.Z = 0.f;
+	if (Delta.SizeSquared() < 1.f) return;
+
+	AddActorWorldOffset(Delta, true);
+	const FVector Moved = GetActorLocation() - Before;
+	VROrigin->AddWorldOffset(-Moved);
+}
+
+void AFrontiersVRCharacter::UpdateClimbing()
+{
+	FVector Pull = FVector::ZeroVector;
+	int32 N = 0;
+	for (UFrontiersHandComponent* H : { LeftHand.Get(), RightHand.Get() })
+	{
+		if (H && H->IsClimbing())
+		{
+			Pull += H->GetClimbAnchor() - H->GetComponentLocation();
+			++N;
+		}
+	}
+
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (N > 0)
+	{
+		if (!bClimbingActive)
+		{
+			bClimbingActive = true;
+			Move->SetMovementMode(MOVE_Flying);
+			Move->StopMovementImmediately();
+		}
+		AddActorWorldOffset(Pull / N, true);
+	}
+	else if (bClimbingActive)
+	{
+		bClimbingActive = false;
+		Move->SetMovementMode(MOVE_Falling);
+		// Small fling from the last hand motion so letting go at the top feels natural.
+		const FVector Fling = -(LeftHand->GetHandVelocity() + RightHand->GetHandVelocity()) * 0.25f;
+		LaunchCharacter(Fling.GetClampedToMaxSize(300.f), true, true);
+	}
+}
+
+void AFrontiersVRCharacter::UpdateBody()
+{
+	// Waist ~60 cm below the eyes, rotated with head yaw only.
+	const FVector Head = Camera->GetComponentLocation();
+	BodyRoot->SetWorldLocation(Head - FVector(0.f, 0.f, 60.f));
+	BodyRoot->SetWorldRotation(FRotator(0.f, Camera->GetComponentRotation().Yaw, 0.f));
+}
+
+void AFrontiersVRCharacter::UpdateTeleportAim()
+{
+	const UMotionControllerComponent* MC = bLeftHanded ? LeftController : RightController;
+	FPredictProjectilePathParams Params(4.f, MC->GetComponentLocation(), MC->GetForwardVector() * 900.f, 2.f, ECC_Visibility, this);
+	FPredictProjectilePathResult Result;
+	bTeleportValid = false;
+	if (UGameplayStatics::PredictProjectilePath(this, Params, Result) && Result.HitResult.bBlockingHit)
+	{
+		bTeleportValid = Result.HitResult.ImpactNormal.Z > 0.7f;
+		TeleportTarget = Result.HitResult.ImpactPoint;
+	}
+	TeleportMarker->SetVisibility(bTeleportValid);
+	if (bTeleportValid) TeleportMarker->SetWorldLocation(TeleportTarget);
+}
+
+void AFrontiersVRCharacter::TeleportPlayerTo(const FVector& FloorLocation, float YawDegrees, bool bUseYaw)
+{
+	if (APlayerController* PC = Cast<APlayerController>(Controller))
+	{
+		if (PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.25f, FLinearColor::Black, false, false);
+		}
+	}
+	// Head offset from the capsule is ~0 after FollowHMD, so placing the capsule is enough.
+	const FVector Dest = FloorLocation + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 2.f);
+	const FRotator Rot = bUseYaw ? FRotator(0.f, YawDegrees, 0.f) : GetActorRotation();
+	TeleportTo(Dest, Rot, false, true);
+}
+
+void AFrontiersVRCharacter::RefreshWristReadout()
+{
+	FString Text = Survival->Describe();
+	if (Construction->IsBuildMode())
+	{
+		Text += TEXT("\n[BUILD] ") + Construction->Describe(Inventory);
+	}
+	for (UFrontiersHandComponent* H : { LeftHand.Get(), RightHand.Get() })
+	{
+		AActor* Held = H->GetHeldActor();
+		if (Held && Held->Implements<UFrontiersInteractable>())
+		{
+			const FString Hint = IFrontiersInteractable::Execute_GetInteractionHint(Held);
+			if (!Hint.IsEmpty()) Text += TEXT("\n") + Hint;
+		}
+	}
+	WristReadout->SetText(FText::FromString(Text));
+}
+
+void AFrontiersVRCharacter::CheckMouth()
+{
+	const FVector Mouth = MouthZone->GetComponentLocation();
+	const float R = MouthZone->GetScaledSphereRadius();
+	const float Now = GetWorld()->GetTimeSeconds();
+
+	for (UFrontiersHandComponent* H : { LeftHand.Get(), RightHand.Get() })
+	{
+		if (FVector::Dist(H->GetComponentLocation(), Mouth) > R + 8.f) continue;
+
+		AActor* Held = H->GetHeldActor();
+		if (IFrontiersConsumable* C = Cast<IFrontiersConsumable>(Held))
+		{
+			if (C->CanConsume())
+			{
+				const bool bUsedUp = C->Consume(Survival);
+				H->PlayHaptic(0.3f, 0.08f);
+				if (bUsedUp)
+				{
+					UGrabbableComponent::ReleaseAll(Held);
+					Held->Destroy();
+				}
+			}
+			continue;
+		}
+
+		// Cupped hands: dipped in water in the last few seconds.
+		float& WetTime = (H == LeftHand) ? LeftWetTime : RightWetTime;
+		if (!Held && Now - WetTime < 4.f)
+		{
+			Survival->Drink(12.f);
+			WetTime = -100.f;
+			H->PlayHaptic(0.2f, 0.05f);
+		}
+	}
+}
+
+void AFrontiersVRCharacter::OnPalmOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (OtherActor && OtherActor->ActorHasTag(FrontiersTags::Water))
+	{
+		const float Now = GetWorld()->GetTimeSeconds();
+		if (OverlappedComp == LeftPalmSensor) LeftWetTime = Now; else RightWetTime = Now;
+	}
+}
+
+void AFrontiersVRCharacter::OnSurvivalDied()
+{
+	UE_LOG(LogFrontiers, Log, TEXT("Player died; respawning"));
+	LeftHand->Release(false);
+	RightHand->Release(false);
+	if (AActor* Start = UGameplayStatics::GetActorOfClass(this, APlayerStart::StaticClass()))
+	{
+		TeleportPlayerTo(Start->GetActorLocation() - FVector(0.f, 0.f, 90.f), Start->GetActorRotation().Yaw, true);
+	}
+	Survival->RestoreValues(60.f, 50.f, 50.f, 100.f, 80.f);
+}

@@ -1,0 +1,27 @@
+using UnrealBuildTool;
+
+public class Frontiers1650 : ModuleRules
+{
+	public Frontiers1650(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+
+		PublicIncludePaths.Add(ModuleDirectory);
+
+		PublicDependencyModuleNames.AddRange(new string[]
+		{
+			"Core",
+			"CoreUObject",
+			"Engine",
+			"InputCore",
+			"EnhancedInput",
+			"HeadMountedDisplay",
+			"XRBase",
+			"Niagara",
+			"PhysicsCore",
+			"AssetRegistry"
+		});
+
+		PrivateDependencyModuleNames.AddRange(new string[] { });
+	}
+}

@@ -1,0 +1,61 @@
+# Historical references — Frontiers: 1650
+
+Working notes for authenticity. **Confidence** marks how sure we are; anything "uncertain" or "to verify" must be checked
+against a primary source or specialist literature before it becomes final content. These notes were compiled from general
+historical knowledge during scaffolding, **not** from a fresh literature review; treat them as leads, not citations.
+
+## Setting: northeastern North America, 1650–1660
+| Topic | Note | Confidence |
+|---|---|---|
+| European colonies | English: Massachusetts Bay, Plymouth, Connecticut, New Haven, Rhode Island; Dutch: New Netherland (Hudson valley, New Amsterdam; to 1664); Swedish: New Sweden on the Delaware (taken by the Dutch in 1655); French: New France on the St Lawrence (Québec, Trois-Rivières, Montréal 1642). | High |
+| Indigenous nations (coastal/southern New England) | Wampanoag, Narragansett, Mohegan, Pequot (much reduced after the 1636–38 war), Massachusett, Nipmuc, Pocumtuck and others. | High (names); detail needs specialist sources |
+| Further north and west | Abenaki/Wabanaki peoples, Mi'kmaq; Haudenosaunee (Five Nations: Mohawk, Oneida, Onondaga, Cayuga, Seneca); Lenape/Munsee around the Hudson and Delaware. The Haudenosaunee dispersed the Wendat (Huron) confederacy in 1649–50; conflict over the fur trade ("Beaver Wars") continues through the decade. | High (broad strokes) |
+| Wampum | Shell beads used in diplomacy and as currency in colonial trade; accepted as legal tender in Massachusetts into the early 1660s. | Medium-high (exact end date to verify) |
+| Climate | Little Ice Age: harsher winters than today. | High (general) |
+
+**Representation rule:** the region is fictional, so communities in it are composites. Do not attach invented customs to a real nation by name. Avoid sacred/ceremonial content entirely unless developed with community consultation. Prefer everyday, documented material culture (housing, foodways, trade, travel) and show Indigenous people as diverse political actors, not scenery.
+
+## Architecture
+| Item | Note | Confidence |
+|---|---|---|
+| English settler houses | Small one- or two-room timber-framed houses, often **earthfast** (posts set in the ground), clapboard or wattle-and-daub walls, steep roofs of thatch or boards, end chimneys of timber-and-clay or stone. This is what `APlaceholderCabin` greyboxes. | High |
+| Log cabins | Horizontal notched-log building is associated with New Sweden's Swedish and Finnish settlers; it is **not** typical of English or Dutch settlers in the 1650s. Use only in a Swedish/Finnish context. | High |
+| Thatch in towns | Some towns restricted thatch and wooden chimneys over fire risk. | Uncertain: verify dates/places |
+| Dutch | Brick and timber, stepped/straight gables in towns; farmhouses of timber; "Dutch barns" later. | Medium |
+| Algonquian houses | Wetu/wigwam: bent-sapling frame covered with bark or woven mats; larger multi-family longhouses also used. | High |
+| Haudenosaunee | Bark-covered longhouses in palisaded towns. | High |
+| Defences | Palisades of upright pointed logs around houses, trading posts and towns (both colonial and Indigenous). `APalisadeSection` models this. | High |
+
+## Arms and equipment
+| Item | Note | Confidence |
+|---|---|---|
+| Matchlock musket | Still common in militia stores mid-century. Glowing match cord in a serpentine, open pan, pan cover. Weight roughly 4.5–5.5 kg for the lighter musket; the heavy musket fired from a forked rest was going out of use by 1650. Bore commonly cited as around 12 bore (~0.7–0.8 in). | Medium (figures vary by source) |
+| Flint ignition | Snaphance, English lock and dog lock are all in use; the "true" French flintlock (combined steel and pan cover) dates from the early 17th century but was not yet universal. Colonists favoured flint ignition for wilderness use and hunting. | Medium |
+| Bandolier | Belt of wooden or tin chargers each holding one measured powder charge (often ~12, the "twelve apostles"), a priming flask, a bullet bag and a coil of match. Our bandolier zone and starting kit follow this. | High |
+| Loading | Charge down the muzzle, ball (often undersized, sometimes wadded), ram, prime the pan, close the pan, fit/blow the match, open the pan, present, fire. Our gameplay simplifies wadding and match fitting. | High (sequence) |
+| Ballistic numbers | `FFirearmTuning` values (≈380 m/s, 30 g ball, 0.47 drag coefficient) are **gameplay placeholders**, not research claims. | — |
+| Edged weapons/tools | Swords and hangers; felling axes and hatchets; knives. Pikes remain in militia use. Plate armour (corselets, helmets) declining but present. | Medium-high |
+| Anachronisms to avoid | Brown Bess and other 18th-c. patterns, socket bayonets (plug bayonets appear ~1660s–70s: verify before use), percussion caps, paper cartridges as standard infantry issue in English colonial militia (uncertain; verify), tricorn hats (later 17th–18th c.). | Medium |
+
+## Food, plants and animals (for survival content)
+| Item | Note | Confidence |
+|---|---|---|
+| Crops | Maize, beans, squash grown together by Indigenous farmers; adopted by colonists. English wheat, rye, peas, livestock (cattle, pigs, goats). | High |
+| Wild foods | Groundnut (*Apios americana*), Jerusalem artichoke, wild strawberries, blueberries/huckleberries, raspberries, nuts (chestnut, hickory, acorns with processing), maple sap (Indigenous sugaring; early-colonial adoption details uncertain). | High except maple detail |
+| Fish | Shad, alewife, Atlantic salmon, cod on the coast, eels, freshwater fish; fish weirs. | High |
+| Game | White-tailed deer, black bear, moose (north), wild turkey, passenger pigeon (very abundant), beaver (trade), waterfowl; wolves present. | High |
+| Forest | Mixed hardwood–conifer: white pine, hemlock, oaks, maples, beech, birch, hickory, **American chestnut** (common before the 20th-c. blight). Clearings, old fields and fire-managed open woodland near Indigenous settlements. | High |
+
+## Clothing
+| Item | Note | Confidence |
+|---|---|---|
+| English men | Shirt, doublet or jerkin, breeches, stockings, shoes; falling-band collar; Monmouth cap or felt hat. Colours: browns, russets, greens, greys, blues, reds; "only black" Puritans and buckled hats are a 19th-century myth. | High |
+| English women | Shift, bodice/waistcoat, petticoats, apron, coif, hat. | High |
+| Indigenous | Deerskin and fur garments, leggings, moccasins; trade cloth (duffel) and wool blankets increasingly common by mid-century. | High (general) |
+
+## Open questions to research before final content
+1. Which specific Indigenous nations and colonial polities the fictional region borders (affects language, housing, trade goods).
+2. Militia equipment regulations in the 1650s (match vs. flint mix; required kit).
+3. Common trade-post goods and prices (for the economy system).
+4. Roads: which "roads" existed (Indigenous trails, cart paths) and how wide.
+5. Period-correct sounds (matchlock report, flint lock mechanism) — record from reenactor sources with permission.
