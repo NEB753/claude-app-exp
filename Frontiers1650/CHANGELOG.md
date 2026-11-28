@@ -10,3 +10,6 @@ Added
 - `Content/Python/build_vertical_slice.py` level builder.
 - `Tools/static_check.py` structural lint (run: 62 files, 0 errors, 0 warnings). This is not a compile.
 - Project documentation set.
+
+## 0.1.1-dev — 2026-11-28 — retarget to UE 5.7.4
+- `EngineAssociation` 5.7; targets use `BuildSettingsVersion.Latest` and `EngineIncludeOrderVersion.Latest`. Still uncompiled at this commit.

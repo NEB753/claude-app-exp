@@ -3,7 +3,7 @@
 Instructions for any AI agent (or human) continuing this project. Read this first, then `PROJECT_HANDOFF.md`.
 
 ## What this is
-An independent Unreal Engine 5.5 VR project (not a mod): survival, exploration and musket sandbox set in fictional
+An independent Unreal Engine VR project (retargeted from 5.5 to **5.7.4** on 2026-11-28 to match the creator's PC) (not a mod): survival, exploration and musket sandbox set in fictional
 1650s northeastern North America. Standalone Meta Quest 2 is the floor target; Quest 3 and PCVR get enhanced profiles.
 Creative director: neb (the project owner). Escalate creative decisions, irreversible changes and real blockers to them; decide routine implementation yourself.
 

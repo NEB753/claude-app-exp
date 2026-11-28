@@ -1,6 +1,6 @@
 # Build and deploy — Frontiers: 1650
 
-**Nothing in this file has been executed yet.** The project was scaffolded in a cloud sandbox with no Unreal Engine,
+**Engine: UE 5.7.4 (retargeted from 5.5 on 2026-11-28). 5.7 wants Android NDK r27c, android-34, build-tools 35.0.1.** **Nothing in this file has been executed yet.** The project was scaffolded in a cloud sandbox with no Unreal Engine,
 no Windows toolchain, no Android SDK/NDK and no headset. These are the intended steps; record what actually happens in
 `CHANGELOG.md` and fix this file when reality differs. Version numbers must be checked against Epic's *Android Development
 Requirements* page for **UE 5.5** before installing.
