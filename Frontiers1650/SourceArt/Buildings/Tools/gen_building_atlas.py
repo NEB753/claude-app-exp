@@ -64,7 +64,7 @@ PHOTO_SETS = {   # folder names as downloaded on neb's PC (SourceArt/Buildings/P
     "timber":     dict(folder="hewn_timber", world_m=2.0, rot=90, lum=0.33, con=1.0, keep=0.35),      # Poly Haven rough_wood
     "bark":       dict(folder="rough_bark", world_m=2.0, rot=90, lum=0.27, con=1.0, keep=0.4),        # Poly Haven bark_brown_02
     "fieldstone": dict(folder="fieldstone_wall", world_m=3.0, rot=0, lum=0.38, con=0.9, keep=0.2),    # Poly Haven rustic_stone_wall (blue/red: hue dropped)
-    "daub":       dict(folder="lime_daub", world_m=2.0, rot=0, lum=0.58, con=1.4, keep=0.3),          # Poly Haven clay_plaster
+    "daub":       dict(folder="lime_daub", world_m=2.0, rot=0, lum=0.56, con=1.4, keep=0.08),          # Poly Haven clay_plaster
     "thatch":     dict(folder="thatch", world_m=2.0, rot=0, lum=0.34, con=1.3, keep=0.5),             # ambientCG ThatchedRoof001A
     "shingles":   dict(folder="wood_shakes", world_m=4.0, rot=0, lum=0.30, con=1.0, keep=0.3),        # Poly Haven roof_planks (riven boards down the slope)
     "canvas":     dict(folder="linen_canvas", world_m=1.0, rot=0, lum=0.52, con=1.6, keep=0.4),       # Poly Haven rough_linen
