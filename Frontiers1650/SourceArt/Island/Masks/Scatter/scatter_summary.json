@@ -1,0 +1,24 @@
+{
+ "counts": {
+  "LiveOak": 14322,
+  "LoblollyPine": 30759,
+  "RedCedar": 8063,
+  "WaterOak": 12969,
+  "Sweetgum": 15280,
+  "LongleafPine": 3264,
+  "BlackGum": 7143,
+  "BaldCypress": 4798,
+  "Yaupon": 9377,
+  "WaxMyrtle": 7848,
+  "RedBay": 5078,
+  "Fern": 18355,
+  "MeadowGrass": 2923,
+  "SeaOats": 1620,
+  "Spartina": 6637,
+  "Needlerush": 6537
+ },
+ "total": 154973,
+ "detail_radius_m": 1300.0,
+ "camp_clear_m": 40.0,
+ "coords": "UE centimetres, camp at origin, Y flipped from Blender/north-up (UE -Y = north)"
+}

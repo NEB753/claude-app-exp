@@ -59,3 +59,24 @@ historical knowledge during scaffolding, **not** from a fresh literature review;
 3. Common trade-post goods and prices (for the economy system).
 4. Roads: which "roads" existed (Indigenous trails, cart paths) and how wide.
 5. Period-correct sounds (matchlock report, flint lock mechanism) — record from reenactor sources with permission.
+
+## Roanoke Island setting (added 2026-11-29: the level is now Roanoke Island, at half scale)
+Context to keep straight (verify details before writing story content; mark uncertainty in-game rather than inventing):
+- **People.** The island lay in the homeland of Carolina Algonquian-speaking peoples. The Roanoke people had a town on the
+  north end in the 1580s. The Croatoan lived on what is now Hatteras Island to the south, and the Secotan and others lived
+  on the mainland across Croatan Sound. By 1650 these communities had been reshaped by 60+ years of disease, conflict and
+  movement. Exact village locations and populations for 1650 are uncertain. Depict them with specificity and consult
+  sources before adding characters or settlements.
+- **English.** The 1585–86 Lane colony and the 1587 "Lost Colony" were on the north end, near today's Fort Raleigh National
+  Historic Site. By 1650 there was no English settlement on the island. Virginia colonists were only starting to trade and
+  move into the Albemarle region in the 1650s and 1660s. A 1650 player camp is fiction set against that history.
+- **Landscape.**
+  - Shores: the north shore has eroded since the 1580s (the 1585 fort site is near the modern shoreline), so the
+    terrain pushes it out ~100 m. That figure is an estimate.
+  - Vegetation: maritime forest (live oak, loblolly pine, red cedar, yaupon, wax myrtle), swamp forest (bald cypress,
+    black gum, red bay) and salt marsh (smooth cordgrass, black needlerush).
+  - Water: the sounds are shallow and brackish.
+  - New England species (sugar maple, hemlock, beech, birch, chestnut) do not belong here. The coastal tree set replaces them.
+- **Sources to consult.** National Park Service, Fort Raleigh NHS histories; Kupperman, *Roanoke: The Abandoned Colony*;
+  the John White watercolours (1585, British Museum) for Carolina Algonquian dress, towns and fishing weirs; NC Natural
+  Heritage Program descriptions of maritime forest and tidal marsh communities.

@@ -134,8 +134,8 @@ def set_slot(mesh, slot_name, mi):
     mesh.set_material(idx, mi)
 
 
-def import_species(name, mi_bark, mi_leaf, mi_imp):
-    dest = "%s/%s" % (DEST, name)
+def import_species(name, mi_bark, mi_leaf, mi_imp, dest_root=None):
+    dest = "%s/%s" % (dest_root or DEST, name)
     asset_name = "SM_%s" % name
     lod0 = os.path.join(TREE_FBX, "SM_Tree_%s_LOD0.fbx" % name)
     if not os.path.exists(lod0):
@@ -190,6 +190,28 @@ def import_species(name, mi_bark, mi_leaf, mi_imp):
     return mesh
 
 
+SPECIES_COAST = ["LoblollyPine", "LongleafPine", "LiveOak", "RedCedar", "Sweetgum", "WaterOak", "BaldCypress", "BlackGum",
+                 "RedBay", "WaxMyrtle", "Yaupon", "Fern", "Spartina", "Needlerush", "SeaOats", "MeadowGrass"]
+SMALL.update({"RedBay", "WaxMyrtle", "Yaupon", "Spartina", "Needlerush", "SeaOats", "MeadowGrass"})
+DEST_COAST = "/Game/Art/TreesCoastal"
+
+
+def main_coastal():
+    """Roanoke Island set: shares the bark atlas, has its own leaf + impostor atlases."""
+    tex = {}
+    for f in ("T_TreeBark_D", "T_CoastLeaf_D", "T_CoastImpostor_D"):
+        tex[f] = import_texture(os.path.join(TREE_TEX, f + ".png"), DEST_TEX)
+    tex["T_TreeBark_N"] = import_texture(os.path.join(TREE_TEX, "T_TreeBark_N.png"), DEST_TEX, normal=True)
+    mi_bark = make_mi("MI_Tree_Bark", BARK_BASE, {"BaseColor": tex["T_TreeBark_D"], "Normal": tex["T_TreeBark_N"]})
+    mi_leaf = make_mi("MI_Coast_Leaf", LEAF_BASE, {"BaseColor": tex["T_CoastLeaf_D"]})
+    mi_imp = make_mi("MI_Coast_Impostor", LEAF_BASE, {"BaseColor": tex["T_CoastImpostor_D"]})
+    done = 0
+    for s in SPECIES_COAST:
+        if import_species(s, mi_bark, mi_leaf, mi_imp, DEST_COAST):
+            done += 1
+    log("imported %d / %d coastal species" % (done, len(SPECIES_COAST)))
+
+
 def main():
     tex = {}
     for f in ("T_TreeBark_D", "T_TreeLeaf_D", "T_TreeImpostor_D"):
@@ -208,4 +230,9 @@ def main():
     log("imported %d / %d species" % (done, len(SPECIES)))
 
 
-main()
+if __name__ == "__main__":
+    import sys as _sys
+    if "--coastal" in _sys.argv:
+        main_coastal()
+    else:
+        main()
