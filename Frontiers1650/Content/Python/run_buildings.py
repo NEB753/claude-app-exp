@@ -19,6 +19,7 @@ def trim_material():
         EAL.make_directory("/Game/Materials/Buildings")
     m = AT.create_asset("M_Buildings_Trim", "/Game/Materials/Buildings", unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("fully_rough", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)  # deadfall HISMs use it
     d = MEL.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -500, -100)
     d.set_editor_property("parameter_name", "BaseColor")
     d.set_editor_property("texture", EAL.load_asset("/Engine/EngineResources/WhiteSquareTexture"))

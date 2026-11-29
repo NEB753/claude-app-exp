@@ -228,7 +228,14 @@ def build_blueprints():
 class Ground:
     def __init__(self):
         self.world = unreal.EditorLevelLibrary.get_editor_world()
-        self.ignore = [a for a in actor_sub.get_all_level_actors() if not a.get_actor_label().startswith("SM_Isl")]
+        # near terrain tiles only: SM_Isl_Far (the coarse whole-island mesh, ~1.5 m lower at the camp) is ignored
+        self.ignore = [a for a in actor_sub.get_all_level_actors()
+                       if not a.get_actor_label().startswith("SM_Isl") or "Far" in a.get_actor_label()]
+        # A run on 2026-11-29 got the whole fort ~1.5 m low (near-tile collision not ready, the far mesh answered).
+        # Refuse to lay anything out unless the camp ground reads where it should (Z ~ 0).
+        z0 = self.z(0.0, 0.0, fallback=-99999.0)
+        if abs(z0) > 60.0:
+            raise RuntimeError("terrain trace at the camp gave %.0f cm (expected ~0); collision not ready, re-run" % z0)
 
     def z(self, x, y, fallback=0.0):
         hit = unreal.SystemLibrary.line_trace_single(self.world, unreal.Vector(x, y, 4000), unreal.Vector(x, y, -4000),
@@ -261,13 +268,21 @@ def yaw_for(local_axis_deg, world_deg):
     return (world_deg - local_axis_deg + 540.0) % 360.0 - 180.0
 
 
-def footprint_z(g, cls_bounds, x, y, yaw, sink=3.0):
+def footprint_z(g, cls_bounds, x, y, yaw, sink=3.0, floor=False):
+    """Ground height for a building: lowest point under it minus `sink`, or for a house with a plank floor (2 cm above
+    its origin) the highest point under the inner footprint, so the terrain never pokes through the floor (the walls
+    and sills reach 30 cm below the origin and hide the gap on the low side)."""
     b = cls_bounds
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
     zs = []
-    for lx in (b.min.x, 0.0, b.max.x):
-        for ly in (b.min.y, 0.0, b.max.y):
+    k = 0.6 if floor else 1.0
+    for lx in (b.min.x * k, 0.0, b.max.x * k):
+        for ly in (b.min.y * k, 0.0, b.max.y * k):
             zs.append(g.z(x + lx * c - ly * s, y + lx * s + ly * c))
+    if floor:
+        if max(zs) - min(zs) > 25.0:
+            log("WARNING: %.0f cm of slope under a house at (%.0f, %.0f)" % (max(zs) - min(zs), x, y))
+        return max(zs)
     return min(zs) - sink
 
 
@@ -285,7 +300,19 @@ def local_to_world(x, y, z, yaw, lx, ly, lz=0.0):
 
 # ------------------------------------------------------------------ 4. build
 
+def fix_material_usage():
+    """The deadfall instances (HISM) use MI_Buildings_Atlas; cooked builds need the usage flag saved on the parent."""
+    m = EAL.load_asset("/Game/Materials/Buildings/M_Buildings_Trim")
+    if m:
+        was = m.get_editor_property("used_with_instanced_static_meshes")
+        m.set_editor_property("used_with_instanced_static_meshes", True)
+        unreal.MaterialEditingLibrary.recompile_material(m)
+        EAL.save_loaded_asset(m, False)  # save even if not dirty: the flag may be set in memory only
+        log("M_Buildings_Trim: used with instanced static meshes (was %s in memory), saved" % was)
+
+
 def build():
+    fix_material_usage()
     les.load_level("/Game/Maps/VerticalSlice")
     split_gate()
     cls = build_blueprints()
@@ -320,7 +347,7 @@ def build():
     def put(name, label, u, v, face_world_deg, local_axis_deg, sink=3.0, z=None):
         x, y = W(u, v)
         yaw = yaw_for(local_axis_deg, face_world_deg)
-        zz = footprint_z(g, bounds[name], x, y, yaw, sink) if z is None else z
+        zz = footprint_z(g, bounds[name], x, y, yaw, sink, floor=name in HOUSES) if z is None else z
         a = spawn(cls[name], label, x, y, zz, yaw)
         placed.append(a)
         return a, x, y, zz, yaw

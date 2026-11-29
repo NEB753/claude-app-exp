@@ -148,4 +148,6 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
   - `house_interior` (hearth, barrel, stool, woodpile, table, bench, shelf);
   - `wharf` (wharf, crane and boat shed at the water);
   - `camp_start_stats`: 593 draws, 320k triangles, 7.3 ms frame on desktop.
+- Houses are seated on the highest ground under their inner footprint, so the plank floor (2 cm above the origin) is no longer buried by terrain. `house_interior` shows the floor and the cobbled hearthstone.
+- `M_Buildings_Trim` is saved with *used with instanced static meshes*: the deadfall HISMs use it, and cooked builds need the flag.
 - **Not tested:** swinging a door or gate leaf by hand (needs VR or PIE with motion controllers), climbing the ladder, Quest.
