@@ -1,0 +1,194 @@
+{
+ "WhitePine": {
+  "species": "WhitePine",
+  "lod0_tris": 2740,
+  "lod1_tris": 1132,
+  "lod2_tris": 284,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   13.63,
+   27.26
+  ],
+  "height_m": 24
+ },
+ "Hemlock": {
+  "species": "Hemlock",
+  "lod0_tris": 3900,
+  "lod1_tris": 1612,
+  "lod2_tris": 428,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   10.56,
+   21.11
+  ],
+  "height_m": 18
+ },
+ "RedOak": {
+  "species": "RedOak",
+  "lod0_tris": 2128,
+  "lod1_tris": 816,
+  "lod2_tris": 328,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   18.2,
+   36.4
+  ],
+  "height_m": 22
+ },
+ "WhiteOak": {
+  "species": "WhiteOak",
+  "lod0_tris": 2320,
+  "lod1_tris": 888,
+  "lod2_tris": 354,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   19.91,
+   39.82
+  ],
+  "height_m": 20
+ },
+ "Chestnut": {
+  "species": "Chestnut",
+  "lod0_tris": 2158,
+  "lod1_tris": 828,
+  "lod2_tris": 332,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   20.08,
+   40.15
+  ],
+  "height_m": 24
+ },
+ "SugarMaple": {
+  "species": "SugarMaple",
+  "lod0_tris": 2128,
+  "lod1_tris": 816,
+  "lod2_tris": 328,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   17.5,
+   35.01
+  ],
+  "height_m": 21
+ },
+ "RedMaple": {
+  "species": "RedMaple",
+  "lod0_tris": 1816,
+  "lod1_tris": 696,
+  "lod2_tris": 282,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   12.35,
+   24.69
+  ],
+  "height_m": 18
+ },
+ "Beech": {
+  "species": "Beech",
+  "lod0_tris": 2320,
+  "lod1_tris": 888,
+  "lod2_tris": 354,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   16.51,
+   33.03
+  ],
+  "height_m": 20
+ },
+ "YellowBirch": {
+  "species": "YellowBirch",
+  "lod0_tris": 1816,
+  "lod1_tris": 696,
+  "lod2_tris": 282,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   15.25,
+   30.5
+  ],
+  "height_m": 18
+ },
+ "Hickory": {
+  "species": "Hickory",
+  "lod0_tris": 1786,
+  "lod1_tris": 684,
+  "lod2_tris": 278,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   13.84,
+   27.67
+  ],
+  "height_m": 22
+ },
+ "StripedMaple": {
+  "species": "StripedMaple",
+  "lod0_tris": 396,
+  "lod1_tris": 144,
+  "lod2_tris": 84,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   5.56,
+   11.12
+  ],
+  "height_m": 6
+ },
+ "WitchHazel": {
+  "species": "WitchHazel",
+  "lod0_tris": 1028,
+  "lod1_tris": 368,
+  "lod2_tris": 236,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   6.73,
+   13.45
+  ],
+  "height_m": 4.5
+ },
+ "Serviceberry": {
+  "species": "Serviceberry",
+  "lod0_tris": 806,
+  "lod1_tris": 290,
+  "lod2_tris": 182,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   5.47,
+   10.94
+  ],
+  "height_m": 6.5
+ },
+ "Laurel": {
+  "species": "Laurel",
+  "lod0_tris": 1230,
+  "lod1_tris": 438,
+  "lod2_tris": 288,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   4.18,
+   8.35
+  ],
+  "height_m": 2.2
+ },
+ "Sumac": {
+  "species": "Sumac",
+  "lod0_tris": 746,
+  "lod1_tris": 266,
+  "lod2_tris": 174,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   5.15,
+   10.29
+  ],
+  "height_m": 3.8
+ },
+ "Fern": {
+  "species": "Fern",
+  "lod0_tris": 36,
+  "lod1_tris": 24,
+  "lod2_tris": 8,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   1.37,
+   2.74
+  ],
+  "height_m": 0.8
+ }
+}

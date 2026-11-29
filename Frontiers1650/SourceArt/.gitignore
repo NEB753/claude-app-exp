@@ -1,0 +1,3 @@
+# Cycles outputs: keep only the JPG review renders
+Trees/Previews/*.png
+__pycache__/
