@@ -111,6 +111,11 @@
 - After mobile GPUScene and the Quest distances (preview, 2026-11-29): 486 draws at the spawn (mesh 268 + 209 occlusion queries).
   - What's left: the mobile full depth prepass (111, cause unknown), ground cover and deadfall sets, dithered-LOD double draws, and occlusion queries.
   - With dithered LOD and occlusion queries off it measured 216. Next candidates: far-tree impostors (cloud), fewer HISM sets near camp, and a decision on dithered LOD and occlusion queries for Quest.
+- **Understory shrubs render as bare stems** (wax myrtle, yaupon, red bay and similar; seen 2026-11-29 on PC, before and after the 4K leaf atlas). The canopy species show leaves.
+  - Not caused by the atlas: the per-cell alpha coverage is unchanged.
+  - Suspects: the shrub meshes' leaf-card UVs point outside their atlas cells, the leaf section is missing from the imported LOD0, or the leaf section's material slot is wrong.
+  - Next step: check `SM_WaxMyrtle` / `SM_Yaupon` sections and UVs against `atlas_layout.json` `coast_cells`.
+- The ferns read as small, flat fronds lying on the ground rather than upright ferns.
 
 ## Creek (2026-11-29, generated, not imported)
 - **Water flow:** the water uses M_Water's world-space ripples, so it doesn't visibly flow downstream yet. The ribbon's UV V runs downstream and vertex G holds flow speed, ready for a flow-panning material.
