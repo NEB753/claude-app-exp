@@ -97,3 +97,14 @@
   - **Parallax occlusion isn't added.** The ground blends 4 layers per pixel, so POM would multiply the 6–8 samplers by the step count. A one-step bump offset needs the layer UV plumbing reworked. The stone in the building atlas shares one material with everything else, so it needs its own material ID first.
   - **Bark and leaf atlases are still at their old resolution.** They are composited from photos (`composite_bark_atlas.py`, `composite_leaf_atlas.py`) and need a 4K re-composite and re-import.
 - `/Game/Materials/Terrain/M_Terrain_VertexBlend` (the old flat-ground material, not the island's `/Game/Materials/Island/...` one) fails to compile on SM5: "vector swizzle 'a' is out of bounds" on `float3(VC.r, VC.g, VC.a)`. It showed up when its textures were re-imported. Check whether anything still uses it; delete it or fix the Custom node.
+
+## Quest draw calls (measured 2026-11-29, ES3.1 preview on PC)
+- ~2,970 draws and 3.6M triangles at the spawn against a 150-draw budget. Trees are about two thirds of that: base 790, prepass ~790, shadows 446.
+  - HISM without mobile GPUScene draws trees 1–2 per call.
+  - Bigger clusters trade draws for far more triangles (LOD is per cluster), so they're not the fix.
+- Next steps to try, in order:
+  1. `r.Mobile.SupportGPUScene=True`: per-instance LOD and culling, instanced draws. Needs a mobile shader recompile and an on-device check.
+  2. Shorter tree draw distance and shadow casting on the Quest profile only: trees currently draw to ~300 m.
+  3. Far-tree impostors / HLOD.
+  4. Find why the mobile preview runs a full depth prepass. It's not DBuffer; maybe stencil LOD dither from `r.Mobile.AllowDitheredLODTransition`.
+- These numbers come from the PC's mobile preview, not a Quest.

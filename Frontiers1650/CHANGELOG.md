@@ -213,3 +213,25 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
   - SM5 PS instructions 856 → 878, samplers 6 → 8.
   - **Cost at the spawn** (desktop SM5, 72.9 %): frame 6.3 → 6.6 ms, GPU 5.4 → 5.6 ms; texture memory 154 → 242 MB.
   - Not done: parallax occlusion (see KNOWN_ISSUES), 4K bark and leaf atlases.
+
+## 0.3.3-dev — 2026-11-29 — draw-call breakdown, 4K bark, ground parallax, marsh bed (PC)
+- **Draw calls at the spawn**, measured with `ProfileGPU` + `r.EmitMeshDrawEvents` (`f1650.Delay 25 ProfileGPU`):
+  - **Desktop SM5:** 589 draws. 301 are meshes: depth prepass 111 (forced by forward shading), shadow depths 85, base pass 112. The rest are 209 HZB occlusion queries and 63 debug canvas.
+    - Base pass by source: trees (HISM) 52, ground cover 21, deadfall 12, settlement 9, terrain tiles 5, other 13.
+  - **ES3.1 mobile preview, `-DeviceProfile=Oculus_Quest2`:** 2980 draws and 3.66M triangles. MobileRenderPrePass 1086, MobileBasePass 1086, ShadowDepths 590, occlusion queries 210.
+    - Base pass: trees 790 (drawn 1–2 instances per draw, because mobile has no GPUScene and HISM batches per cluster), ground cover 63, deadfall 18, settlement 11, terrain 5, other 199.
+  - **Cut:** terrain tiles no longer cast shadows. Desktop shadow pass: 85 → 78 draws, 73k → 8.8k triangles.
+  - **Tried and reverted:** bigger HISM leaf clusters for trees. On mobile, LOD is picked per cluster, so far trees got near LODs:
+    - 16 per leaf: 1675 draws, 8.6M triangles;
+    - 128 per leaf: 934 draws, 32M triangles, GPU 16 ms.
+    - The engine default stays (`TreeInstancesPerLeaf` left at 0, documented in the header).
+  - **Also tried:** `r.Mobile.DBuffer=False` (command-line ini) didn't remove the mobile depth prepass.
+  - **After** (default clusters, no terrain shadows): desktop 520 draws / 258k triangles; ES3.1 2973 draws / 3.6M triangles.
+- **Clearing fields:** an instance field that is itself tagged `F1650.ClearsVegetation` (the palisade ring) is no longer cleared by other buildings. One rebuild had dropped 4 wall sections.
+- **4K bark (PC):** `composite_bark_atlas.py` now builds the bark atlas at 4096 (512 px strip tiles from the 1k/2k photos; was 256), re-imported. The Quest profile caps it at 2048.
+- **Ground parallax (PC only):** a bump offset on the island terrain's layer UVs behind a Feature Level Switch; ES3_1 keeps the plain UVs.
+  - The height comes from the grass/dirt layer, so it is one extra sample. SM5 PS instructions 878 → 887, samplers 8 → 9.
+  - Not true multi-step POM, and stone walls aren't done.
+- **Marsh bed:** `A_Marsh`, a CC0 chorus-frog recording (Pseudacris triseriata, close relative of NC's upland chorus frog), as a 24 s crossfaded loop. There are now 5 beds.
+- **Daub:** the warmer daub atlas from cloud 91d16eb is re-imported.
+- **At the spawn now** (desktop SM5, 72.9 %): frame 7.4 ms, GPU 5.9 ms, 579 draws, 254k triangles, texture memory 266 MB.

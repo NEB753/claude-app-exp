@@ -29,7 +29,7 @@ SOURCES = {
     "A_Wind_Pines": ("File:Wind in forest (Gravity Sound).wav", "wind through the forest canopy", True),
     "A_Forest_Birds": ("File:Forest ambience (Gravity Sound).wav", "daytime forest bed (birds)", True),
     "A_Insects": ("File:Cicada 20200619.wav", "cicada chorus (summer insects)", True),
-    # A_Marsh: no CC0/CC-BY marsh bed long enough to loop found yet (the American toad clip is 3 s); left out.
+    "A_Marsh": ("File:Pseudacris triseriata chorus.wav", "chorus frogs (marsh bed; close relative of NC's upland chorus frog)", True),
     "A_Surf": ("File:Wave (Gravity Sound).wav", "waves on the shore", True),
     "OS_Gull_Western": ("File:Western Gull Golden Gate National Recreation Area.ogg", "gull calls (NPS recording)", False),
     # "File:Gull 1.ogg" (PD) is left out: UE 5.7's importer rejects its encoding.

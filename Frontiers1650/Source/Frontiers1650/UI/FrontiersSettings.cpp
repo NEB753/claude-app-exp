@@ -445,6 +445,25 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650SettingsTest(TEXT("f1650.Settin
 		}
 		UE_LOG(LogTemp, Log, TEXT("f1650.TestGraphics done: %d clicks, settings back where they started"), Steps);
 	}));
+// f1650.Delay <seconds> <command ...>   run a console command later (e.g. ProfileGPU after streaming settles)
+static FAutoConsoleCommandWithWorldAndArgs GF1650Delay(TEXT("f1650.Delay"), TEXT("Run a console command after a delay"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 2) return;
+		const float Delay = FCString::Atof(*Args[0]);
+		FString Cmd;
+		for (int32 i = 1; i < Args.Num(); ++i) { Cmd += (i > 1 ? TEXT(" ") : TEXT("")) + Args[i]; }
+		TWeakObjectPtr<UWorld> WeakW(World);
+		FTimerHandle H;
+		World->GetTimerManager().SetTimer(H, FTimerDelegate::CreateLambda([WeakW, Cmd]()
+		{
+			if (UWorld* W = WeakW.Get())
+			{
+				UE_LOG(LogTemp, Log, TEXT("f1650.Delay running: %s"), *Cmd);
+				GEngine->Exec(W, *Cmd);
+			}
+		}), FMath::Max(Delay, 0.01f), false);
+	}));
 #endif
 
 #undef LOCTEXT_NAMESPACE

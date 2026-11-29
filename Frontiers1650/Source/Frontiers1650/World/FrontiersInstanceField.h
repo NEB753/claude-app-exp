@@ -36,6 +36,14 @@ struct FFrontiersInstanceSet
 	/** Dynamic shadows from foliage are expensive on Quest; only canopy trees should cast (and only baked). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")
 	bool bCastShadow = false;
+
+	/**
+	 * Instances per HISM leaf cluster (one cluster is at most one draw per LOD). 0 = the engine's choice, which for
+	 * high-poly trees is tiny: the 2026-11-29 ES3.1 profile at the spawn drew trees 1-2 instances per draw (790 tree
+	 * draws in the mobile base pass). Bigger leaves mean far fewer draws for slightly coarser culling.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances", meta = (ClampMin = "0"))
+	int32 InstancesPerLeaf = 0;
 };
 
 /**
@@ -77,6 +85,15 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Clearing", meta = (ClampMin = "0"))
 	float ClearMargin = 150.f;
+
+	/**
+	 * Used for sets whose InstancesPerLeaf is 0 and that collide (trees). 0 keeps the engine's choice.
+	 * Measured 2026-11-29 at the spawn, ES3.1 preview with the Quest 2 profile (no mobile GPUScene, so LOD is picked
+	 * per cluster): engine default 2980 draws / 3.7M tris; 16 per leaf 1675 / 8.6M; 128 per leaf 934 / 32M. Bigger
+	 * clusters trade draws for triangles badly, so the default stays until mobile GPUScene or far-tree HLODs exist.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Batching", meta = (ClampMin = "0"))
+	int32 TreeInstancesPerLeaf = 0;
 
 	/** Clears and rebuilds every set from its CSV. Returns the total instance count. */
 	UFUNCTION(CallInEditor, BlueprintCallable, Category = "Instances")

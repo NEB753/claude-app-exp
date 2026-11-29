@@ -27,7 +27,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(HERE, "..", "Textures")
 PBR = os.path.join(HERE, "..", "..", "PBR")
-SIZE = 2048
+SIZE = int(os.environ.get("F1650_BARK_SIZE", "4096"))  # 4096 for PC/Link; device profiles cap Quest at 2048
 TILE = 256
 
 # strip: (photo id, target mean linear luminance, rgb tint multiplier)
@@ -54,7 +54,7 @@ def lin_to_srgb(c):
 
 
 def photo(aid, kind):
-    for res in ("2k", "1k"):
+    for res in ("4k", "2k", "1k"):
         p = os.path.join(PBR, aid, "%s_%s_%s.jpg" % (aid, kind, res))
         if os.path.exists(p):
             return Image.open(p).convert("RGB")

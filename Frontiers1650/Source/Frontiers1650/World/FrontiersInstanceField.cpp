@@ -2,6 +2,8 @@
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "HAL/IConsoleManager.h"
+#include "StaticMeshResources.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
@@ -61,7 +63,8 @@ int32 AFrontiersInstanceField::Rebuild()
 	// Clear zones: tagged actors' local boxes (grown by ClearMargin in X/Y), tested in each actor's local space.
 	struct FZone { FTransform Xf; FBox Local; FBox2D World; };
 	TArray<FZone> Zones;
-	if (UWorld* World = GetWorld(); World && !ClearTag.IsNone())
+	// A field that itself clears vegetation (e.g. the palisade ring) is never cleared by other buildings.
+	if (UWorld* World = GetWorld(); World && !ClearTag.IsNone() && !ActorHasTag(ClearTag))
 	{
 		for (TActorIterator<AActor> It(World); It; ++It)
 		{
@@ -169,6 +172,15 @@ int32 AFrontiersInstanceField::Rebuild()
 				H->OverriddenLightMapRes = NearLightmapRes;
 			}
 			H->SetStaticMesh(Set.Mesh);
+			// Leaf size is MinVertsToSplitNode / LOD0 verts (engine); raise the cvar while this component builds its tree.
+			const int32 PerLeaf = Set.InstancesPerLeaf > 0 ? Set.InstancesPerLeaf : (Set.bCollision ? TreeInstancesPerLeaf : 0);
+			IConsoleVariable* SplitVar = IConsoleManager::Get().FindConsoleVariable(TEXT("foliage.MinVertsToSplitNode"));
+			const int32 OldSplit = SplitVar ? SplitVar->GetInt() : 0;
+			if (PerLeaf > 0 && SplitVar && Set.Mesh->GetRenderData() && Set.Mesh->GetRenderData()->LODResources.Num() > 0)
+			{
+				const int32 Verts = Set.Mesh->GetRenderData()->LODResources[0].GetNumVertices();
+				SplitVar->Set(FMath::Max(OldSplit, Verts * PerLeaf), ECVF_SetByCode);
+			}
 			H->SetCullDistances(FMath::RoundToInt(Set.CullStart), FMath::RoundToInt(Set.CullEnd));
 			H->SetCollisionEnabled(Set.bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 			if (Set.bCollision)
@@ -181,6 +193,11 @@ int32 AFrontiersInstanceField::Rebuild()
 			AddInstanceComponent(H);
 			H->RegisterComponent();
 			H->AddInstances(List, /*bShouldReturnIndices*/ false, /*bWorldSpace*/ true);
+			H->BuildTreeIfOutdated(/*Async*/ false, /*ForceUpdate*/ true);
+			if (SplitVar && SplitVar->GetInt() != OldSplit)
+			{
+				SplitVar->Set(OldSplit, ECVF_SetByCode);
+			}
 			Built.Add(H);
 		};
 		Make(Near, true);

@@ -73,3 +73,6 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 53 | Menu waypoints (Go to) | **Placed** | `build_settlement.py` | Menu buttons not clicked yet |
 | 54 | PCVR ground (4K layers, detail normal, tiling break-up; PC only) | **Seen (desktop), measured** | `pcvr_materials.py`, `SourceArt/PBR` | +0.3 ms at the spawn; no POM yet; bark/leaf still at old resolution |
 | 55 | Graphics menu test commands | **Run** | `f1650.Menu.Open`, `f1650.Settings.TestGraphics` | 33 clicks, no crash; both pages fit |
+| 56 | Draw-call breakdown + first cuts | **Measured** | ProfileGPU logs `Saved/Logs/profile_*` | Terrain off the shadow pass; tree batching tried and reverted; Quest still ~3k draws (KNOWN_ISSUES) |
+| 57 | 4K bark (PC), ground bump-offset parallax (PC) | **Imported, seen (desktop)** | `composite_bark_atlas.py`, `pcvr_pass2.py` | No multi-step POM; leaves not 4K |
+| 58 | Marsh ambience bed | **Imported** | `fetch_ambience.py`, `import_ambience.py` | CC0 chorus frogs, 24 s loop |
