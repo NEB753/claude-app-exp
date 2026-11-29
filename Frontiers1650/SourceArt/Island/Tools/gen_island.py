@@ -259,6 +259,9 @@ def build_tile_mesh(f, ix, iy, lod, grid, normals):
     for dr in (0, 1):
         for dc in (0, 1):
             keep |= H[dr:nr - 1 + dr, dc:nc - 1 + dc] > DEEP
+    hole = f.get("hole")            # gen_creek.py: LOD0 cells the creek meshes replace (rows-1, cols-1)
+    if hole is not None and lod == 0:
+        keep &= ~hole[r0:r0 + nr - 1, c0:c0 + nc - 1]
     if not keep.any():
         return None
     tx0, ty0 = WX[0, 0], WY[0, 0]

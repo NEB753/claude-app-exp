@@ -278,3 +278,15 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
 - **Fern cell:** was the generated (non-photo) fern; now a frond of narrowed LeafSet005 photo leaves as pinnae on a curved rachis (Christmas/cinnamon-fern habit).
 - Not imported or seen in the engine yet.
 
+## 0.3.7-dev — 2026-11-29 — creek (cloud, not yet imported)
+- New `SourceArt/Island/Tools/gen_creek.py`: a 380 m blackwater creek from a seep ~340 m east-southeast of the camp down to the south-west marsh. It is 1.1–3.4 m wide and 0.12–0.57 m deep, with banks up to ~1.3 m (cut banks outside bends, point bars inside). The water falls 3.0 m to 6 cm above mean sea level.
+- **Terrain:** the 284 terrain cells it touches (126 carved plus a ring) are cut out of `SM_Isl_02_12` LOD0 and filled by 10 creek chunks, LOD0–3 at 0.4–3.2 m. LOD0 totals 72928 tris across all chunks. Tile LOD1–3 are lowered under the channel. The seam was checked in a Blender render (no gaps) and numerically (0 carve on the ring cells).
+  - `gen_island.build_tile_mesh` takes an optional LOD0 `hole` mask.
+- **Vegetation:** 170 instances in the channel or on its banks were removed from the island scatter CSVs. Bank planting goes in `Masks/Scatter/Creek/`: 507 ferns, 48 wax myrtle, 37 red bay, 54 needlerush, 16 trees, and 2 fallen pines across the creek.
+- **UE:** `Content/Python/import_creek.py` does the import:
+  - re-imports the cut tile;
+  - creates `MI_Terrain_Creek` (vertex-colour layers) and `MI_Creek_Water` (M_Water, vertex depth, tannin colours);
+  - places the chunks, 63 `AWaterSource` drink volumes along the water and `Waypoint_Creek` (menu Go to);
+  - adds the `Creek_*` vegetation sets.
+- Not imported or seen in the engine yet.
+

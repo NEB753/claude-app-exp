@@ -77,6 +77,9 @@ Context to keep straight (verify details before writing story content; mark unce
     black gum, red bay) and salt marsh (smooth cordgrass, black needlerush).
   - Water: the sounds are shallow and brackish.
   - New England species (sugar maple, hemlock, beech, birch, chestnut) do not belong here. The coastal tree set replaces them.
+  - Creek: no stream is recorded at the fort site, and the level's creek is invented. Small seep-fed "branches"
+    draining the flats into the marshes are typical of Outer Banks maritime forest, and their water is tea-coloured from tannins.
+    The 1580s colonists are recorded digging wells for fresh water, so a nearby fresh creek is a game convenience.
 - **Sources to consult.** National Park Service, Fort Raleigh NHS histories; Kupperman, *Roanoke: The Abandoned Colony*;
   the John White watercolours (1585, British Museum) for Carolina Algonquian dress, towns and fishing weirs; NC Natural
   Heritage Program descriptions of maritime forest and tidal marsh communities.

@@ -36,6 +36,23 @@ Generated from neb's reference images by `Tools/gen_island.py`, `gen_far.py` and
 | `SM_FarLand` | mainland, Albemarle shores, Outer Banks out to ~16 km | 10k | 1 |
 | `SM_WaterPlane` | 40 km water plane at sea level | 128 | 1 |
 
+## Creek (`Tools/gen_creek.py`, 2026-11-29)
+A seep-fed blackwater creek, 380 m long, from the flat ground ~340 m east-southeast of the camp to the south-west marsh,
+where it becomes a tidal creek. 1.1 m wide at the seep to ~3.4 m at the mouth, 0.12-0.57 m deep, banks up to ~1.3 m with
+cut banks on the outside of bends and point bars inside. The water falls 3.0 m, steepest where it drops into the marsh.
+- The terrain grid (6.4 m) is too coarse for it, so the corridor of terrain cells it touches (plus one uncarved ring)
+  is cut out of `SM_Isl_02_12` LOD0 and replaced by `FBX/Creek/SM_Creek_<nn>` (10 chunks of ~40 m, LOD0-3 at
+  0.4/0.8/1.6/3.2 m; uncarved ring cells at a quarter of that). LOD1-3 of the tile keep the cells but are lowered under
+  the channel. The seam is exact: the ring cells are uncarved, so heights along the shared cell edges are the same
+  straight lines in both meshes; the creek mesh's seam normals and layer weights are the terrain's own.
+- Creek chunks: 72928 tris at LOD0 in total (~7.4k per chunk), 19072 at LOD1. Water ribbon `SM_Creek_Water`: 6072 tris.
+- Vertex colours on the creek mesh are 0.4 m layer weights (sandy bed, dark mud at the waterline, exposed soil on the
+  bank faces); `MI_Terrain_Creek` makes the material read them instead of the 2 m `T_GroundLayers` mask.
+- Plants and deadfall in the channel or on the banks were removed from `Masks/Scatter/*.csv`; bank planting (ferns,
+  wax myrtle, red bay, needlerush at the mouth, a few black gum / sweetgum / bald cypress) and two fallen pines lying
+  across the creek are in `Masks/Scatter/Creek/`. Drink volumes, the course and a menu waypoint are in `Masks/creek.json`.
+- UE side: `Content/Python/import_creek.py` (build()).
+
 ## Vegetation
 `Masks/Scatter/<Species>.csv` holds the instance points (UE cm), loaded by `AFrontiersInstanceField`.
 - **Canopy trees** cover the whole island, ~97k instances, culled at ~420–460 m.
