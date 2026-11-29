@@ -258,3 +258,16 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
 - **Test row:** `r.Mobile.AllowDitheredLODTransition=False` (command-line ini) plus `r.AllowOcclusionQueries 0`. These were **not adopted**: dithered LOD is the smooth LOD fade, and occlusion queries save GPU work on Quest. That's a decision for neb.
 - Still over the 150 budget: 268 mesh draws plus 209 queries. Stopped before impostors, as agreed.
 - **Not verified:** mobile GPUScene on the Quest itself (Vulkan); the full depth prepass on mobile (cause still unknown).
+
+## 0.3.5-dev — 2026-11-29 — Quest occlusion queries off (neb), PC stone parallax
+- **Quest:** `r.AllowOcclusionQueries=0` on the Oculus_Quest2 and Oculus_Quest3 device profiles only. This is neb's option (b); the dithered LOD fade is kept and PC/Link is unchanged.
+  - Quest preview at the spawn: 486 → **280 draws**, 252k triangles, 4.2 ms on the PC iGPU.
+  - The log confirms the profile pushed it: `r.AllowOcclusionQueries = "false" LastSetBy: DeviceProfile`.
+  - Numbers, and the note that the mobile depth prepass is a distance-field preview artifact (inferred, not measured on a device), are in PERFORMANCE_BUDGET.md.
+- **PC stone parallax:**
+  - Cloud 40a5628 put height in T_Buildings_D's alpha: the fieldstone strip from the photo height map, the hearth cell from luminance, 0.5 = surface elsewhere. Re-imported as BC3 (alpha kept), World group.
+  - `M_Buildings_Trim` got a bump offset on the atlas UVs (height ratio 0.012, reference plane 0.5) behind a Feature Level Switch; ES3_1 keeps the plain UVs.
+  - The material is Fully Rough and never read the alpha as roughness. The script checked: no roughness input.
+  - SM5 PS instructions 835 → 845, samplers 5 → 6.
+  - At the spawn on PC: frame 6.6 ms / GPU 5.7 ms (previous run 7.4 / 5.9, so the cost is within run-to-run noise), 579 draws, texture memory 266 → 277 MB.
+  - Chimney close-up: `Saved/Screenshots/pcvr/chimney_close_pc.png`.

@@ -2,7 +2,7 @@
 Frontiers: 1650 - photo building atlas + interior shade + warmer marsh grass (2026-11-29). Full editor. build().
 
 1. Re-import T_Buildings_D / T_Buildings_N (the cloud's 4096 photo atlas) through import_buildings.make_mi(). D is in
-   texture group World, N in WorldNormalMap; Config/DefaultDeviceProfiles.ini caps those at 4096 on PC/Link and 2048
+   texture group World (alpha = height for PC parallax, BC3), N in WorldNormalMap; Config/DefaultDeviceProfiles.ini caps those at 4096 on PC/Link and 2048
    on Quest. D's alpha (roughness) is not used: the
    material is Fully Rough (neb), so D is compressed without alpha (half the memory on PC).
 2. Interiors were lit like outdoors (the movable sky light has no occlusion on mobile/forward). M_Buildings_Trim now
@@ -41,11 +41,11 @@ def log(m):
 def atlas():
     import import_buildings
     mi = import_buildings.make_mi()
-    for name, no_alpha in (("T_Buildings_D", True), ("T_Buildings_N", False)):
+    # D alpha = height since cloud 40a5628 (fieldstone strip, hearth cell; 0.5 = surface); keep it (BC3).
+    for name, no_alpha in (("T_Buildings_D", False), ("T_Buildings_N", False)):
         t = EAL.load_asset("/Game/Art/Buildings/Textures/" + name)
-        t.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP if not no_alpha else unreal.TextureGroup.TEXTUREGROUP_WORLD)
-        if no_alpha:
-            t.set_editor_property("compression_no_alpha", True)
+        t.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP if name.endswith("_N") else unreal.TextureGroup.TEXTUREGROUP_WORLD)
+        t.set_editor_property("compression_no_alpha", no_alpha)
         EAL.save_loaded_asset(t)
         log("%s: %dx%d, group %s, srgb %s, flip green %s" % (
             name, t.blueprint_get_size_x(), t.blueprint_get_size_y(), t.get_editor_property("lod_group"), t.get_editor_property("srgb"),

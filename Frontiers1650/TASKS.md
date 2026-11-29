@@ -77,3 +77,5 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 57 | 4K bark (PC), ground bump-offset parallax (PC) | **Imported, seen (desktop)** | `composite_bark_atlas.py`, `pcvr_pass2.py` | No multi-step POM; leaves not 4K |
 | 58 | Marsh ambience bed | **Imported** | `fetch_ambience.py`, `import_ambience.py` | CC0 chorus frogs, 24 s loop |
 | 59 | Quest tree draws: mobile GPUScene + Quest view/shadow distances | **Measured (ES3.1 preview)** | `DefaultEngine.ini`, `FrontiersSettings.cpp`, `DefaultDeviceProfiles.ini` | 2,973 to 486 draws, 3.6M to 253k triangles at the spawn; not on device |
+| 60 | Quest occlusion queries off (neb option b) | **Measured (ES3.1 preview)** | `DefaultDeviceProfiles.ini` | 280 draws at the spawn; prepass likely preview-only |
+| 61 | PC stone parallax (building atlas height) | **Seen (desktop)** | `building_parallax.py`, `M_Buildings_Trim` | Cost within noise; chimney screenshot |
