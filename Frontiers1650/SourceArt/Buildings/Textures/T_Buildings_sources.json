@@ -1,0 +1,24 @@
+{
+ "size": 2048,
+ "sources": {
+  "clapboard": "sheet",
+  "vplanks": "sheet",
+  "timber": "sheet",
+  "bark": "sheet",
+  "fieldstone": "sheet",
+  "daub": "sheet",
+  "thatch": "sheet",
+  "shingles": "sheet",
+  "canvas": "sheet",
+  "wattle": "sheet",
+  "endgrain": "sheet",
+  "iron": "sheet",
+  "rust": "sheet",
+  "flag": "sheet",
+  "window": "sheet",
+  "rope": "sheet",
+  "earth": "sheet",
+  "hearth": "sheet",
+  "straw": "sheet"
+ }
+}
