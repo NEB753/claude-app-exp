@@ -4,6 +4,8 @@
 #include "Core/FrontiersTypes.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -33,9 +35,56 @@ AHarvestableResource::AHarvestableResource()
 	Yieldable->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+void AHarvestableResource::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	ApplyArt();
+	RefreshVisuals();
+}
+
+void AHarvestableResource::ApplyArt()
+{
+	if (!HasArt()) return;
+	static UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+
+	// Yieldable = the living plant with its own collision; Base = the stump (Chop) or nothing (Pick).
+	Yieldable->SetStaticMesh(StandingMesh);
+	Yieldable->SetRelativeLocation(FVector::ZeroVector);
+	Yieldable->SetRelativeRotation(FRotator::ZeroRotator);
+	Yieldable->SetRelativeScale3D(FVector(MeshScale));
+	if (Method == EHarvestMethod::Chop)
+	{
+		Yieldable->SetCollisionProfileName(TEXT("BlockAll"));
+		if (StumpMesh)
+		{
+			Base->SetStaticMesh(StumpMesh);
+			Base->SetRelativeLocation(FVector::ZeroVector);
+			Base->SetRelativeScale3D(FVector(MeshScale));
+		}
+		else
+		{
+			Base->SetStaticMesh(Cylinder);
+			const float D = StumpRadius * 2.f / 100.f;
+			Base->SetRelativeLocation(FVector(0.f, 0.f, 22.f));
+			Base->SetRelativeScale3D(FVector(D, D, 0.45f));
+		}
+		if (StumpMaterial) Base->SetMaterial(0, StumpMaterial);
+		Base->SetCollisionProfileName(TEXT("BlockAll"));
+	}
+	else
+	{
+		// Pick: the bush mesh is the reachable volume; overlap so a hand can go in (grab query sees WorldDynamic).
+		Yieldable->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
+		Yieldable->SetCollisionObjectType(ECC_WorldDynamic);
+		Base->SetStaticMesh(nullptr);
+		Base->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
 void AHarvestableResource::BeginPlay()
 {
 	Super::BeginPlay();
+	ApplyArt();
 	HarvestsLeft = FMath::Clamp(HarvestsLeft, 0, MaxHarvests);
 	RefreshVisuals();
 	if (IsDepleted() && RegrowSeconds > 0.f)
@@ -46,6 +95,23 @@ void AHarvestableResource::BeginPlay()
 
 void AHarvestableResource::RefreshVisuals()
 {
+	if (HasArt())
+	{
+		const bool bStanding = !IsDepleted();
+		Yieldable->SetRelativeRotation(FRotator::ZeroRotator);
+		if (Method == EHarvestMethod::Chop)
+		{
+			Yieldable->SetVisibility(bStanding);
+			Yieldable->SetCollisionEnabled(bStanding ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			Base->SetVisibility(true); // stump sits inside the trunk while standing
+		}
+		else
+		{
+			// A picked-clean bush stays; only its berries are gone (no separate berry mesh yet).
+			Yieldable->SetVisibility(true);
+		}
+		return;
+	}
 	Yieldable->SetVisibility(!IsDepleted());
 	if (Method == EHarvestMethod::Chop)
 	{
@@ -96,11 +162,41 @@ AActor* AHarvestableResource::ProvideGrabbable(UFrontiersHandComponent* Hand)
 
 void AHarvestableResource::Deplete()
 {
-	RefreshVisuals();
+	if (HasArt() && Method == EHarvestMethod::Chop && FellSeconds > 0.f)
+	{
+		StartFell();
+	}
+	else
+	{
+		RefreshVisuals();
+	}
 	if (RegrowSeconds > 0.f)
 	{
 		RegrowSecondsLeft = RegrowSeconds;
 		GetWorldTimerManager().SetTimer(RegrowTimer, this, &AHarvestableResource::Regrow, RegrowSeconds, false);
+	}
+}
+
+void AHarvestableResource::StartFell()
+{
+	// Topple away from a random side; collision off at once so the falling trunk can't trap the player.
+	FellAxis = FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f).GetSafeNormal();
+	if (FellAxis.IsNearlyZero()) FellAxis = FVector::RightVector;
+	FellElapsed = 0.f;
+	Yieldable->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetWorldTimerManager().SetTimer(FellTimer, this, &AHarvestableResource::StepFell, 1.f / 30.f, true);
+}
+
+void AHarvestableResource::StepFell()
+{
+	FellElapsed += 1.f / 30.f;
+	const float T = FMath::Clamp(FellElapsed / FellSeconds, 0.f, 1.f);
+	const float Angle = 88.f * T * T; // accelerates like a real fall
+	Yieldable->SetRelativeRotation(FQuat(FellAxis, FMath::DegreesToRadians(Angle)).Rotator());
+	if (T >= 1.f)
+	{
+		GetWorldTimerManager().ClearTimer(FellTimer);
+		RefreshVisuals();
 	}
 }
 

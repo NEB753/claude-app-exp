@@ -1,0 +1,362 @@
+[
+ {
+  "site": "Poly Haven",
+  "asset_id": "forest_leaves_04",
+  "page": "https://polyhaven.com/a/forest_leaves_04",
+  "license": "CC0 1.0",
+  "role": "forest floor: pine needles + leaf litter (terrain base layer)",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "forest_leaves_04/forest_leaves_04_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_diff_2k.jpg",
+    "bytes": 1539210
+   },
+   "nor_gl": {
+    "file": "forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg",
+    "bytes": 2187173
+   },
+   "rough": {
+    "file": "forest_leaves_04/forest_leaves_04_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_rough_2k.jpg",
+    "bytes": 1227328
+   },
+   "disp": {
+    "file": "forest_leaves_04/forest_leaves_04_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_disp_2k.jpg",
+    "bytes": 416672
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "coast_sand_01",
+  "page": "https://polyhaven.com/a/coast_sand_01",
+  "license": "CC0 1.0",
+  "role": "beach sand (terrain R layer)",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "coast_sand_01/coast_sand_01_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_diff_2k.jpg",
+    "bytes": 3552676
+   },
+   "nor_gl": {
+    "file": "coast_sand_01/coast_sand_01_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_nor_gl_2k.jpg",
+    "bytes": 4630126
+   },
+   "rough": {
+    "file": "coast_sand_01/coast_sand_01_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_rough_2k.jpg",
+    "bytes": 1389332
+   },
+   "disp": {
+    "file": "coast_sand_01/coast_sand_01_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_disp_2k.jpg",
+    "bytes": 1042031
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "brown_mud_02",
+  "page": "https://polyhaven.com/a/brown_mud_02",
+  "license": "CC0 1.0",
+  "role": "marsh mud (terrain G layer)",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "brown_mud_02/brown_mud_02_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_diff_2k.jpg",
+    "bytes": 2163682
+   },
+   "nor_gl": {
+    "file": "brown_mud_02/brown_mud_02_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_nor_gl_2k.jpg",
+    "bytes": 4234657
+   },
+   "rough": {
+    "file": "brown_mud_02/brown_mud_02_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_rough_2k.jpg",
+    "bytes": 1662813
+   },
+   "disp": {
+    "file": "brown_mud_02/brown_mud_02_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_disp_2k.jpg",
+    "bytes": 585864
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "sparse_grass",
+  "page": "https://polyhaven.com/a/sparse_grass",
+  "license": "CC0 1.0",
+  "role": "short grass over dirt (terrain A layer)",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "sparse_grass/sparse_grass_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg",
+    "bytes": 3733797
+   },
+   "nor_gl": {
+    "file": "sparse_grass/sparse_grass_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_nor_gl_2k.jpg",
+    "bytes": 5892473
+   },
+   "rough": {
+    "file": "sparse_grass/sparse_grass_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_rough_2k.jpg",
+    "bytes": 1729786
+   },
+   "disp": {
+    "file": "sparse_grass/sparse_grass_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_disp_2k.jpg",
+    "bytes": 2312240
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "forest_leaves_02",
+  "page": "https://polyhaven.com/a/forest_leaves_02",
+  "license": "CC0 1.0",
+  "role": "broadleaf leaf litter (alternative forest floor)",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "forest_leaves_02/forest_leaves_02_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_diffuse_1k.jpg",
+    "bytes": 437891
+   },
+   "nor_gl": {
+    "file": "forest_leaves_02/forest_leaves_02_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_nor_gl_1k.jpg",
+    "bytes": 577163
+   },
+   "rough": {
+    "file": "forest_leaves_02/forest_leaves_02_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_rough_1k.jpg",
+    "bytes": 192523
+   },
+   "disp": {
+    "file": "forest_leaves_02/forest_leaves_02_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_02/forest_leaves_02_disp_1k.jpg",
+    "bytes": 113938
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "damp_beach_sand",
+  "page": "https://polyhaven.com/a/damp_beach_sand",
+  "license": "CC0 1.0",
+  "role": "wet sand (shoreline variant)",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "damp_beach_sand/damp_beach_sand_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_diff_1k.jpg",
+    "bytes": 686694
+   },
+   "nor_gl": {
+    "file": "damp_beach_sand/damp_beach_sand_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_nor_gl_1k.jpg",
+    "bytes": 684809
+   },
+   "rough": {
+    "file": "damp_beach_sand/damp_beach_sand_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_rough_1k.jpg",
+    "bytes": 572464
+   },
+   "disp": {
+    "file": "damp_beach_sand/damp_beach_sand_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/damp_beach_sand/damp_beach_sand_disp_1k.jpg",
+    "bytes": 283075
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "mud_forest",
+  "page": "https://polyhaven.com/a/mud_forest",
+  "license": "CC0 1.0",
+  "role": "trodden mud path",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "mud_forest/mud_forest_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_diff_1k.jpg",
+    "bytes": 952076
+   },
+   "nor_gl": {
+    "file": "mud_forest/mud_forest_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_nor_gl_1k.jpg",
+    "bytes": 1480930
+   },
+   "rough": {
+    "file": "mud_forest/mud_forest_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_rough_1k.jpg",
+    "bytes": 251645
+   },
+   "disp": {
+    "file": "mud_forest/mud_forest_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_disp_1k.jpg",
+    "bytes": 521145
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "mossy_rock",
+  "page": "https://polyhaven.com/a/mossy_rock",
+  "license": "CC0 1.0",
+  "role": "rock / boulders",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "mossy_rock/mossy_rock_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+    "bytes": 1124438
+   },
+   "nor_gl": {
+    "file": "mossy_rock/mossy_rock_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_nor_gl_1k.jpg",
+    "bytes": 995727
+   },
+   "rough": {
+    "file": "mossy_rock/mossy_rock_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_rough_1k.jpg",
+    "bytes": 780918
+   },
+   "disp": {
+    "file": "mossy_rock/mossy_rock_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_disp_1k.jpg",
+    "bytes": 208904
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "pine_bark",
+  "page": "https://polyhaven.com/a/pine_bark",
+  "license": "CC0 1.0",
+  "role": "pine bark (logs, stumps, hafts, palisade)",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "pine_bark/pine_bark_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg",
+    "bytes": 837641
+   },
+   "nor_gl": {
+    "file": "pine_bark/pine_bark_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg",
+    "bytes": 1178440
+   },
+   "rough": {
+    "file": "pine_bark/pine_bark_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg",
+    "bytes": 506697
+   },
+   "disp": {
+    "file": "pine_bark/pine_bark_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_disp_1k.jpg",
+    "bytes": 422426
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "old_planks_02",
+  "page": "https://polyhaven.com/a/old_planks_02",
+  "license": "CC0 1.0",
+  "role": "weathered planks (chest, target board, door)",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "old_planks_02/old_planks_02_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_diff_1k.jpg",
+    "bytes": 334200
+   },
+   "nor_gl": {
+    "file": "old_planks_02/old_planks_02_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_nor_gl_1k.jpg",
+    "bytes": 557304
+   },
+   "rough": {
+    "file": "old_planks_02/old_planks_02_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_rough_1k.jpg",
+    "bytes": 189699
+   },
+   "disp": {
+    "file": "old_planks_02/old_planks_02_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_planks_02/old_planks_02_disp_1k.jpg",
+    "bytes": 136555
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "clay_plaster",
+  "page": "https://polyhaven.com/a/clay_plaster",
+  "license": "CC0 1.0",
+  "role": "clay daub (wattle-and-daub walls)",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "clay_plaster/clay_plaster_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_diff_1k.jpg",
+    "bytes": 354209
+   },
+   "nor_gl": {
+    "file": "clay_plaster/clay_plaster_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_nor_gl_1k.jpg",
+    "bytes": 784921
+   },
+   "rough": {
+    "file": "clay_plaster/clay_plaster_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_rough_1k.jpg",
+    "bytes": 345709
+   },
+   "disp": {
+    "file": "clay_plaster/clay_plaster_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_disp_1k.jpg",
+    "bytes": 392452
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "metal_plate",
+  "page": "https://polyhaven.com/a/metal_plate",
+  "license": "CC0 1.0",
+  "role": "dark iron (musket barrel, lock, hatchet head)",
+  "resolution": "1k",
+  "maps": {
+   "diff": {
+    "file": "metal_plate/metal_plate_diff_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_diff_1k.jpg",
+    "bytes": 692234
+   },
+   "nor_gl": {
+    "file": "metal_plate/metal_plate_nor_gl_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_nor_gl_1k.jpg",
+    "bytes": 770307
+   },
+   "rough": {
+    "file": "metal_plate/metal_plate_rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_rough_1k.jpg",
+    "bytes": 775206
+   },
+   "disp": {
+    "file": "metal_plate/metal_plate_disp_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_disp_1k.jpg",
+    "bytes": 377563
+   }
+  }
+ }
+]
