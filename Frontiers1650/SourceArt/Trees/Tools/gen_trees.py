@@ -109,14 +109,16 @@ SPECIES_COAST = {
     "Yaupon":       dict(form="shrub", H=3.5, R=0.04, stems=6, lean=18, limbs=3, angle=45, spread=1.5, cards=90, card=0.7,
                          bark="smooth", leaf="yaupon", sub=3),
     "Fern":         dict(form="fern", H=0.8, R=0.0, fronds=9, card=0.85, leaf="fern", bark="smooth", cards=9, sub=0),
-    "Spartina":     dict(form="fern", H=1.2, R=0.0, fronds=7, card=1.15, leaf="spartina", bark="smooth", cards=7, sub=0,
-                         tilt=(76, 88), arch=25, w_ratio=0.85),
-    "Needlerush":   dict(form="fern", H=1.1, R=0.0, fronds=7, card=1.05, leaf="needlerush", bark="smooth", cards=7, sub=0,
-                         tilt=(80, 89), arch=10, w_ratio=0.8),
-    "SeaOats":      dict(form="fern", H=1.3, R=0.0, fronds=6, card=1.25, leaf="beachgrass", bark="smooth", cards=6, sub=0,
-                         tilt=(72, 86), arch=30, w_ratio=0.8),
-    "MeadowGrass":  dict(form="fern", H=0.6, R=0.0, fronds=6, card=0.6, leaf="meadowgrass", bark="smooth", cards=6, sub=0,
-                         tilt=(70, 85), arch=30, w_ratio=0.9),
+    # grass=True: tussock of randomly facing blade cards (add_grass). lean: degrees from vertical at the base;
+    # arch: extra bend toward the tip; tuft: root spread as a fraction of blade length.
+    "Spartina":     dict(form="fern", grass=True, H=1.2, R=0.0, fronds=9, card=1.1, leaf="spartina", bark="smooth",
+                         cards=9, sub=0, lean=(4, 16), arch=22, w_ratio=0.55, tuft=0.14),
+    "Needlerush":   dict(form="fern", grass=True, H=1.1, R=0.0, fronds=8, card=1.0, leaf="needlerush", bark="smooth",
+                         cards=8, sub=0, lean=(2, 10), arch=6, w_ratio=0.5, tuft=0.12),
+    "SeaOats":      dict(form="fern", grass=True, H=1.3, R=0.0, fronds=8, card=1.2, leaf="beachgrass", bark="smooth",
+                         cards=8, sub=0, lean=(8, 24), arch=35, w_ratio=0.55, tuft=0.16),
+    "MeadowGrass":  dict(form="fern", grass=True, H=0.6, R=0.0, fronds=8, card=0.55, leaf="meadowgrass", bark="smooth",
+                         cards=8, sub=0, lean=(10, 30), arch=30, w_ratio=0.7, tuft=0.2),
 }
 
 COASTAL = "--coastal" in sys.argv
@@ -504,6 +506,50 @@ def add_fern(mb, sp, rng, lod):
             mb.quad([bi, bi + 1, bi + 2, bi + 3], uvs, cols, [n_up] * 4, 1)
 
 
+def add_grass(mb, sp, rng, lod):
+    """Grass / rush clump: blade cards rooted at random spots in a small tuft, each facing a random direction and
+    leaning a little outward, so the clump reads as a tussock from every side (not a ring/fan). Normals point up
+    (slightly out) so every blade is lit like the ground under it; the leaf material un-flips back faces with
+    TwoSidedSign, so neither side goes dark."""
+    u0, v0, u1, v1 = leaf_cell(sp["leaf"])
+    n = sp["fronds"] if lod == 0 else (max(4, sp["fronds"] * 2 // 3) if lod == 1 else 3)
+    segs = 2 if lod < 2 else 1
+    L0 = sp["card"]
+    tuft_r = L0 * sp.get("tuft", 0.12)
+    for i in range(n):
+        lean_az = 2 * math.pi * (i + rng.uniform(0.0, 1.0)) / n
+        lean_dir = Vector((math.cos(lean_az), math.sin(lean_az), 0))
+        face_az = rng.uniform(0, math.pi)
+        side = Vector((math.cos(face_az), math.sin(face_az), 0))
+        # keep the card from being edge-on to its own lean so arching reads
+        if abs(side.dot(lean_dir)) > 0.85:
+            side = Vector((-lean_dir.y, lean_dir.x, 0))
+        L = L0 * rng.uniform(0.7, 1.15) * (1.0 if i % 3 else 0.8)
+        w = L * sp.get("w_ratio", 0.8)
+        lean = math.radians(rng.uniform(*sp.get("lean", (6, 22))))
+        arch = math.radians(sp.get("arch", 20)) * rng.uniform(0.6, 1.2)
+        base = Vector((0, 0, 0.0)) + lean_dir * rng.uniform(0, tuft_r) + side * rng.uniform(-tuft_r, tuft_r) * 0.5
+        base.z = -0.03
+        pts = [base]
+        for k in range(1, segs + 1):
+            t = k / segs
+            a = lean + arch * t
+            d = Vector((0, 0, 1)) * math.cos(a) + lean_dir * math.sin(a)
+            pts.append(pts[-1] + d * (L / segs))
+        nrm = (Vector((0, 0, 1)) * 0.88 + lean_dir * 0.12 + Vector((rng.uniform(-.05, .05), rng.uniform(-.05, .05), 0))).normalized()
+        ph = rng.random()
+        for k in range(segs):
+            a, b = pts[k], pts[k + 1]
+            ta, tb = k / segs, (k + 1) / segs
+            wa = w * (0.55 + 0.45 * ta)
+            wb = w * (0.55 + 0.45 * tb)
+            corners = [a - side * wa / 2, a + side * wa / 2, b + side * wb / 2, b - side * wb / 2]
+            bi = mb.add_verts(corners)
+            uvs = [(u0, v0 + (v1 - v0) * ta), (u1, v0 + (v1 - v0) * ta), (u1, v0 + (v1 - v0) * tb), (u0, v0 + (v1 - v0) * tb)]
+            cols = [(0.2 * ta, ta, ph, 1.0)] * 2 + [(0.2 * tb, tb, ph, 1.0)] * 2
+            mb.quad([bi, bi + 1, bi + 2, bi + 3], uvs, cols, [nrm] * 4, 1)
+
+
 def lightmap_uvs(mb, padding=0.5):
     """UV1: every quad gets its own square cell in a grid (non-overlapping, valid for lightmaps)."""
     n = len(mb.faces)
@@ -642,7 +688,9 @@ def build_lod(name, sp, lod, branches, cands, crown_c, crown_r, H, bark_m, leaf_
     st = LOD_SETTINGS[lod]
     mb = MeshBuilder()
     rng = random.Random(seed + 77 * lod)
-    if sp["form"] == "fern":
+    if sp["form"] == "fern" and sp.get("grass"):
+        add_grass(mb, sp, rng, lod)
+    elif sp["form"] == "fern":
         add_fern(mb, sp, rng, lod)
     else:
         for br in branches:
