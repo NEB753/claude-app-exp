@@ -62,15 +62,18 @@ void AFrontiersGameMode::BeginNewGame()
 	if (AFrontiersVRCharacter* Player = GetPlayer())
 	{
 		Player->CloseMenu();
-		// Test/screenshot aid: ?DebugSpawn=X_Y_Yaw (cm, cm, degrees) puts the player on the ground there.
+		// Test/screenshot aid: ?DebugSpawn=X_Y_Yaw[_Z] (cm, cm, degrees[, cm]) puts the player on the ground there.
+		// With Z the ground trace starts at Z instead of high above (to spawn under a roof, e.g. inside a house).
 		const FString Spawn = UGameplayStatics::ParseOption(OptionsString, TEXT("DebugSpawn"));
 		TArray<FString> P;
-		if (Spawn.ParseIntoArray(P, TEXT("_")) == 3)
+		const int32 NumP = Spawn.ParseIntoArray(P, TEXT("_"));
+		if (NumP == 3 || NumP == 4)
 		{
 			const float X = FCString::Atof(*P[0]), Y = FCString::Atof(*P[1]), Yaw = FCString::Atof(*P[2]);
+			const float Top = NumP == 4 ? FCString::Atof(*P[3]) : 50000.f;
 			FHitResult Hit;
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DebugSpawn), true, Player);
-			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, FVector(X, Y, 50000.f), FVector(X, Y, -50000.f), ECC_WorldStatic, Q);
+			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, FVector(X, Y, Top), FVector(X, Y, -50000.f), ECC_WorldStatic, Q);
 			Player->TeleportPlayerTo(FVector(X, Y, bHit ? Hit.ImpactPoint.Z : 0.f), Yaw, true);
 		}
 		for (const FResourceCost& C : StartingKit)

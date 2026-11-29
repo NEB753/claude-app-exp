@@ -109,7 +109,7 @@ def import_one(base, lods, mi, collision=True):
             bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
     eal.save_loaded_asset(mesh)
     socks = []
-    for nm in ("DoorHinge", "Door", "SOCKET_DoorHinge"):  # "sockets" is protected from Python in UE 5.7; probe by name
+    for nm in ("DoorHinge", "Door", "SOCKET_DoorHinge", "Ladder"):  # "sockets" is protected from Python in UE 5.7; probe by name
         try:
             if mesh.find_socket(nm):
                 socks.append(nm)

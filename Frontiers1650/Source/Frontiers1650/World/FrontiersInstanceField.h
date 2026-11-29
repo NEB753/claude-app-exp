@@ -67,6 +67,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Lighting")
 	int32 NearLightmapRes = 8;
 
+	/**
+	 * Actors with this tag (buildings, palisade, wharf) clear the vegetation under them on Rebuild: any instance whose
+	 * position falls inside the actor's local bounding box, grown by ClearMargin in X/Y, is skipped. Moving a building
+	 * and pressing Rebuild keeps the ground under it clean.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Clearing")
+	FName ClearTag = TEXT("F1650.ClearsVegetation");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Clearing", meta = (ClampMin = "0"))
+	float ClearMargin = 150.f;
+
 	/** Clears and rebuilds every set from its CSV. Returns the total instance count. */
 	UFUNCTION(CallInEditor, BlueprintCallable, Category = "Instances")
 	int32 Rebuild();

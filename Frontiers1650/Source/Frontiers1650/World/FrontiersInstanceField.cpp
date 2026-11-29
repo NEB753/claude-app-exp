@@ -2,6 +2,8 @@
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
@@ -56,6 +58,49 @@ int32 AFrontiersInstanceField::Rebuild()
 	}
 	Built.Reset();
 
+	// Clear zones: tagged actors' local boxes (grown by ClearMargin in X/Y), tested in each actor's local space.
+	struct FZone { FTransform Xf; FBox Local; FBox2D World; };
+	TArray<FZone> Zones;
+	if (UWorld* World = GetWorld(); World && !ClearTag.IsNone())
+	{
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* A = *It;
+			if (A == this || !A->ActorHasTag(ClearTag))
+			{
+				continue;
+			}
+			FBox Local = A->CalculateComponentsBoundingBoxInLocalSpace(/*bNonColliding*/ true);
+			if (!Local.IsValid)
+			{
+				continue;
+			}
+			const FVector S = A->GetActorScale3D().GetAbs();
+			const FVector Grow(ClearMargin / FMath::Max(S.X, 0.01f), ClearMargin / FMath::Max(S.Y, 0.01f), 0.f);
+			Local = FBox(Local.Min - Grow, Local.Max + Grow);
+			const FBox WorldBox = Local.TransformBy(A->GetActorTransform());
+			Zones.Add({A->GetActorTransform(), Local, FBox2D(FVector2D(WorldBox.Min), FVector2D(WorldBox.Max))});
+		}
+	}
+	auto Cleared = [&Zones](const FVector& P)
+	{
+		const FVector2D P2(P);
+		for (const FZone& Z : Zones)
+		{
+			if (!Z.World.IsInside(P2))
+			{
+				continue;
+			}
+			const FVector L = Z.Xf.InverseTransformPosition(P);
+			if (L.X >= Z.Local.Min.X && L.X <= Z.Local.Max.X && L.Y >= Z.Local.Min.Y && L.Y <= Z.Local.Max.Y)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	int32 TotalCleared = 0;
+
 	int32 Total = 0;
 	for (const FFrontiersInstanceSet& Set : Sets)
 	{
@@ -73,6 +118,12 @@ int32 AFrontiersInstanceField::Rebuild()
 		TArray<FTransform> Near, Far;
 		const FVector2D Centre(GetActorLocation());
 		const float R2 = FMath::Square(StaticShadowRadius);
+		const int32 Before = Xforms.Num();
+		if (Zones.Num() > 0)
+		{
+			Xforms.RemoveAll([&Cleared](const FTransform& X) { return Cleared(X.GetLocation()); });
+		}
+		TotalCleared += Before - Xforms.Num();
 		for (const FTransform& X : Xforms)
 		{
 			(FVector2D::DistSquared(FVector2D(X.GetLocation()), Centre) <= R2 ? Near : Far).Add(X);
@@ -114,6 +165,10 @@ int32 AFrontiersInstanceField::Rebuild()
 		Total += Xforms.Num();
 		UE_LOG(LogTemp, Log, TEXT("InstanceField: %s -> %d instances (%d near, %d far)"), *Set.Name.ToString(), Xforms.Num(), Near.Num(), Far.Num());
 
+	}
+	if (Zones.Num() > 0)
+	{
+		UE_LOG(LogTemp, Log, TEXT("InstanceField: %d clear zones removed %d instances"), Zones.Num(), TotalCleared);
 	}
 	return Total;
 }
