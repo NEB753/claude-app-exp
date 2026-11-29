@@ -194,3 +194,14 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
     - at the wharf: the waves 12.7 m away (nearest shore point) and a gull call;
     - at the camp, 380 m inland: no waves, only wind, birds and insects.
   - The indoor muffle (low-pass and volume) can't be shown by that display, so it isn't verified.
+- **Frame-time regression fixed** (`UI/FrontiersSettings.cpp`):
+  - The Quality preset no longer changes render scale: ResolutionQuality is saved before `SetFromSingleQualityLevel` and restored after.
+  - PC defaults: Quality High, Shadows High (2048; a new PC-only Ultra uses 4096), View distance Far (1.0).
+  - At the spawn on desktop: RenderRes back to 72.9 % (1400x788), frame **6.3 ms** (GPU 5.4), 586 draws, 319k triangles. It was 12.1 ms at 100 %.
+  - The cvars at that point: r.ScreenPercentage 0 (engine default, display-based), sg.ResolutionQuality 0, r.Shadow.MaxCSMResolution 2048, r.ViewDistanceScale 1.
+  - The earlier 7.0 ms run was also 72.9 %. Its cvars weren't logged.
+  - Not measured in VR over Link: no headset run here.
+- **Graphics menu tested without a headset** through new dev console commands (`f1650.Menu.Open <Page> [delay]`, `f1650.Settings.Cycle <Id>`, `f1650.Settings.TestGraphics`; not in Shipping).
+  - All 33 option clicks across the 8 Graphics rows applied without a crash: MSAA 1/2/4/8, r.ShadowQuality 0/2/3/4/5, view distance 0.6/0.8/1.0/1.4, foliage density 0.5/0.75/1, sg.TextureQuality 0-3, FPS counter on/off.
+  - The Quality row's preset changes no watched cvar, because the other rows set those at code priority. It only moves the scalability groups that no row overrides.
+  - Screenshot: `Saved/Screenshots/menu/menu_graphics.png`.

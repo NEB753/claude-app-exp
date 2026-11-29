@@ -91,3 +91,5 @@
   - the indoor muffle isn't verified by ear;
   - Bink Audio's decoder isn't enabled, so sounds are set to ADPCM.
 - Daub on the photo atlas still reads cool/blue-grey under the sky light.
+- Menu Graphics page: the ninth button (Back) is partly cut off by the bottom of the panel in the desktop screenshot.
+- The Quality row barely changes anything visible on its own. The other rows override its cvars; consider making it set the other rows.

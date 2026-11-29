@@ -103,7 +103,7 @@ void UFrontiersSettingsSubsystem::BuildDefs()
 	}
 	else
 	{
-		Add(Quality, LOCTEXT("Quality", "Quality"), Texts({ Low, Med, High, LOCTEXT("Ultra", "Ultra") }), 3, G);
+		Add(Quality, LOCTEXT("Quality", "Quality"), Texts({ Low, Med, High, LOCTEXT("Ultra", "Ultra") }), 2, G);
 	}
 	{
 		TArray<FText> Res;
@@ -124,9 +124,16 @@ void UFrontiersSettingsSubsystem::BuildDefs()
 		Add(AntiAliasing, LOCTEXT("AA", "Anti-aliasing"),
 			Texts({ Off, LOCTEXT("MSAA2", "MSAA 2x"), LOCTEXT("MSAA4", "MSAA 4x"), LOCTEXT("MSAA8", "MSAA 8x") }), 2, G);
 	}
-	Add(Shadows, LOCTEXT("Shadows", "Shadows"), Texts({ Off, Low, Med, High }), bQuest ? 2 : 3, G);
+	if (bQuest)
+	{
+		Add(Shadows, LOCTEXT("Shadows", "Shadows"), Texts({ Off, Low, Med, High }), 2, G);
+	}
+	else
+	{
+		Add(Shadows, LOCTEXT("Shadows", "Shadows"), Texts({ Off, Low, Med, High, LOCTEXT("Ultra4KShadow", "Ultra") }), 3, G);
+	}
 	Add(ViewDistance, LOCTEXT("ViewDistance", "View distance"),
-		Texts({ LOCTEXT("Near", "Near"), Med, LOCTEXT("Far", "Far"), LOCTEXT("Max", "Max") }), bQuest ? 1 : 3, G);
+		Texts({ LOCTEXT("Near", "Near"), Med, LOCTEXT("Far", "Far"), LOCTEXT("Max", "Max") }), bQuest ? 1 : 2, G);
 	Add(Detail, LOCTEXT("Detail", "Plant and mesh detail"), Texts({ Low, Med, High }), bQuest ? 1 : 2, G);
 	if (bQuest)
 	{
@@ -217,8 +224,12 @@ void UFrontiersSettingsSubsystem::Apply(FName Id, UWorld* World)
 
 	if (Id == Quality)
 	{
+		// The preset must not touch render scale: that comes only from our Resolution setting (vr.PixelDensity).
+		// (Ultra's ResolutionQuality 100 raised desktop -game from 72.9 % to 100 %: 7.0 -> 12.1 ms at the spawn.)
 		Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+		const float KeepResolution = Q.ResolutionQuality;
 		Q.SetFromSingleQualityLevel(I);
+		Q.ResolutionQuality = KeepResolution;
 		Scalability::SetQualityLevels(Q);
 	}
 	else if (Id == Resolution)
@@ -233,10 +244,11 @@ void UFrontiersSettingsSubsystem::Apply(FName Id, UWorld* World)
 	}
 	else if (Id == Shadows)
 	{
-		// Off / Low / Medium / High. Quest keeps one 1K-2K cascade; PC gets more range and a 4K map at High.
-		const int32 ShadowQuality[] = { 0, 2, 3, 5 };
-		const float Distance[] = { 0.f, 0.6f, 1.0f, bQuest ? 1.2f : 1.6f };
-		const int32 Res[] = { 512, 1024, 2048, bQuest ? 2048 : 4096 };
+		// Off / Low / Medium / High (/ Ultra on PC). Quest keeps one 1K-2K cascade; PC High is 2048 with more range,
+		// and only PC Ultra uses a 4096 map.
+		const int32 ShadowQuality[] = { 0, 2, 3, 4, 5 };
+		const float Distance[] = { 0.f, 0.6f, 1.0f, bQuest ? 1.2f : 1.4f, 1.6f };
+		const int32 Res[] = { 512, 1024, 2048, 2048, 4096 };
 		SetCVarInt(TEXT("r.ShadowQuality"), ShadowQuality[I]);
 		SetCVarFloat(TEXT("r.Shadow.DistanceScale"), Distance[I]);
 		SetCVarInt(TEXT("r.Shadow.MaxCSMResolution"), Res[I]);
@@ -356,5 +368,83 @@ AActor* UFrontiersSettingsSubsystem::FindWaypoint(UWorld* World, FName Name)
 	}
 	return nullptr;
 }
+
+#if !UE_BUILD_SHIPPING
+// Test aids (desktop -game has no motion controllers to click the VR menu with):
+//   f1650.Menu.Open Graphics|World|Pause|Settings     open the in-VR menu on a page
+//   f1650.Settings.Cycle <Id>                          click a row once (e.g. Quality, Shadows)
+//   f1650.Settings.TestGraphics                        click every Graphics row through all its options and back,
+//                                                      logging each value; ends where it started
+#include "Core/FrontiersVRCharacter.h"
+#include "TimerManager.h"
+#include "UI/FrontiersMenuWidget.h"
+
+static FAutoConsoleCommandWithWorldAndArgs GF1650MenuOpen(TEXT("f1650.Menu.Open"), TEXT("Open the VR menu on a page"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		AFrontiersVRCharacter* P = World ? Cast<AFrontiersVRCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+		if (!P) return;
+		const UEnum* E = StaticEnum<EFrontiersMenuPage>();
+		const int64 V = E->GetValueByNameString(Args.Num() ? Args[0] : TEXT("Graphics"));
+		const EFrontiersMenuPage Page = V == INDEX_NONE ? EFrontiersMenuPage::Graphics : static_cast<EFrontiersMenuPage>(V);
+		const float Delay = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 0.f;   // optional: wait out the spawn fade
+		TWeakObjectPtr<AFrontiersVRCharacter> WeakP(P);
+		auto Open = [WeakP, Page]()
+		{
+			if (AFrontiersVRCharacter* PP = WeakP.Get())
+			{
+				PP->OpenMenu(Page);
+				UE_LOG(LogTemp, Log, TEXT("f1650.Menu.Open page %d"), static_cast<int32>(Page));
+			}
+		};
+		if (Delay > 0.f)
+		{
+			FTimerHandle H;
+			World->GetTimerManager().SetTimer(H, FTimerDelegate::CreateLambda(Open), Delay, false);
+		}
+		else
+		{
+			Open();
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GF1650SettingsCycle(TEXT("f1650.Settings.Cycle"), TEXT("Cycle one setting"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UFrontiersSettingsSubsystem* S = UFrontiersSettingsSubsystem::Get(World);
+		if (!S || Args.Num() == 0) return;
+		S->Cycle(FName(*Args[0]), World);
+		UE_LOG(LogTemp, Log, TEXT("f1650.Settings %s"), *S->GetRowText(FName(*Args[0])).ToString());
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GF1650SettingsTest(TEXT("f1650.Settings.TestGraphics"), TEXT("Cycle every Graphics option"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
+	{
+		UFrontiersSettingsSubsystem* S = UFrontiersSettingsSubsystem::Get(World);
+		if (!S) return;
+		int32 Steps = 0;
+		for (const FName Id : S->GetRows(EFrontiersSettingPage::Graphics))
+		{
+			const int32 Start = S->GetIndex(Id);
+			do
+			{
+				S->Cycle(Id, World);
+				++Steps;
+				static const TCHAR* Watch[] = { TEXT("r.ScreenPercentage"), TEXT("r.MSAACount"), TEXT("r.ShadowQuality"),
+					TEXT("r.ViewDistanceScale"), TEXT("sg.TextureQuality"), TEXT("foliage.DensityScale") };
+				FString CVars;
+				for (const TCHAR* N : Watch)
+				{
+					if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(N))
+					{
+						CVars += FString::Printf(TEXT(" %s=%s"), N, *C->GetString());
+					}
+				}
+				UE_LOG(LogTemp, Log, TEXT("f1650.TestGraphics %s |%s"), *S->GetRowText(Id).ToString(), *CVars);
+			} while (S->GetIndex(Id) != Start && Steps < 200);
+		}
+		UE_LOG(LogTemp, Log, TEXT("f1650.TestGraphics done: %d clicks, settings back where they started"), Steps);
+	}));
+#endif
 
 #undef LOCTEXT_NAMESPACE
