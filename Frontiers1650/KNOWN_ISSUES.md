@@ -3,7 +3,8 @@
 ## Blocking
 1. **Compiled, never run.** The `Frontiers1650Editor` Win64 Development target compiles with UE 5.7.4 and MSVC 14.44 (2026-11-29, `Result: Succeeded`, 2 fixes, see CHANGELOG 0.1.2-dev). Not yet done:
    - The `Frontiers1650` **game** target (Win64 and Android) has not been built. Editor-only code paths could still hide errors there.
-   - The editor has not been opened. Expect runtime issues (asset paths, Python property names, input key names: see below).
+   - The level script has run and the map loads in `-game` (headless, no rendering, no HMD) without errors from our classes. Nobody has played it yet: nothing is rendered, VR Preview hasn't been tried, and controller input is unverified (input key names: see below).
+   - **OpenXR on this PC:** the active OpenXR runtime is SteamVR, and every UE 5.7 launch logs `xrCreateInstance called with invalid API version 1.1. Max supported version is 1.0` / `LogHMD: Warning: Instance does not support expected usage of xrStringToPath. Instance is not viable.` VR Preview will probably not start until the active runtime supports OpenXR 1.1. For Quest over Link: Meta Horizon app > Settings > General > set Meta as the active OpenXR runtime (or update SteamVR). Unverified.
    - Build note for this PC: with 15 GB RAM, the build ran out of memory while another UE editor was baking lighting. `-NoUBA -MaxParallelActions=1` worked around it.
 2. **No APK / no headset test.** Blocked on a machine with Android SDK/NDK/JDK and a Quest. See `BUILD_AND_DEPLOY.md`.
 
@@ -15,7 +16,6 @@
 - Placeholder cabin roof uses roll ±50°; sign may be inverted (roof forms a V). Flip the signs if so.
 - Shape components (construction ghost wireframe) may not render in Shipping builds. Replace with a ghost-material mesh.
 - `UTextRenderComponent` (wrist readout, scoreboards) needs a font material that works on mobile; verify on device.
-- Python property names in the level script are Pythonized guesses (`clearing_radius`, `item_id`, …). The script logs and continues on a bad name.
 - Construction preview yaw is controller yaw + 90°; may need adjusting so the wall faces the player.
 
 ## Gameplay gaps (by design for the first pass)

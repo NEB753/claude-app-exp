@@ -1,7 +1,7 @@
 """
 Frontiers: 1650 - vertical slice level builder.
 
-Run inside the Unreal Editor (UE 5.5) after the C++ module has compiled:
+Run inside the Unreal Editor (UE 5.7) after the C++ module has compiled:
     Tools > Execute Python Script... > Content/Python/build_vertical_slice.py
 or from the editor's Python console:
     import build_vertical_slice; build_vertical_slice.build()
@@ -11,7 +11,9 @@ a shooting range, a stream, harvestable trees and berry bushes, one buildable pa
 the matchlock musket and its reload kit. Then it saves the level. Lighting must be built afterwards
 (Build > Build Lighting Only) because Quest uses baked lighting.
 
-STATUS: written without access to an editor. Not yet run. See KNOWN_ISSUES.md.
+STATUS: ran headless on 2026-11-29 (UE 5.7.4, UnrealEditor-Cmd -run=pythonscript): 0 errors, all
+properties set, map saved with 58 actors. Headless runs also work:
+    UnrealEditor-Cmd.exe <path>/Frontiers1650.uproject -run=pythonscript -script=<path>/build_vertical_slice.py -unattended -nullrhi
 """
 
 import math
