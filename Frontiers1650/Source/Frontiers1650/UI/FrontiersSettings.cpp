@@ -43,6 +43,9 @@ namespace
 	const float ResolutionsPC[] = { 0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.35f, 1.5f };
 	const int32 MSAA[] = { 1, 2, 4, 8 };
 	const float ViewDist[] = { 0.6f, 0.8f, 1.0f, 1.4f };
+	// Quest: trees (HISM instance cull distances scale with this) end sooner. Medium (the Quest default) = 0.5,
+	// i.e. canopy trees fade out by ~150-170 m instead of ~300 m. Measured in the ES3.1 preview, 2026-11-29.
+	const float ViewDistQuest[] = { 0.35f, 0.5f, 0.65f, 0.8f };
 	const float Volumes[] = { 0.f, 0.25f, 0.5f, 0.75f, 1.f };
 }
 
@@ -247,7 +250,8 @@ void UFrontiersSettingsSubsystem::Apply(FName Id, UWorld* World)
 		// Off / Low / Medium / High (/ Ultra on PC). Quest keeps one 1K-2K cascade; PC High is 2048 with more range,
 		// and only PC Ultra uses a 4096 map.
 		const int32 ShadowQuality[] = { 0, 2, 3, 4, 5 };
-		const float Distance[] = { 0.f, 0.6f, 1.0f, bQuest ? 1.2f : 1.4f, 1.6f };
+		// Quest: tree shadows only close to the player (sun CSM is 100 m; Medium 0.4 = 40 m, High 0.6 = 60 m).
+		const float Distance[] = { 0.f, bQuest ? 0.25f : 0.6f, bQuest ? 0.4f : 1.0f, bQuest ? 0.6f : 1.4f, 1.6f };
 		const int32 Res[] = { 512, 1024, 2048, 2048, 4096 };
 		SetCVarInt(TEXT("r.ShadowQuality"), ShadowQuality[I]);
 		SetCVarFloat(TEXT("r.Shadow.DistanceScale"), Distance[I]);
@@ -256,7 +260,7 @@ void UFrontiersSettingsSubsystem::Apply(FName Id, UWorld* World)
 	}
 	else if (Id == ViewDistance)
 	{
-		SetCVarFloat(TEXT("r.ViewDistanceScale"), ViewDist[FMath::Min(I, 3)]);
+		SetCVarFloat(TEXT("r.ViewDistanceScale"), (bQuest ? ViewDistQuest : ViewDist)[FMath::Min(I, 3)]);
 	}
 	else if (Id == Detail)
 	{

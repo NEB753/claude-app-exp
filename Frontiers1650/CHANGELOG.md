@@ -235,3 +235,26 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
 - **Marsh bed:** `A_Marsh`, a CC0 chorus-frog recording (Pseudacris triseriata, close relative of NC's upland chorus frog), as a 24 s crossfaded loop. There are now 5 beds.
 - **Daub:** the warmer daub atlas from cloud 91d16eb is re-imported.
 - **At the spawn now** (desktop SM5, 72.9 %): frame 7.4 ms, GPU 5.9 ms, 579 draws, 254k triangles, texture memory 266 MB.
+
+## 0.3.4-dev — 2026-11-29 — Quest tree draw cuts (measured in the ES3.1 preview on the PC)
+All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceProfile=Oculus_Quest2`. Not measured on a Quest.
+
+| Step | Total draws | Mesh draws (prepass / base / shadow) | Occlusion queries | Triangles | GPU (PC iGPU) |
+|---|---|---|---|---|---|
+| Before | 2,973 | 1086 / 1086 / 583 | 209 | 3.60M | 4.9 ms |
+| 1. `r.Mobile.SupportGPUScene=True` | 521 | 111 / 114 / 78 | 209 | 256k | 5.2 ms |
+| 2. Quest view distance 0.5 + tree shadows to ~40 m | 486 | 111 / 114 / 43 | 209 | 253k | 4.4 ms |
+| Test only: + dithered LOD off + occlusion queries off | 216 | 82 / 86 / 39 | 0 | 252k | 3.1 ms |
+
+- **Step 1** (DefaultEngine.ini): HISM trees are now drawn instanced per LOD. The mobile shader warm-up afterwards took about 136 s on this PC (DDC partly warm).
+- **Step 2:**
+  - Quest-only values in `UI/FrontiersSettings.cpp`:
+    - View distance Near/Medium/Far/Max = 0.35/0.5/0.65/0.8 (Medium is the default);
+    - Shadows Low/Medium/High = 0.25/0.4/0.6 × the 100 m sun CSM, so Medium casts tree shadows within ~40 m.
+  - Matching `Oculus_Quest2` profile cvars: r.ViewDistanceScale 0.5, r.Shadow.DistanceScale 0.4.
+  - PC values are unchanged.
+  - The preview applied them through `f1650.Delay` console overrides, because the C++ Quest branch only compiles for Android.
+  - The view distance didn't lower the tree draw count: with GPUScene, draws are per LOD bucket, not per instance.
+- **Test row:** `r.Mobile.AllowDitheredLODTransition=False` (command-line ini) plus `r.AllowOcclusionQueries 0`. These were **not adopted**: dithered LOD is the smooth LOD fade, and occlusion queries save GPU work on Quest. That's a decision for neb.
+- Still over the 150 budget: 268 mesh draws plus 209 queries. Stopped before impostors, as agreed.
+- **Not verified:** mobile GPUScene on the Quest itself (Vulkan); the full depth prepass on mobile (cause still unknown).
