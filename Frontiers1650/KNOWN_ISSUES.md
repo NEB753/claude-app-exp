@@ -1,12 +1,10 @@
 # Known issues — Frontiers: 1650
 
 ## Blocking
-1. **Never compiled.** Written without Unreal Engine available. Expect a first round of compile errors. Likeliest spots:
-   - `EHMDTrackingOrigin::LocalFloor` in `FrontiersVRCharacter.cpp` (enum value naming changed across UE 5.x).
-   - UHT handling of BlueprintNativeEvents on `IFrontiersInteractable` (implementers override only some `_Implementation`s; if UHT does not generate defaults, add empty `_Implementation` bodies to the implementers).
-   - `UTickableWorldSubsystem` overrides (`IsTickable`, `GetStatId`) in `BallisticsSubsystem`.
-   - `TArray::RemoveAt(…, EAllowShrinking::No)` signature in 5.5.
-   - Default-argument constructors assumed for `USphereComponent` subclass `UInventorySlotZone`.
+1. **Compiled, never run.** The `Frontiers1650Editor` Win64 Development target compiles with UE 5.7.4 and MSVC 14.44 (2026-11-29, `Result: Succeeded`, 2 fixes, see CHANGELOG 0.1.2-dev). Not yet done:
+   - The `Frontiers1650` **game** target (Win64 and Android) has not been built. Editor-only code paths could still hide errors there.
+   - The editor has not been opened. Expect runtime issues (asset paths, Python property names, input key names: see below).
+   - Build note for this PC: with 15 GB RAM, the build ran out of memory while another UE editor was baking lighting. `-NoUBA -MaxParallelActions=1` worked around it.
 2. **No APK / no headset test.** Blocked on a machine with Android SDK/NDK/JDK and a Quest. See `BUILD_AND_DEPLOY.md`.
 
 ## Unverified assumptions (check on first editor run)
