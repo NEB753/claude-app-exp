@@ -108,7 +108,8 @@ protected:
 
 private:
 	void BuildTree();
-	UButton* AddButton(UVerticalBox* Box, FName Command, const FText& Label);
+	/** bCompact: smaller text and spacing, for the long option pages. */
+	UButton* AddButton(UVerticalBox* Box, FName Command, const FText& Label, bool bCompact = false);
 	UTextBlock* MakeText(const FText& Text, int32 Size, const FLinearColor& Color);
 	void SetButtonLabel(FName Command, const FText& Label);
 	/** Fill the Graphics / World boxes from the settings subsystem (once, the first time they are shown). */

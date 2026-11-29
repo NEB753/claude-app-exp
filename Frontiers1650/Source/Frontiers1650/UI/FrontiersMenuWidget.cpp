@@ -59,18 +59,18 @@ UTextBlock* UFrontiersMenuWidget::MakeText(const FText& Text, int32 Size, const 
 	return T;
 }
 
-UButton* UFrontiersMenuWidget::AddButton(UVerticalBox* Box, FName Command, const FText& Label)
+UButton* UFrontiersMenuWidget::AddButton(UVerticalBox* Box, FName Command, const FText& Label, bool bCompact)
 {
 	UButton* B = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
 	FButtonStyle Style = B->GetStyle();
 	Style.SetNormal(FSlateRoundedBoxBrush(ButtonColor, 14.f, EdgeColor, 2.f));
 	Style.SetHovered(FSlateRoundedBoxBrush(ButtonHoverColor, 14.f, ParchmentColor, 3.f));
 	Style.SetPressed(FSlateRoundedBoxBrush(ButtonPressColor, 14.f, ParchmentColor, 3.f));
-	Style.SetNormalPadding(FMargin(12.f, 10.f));
-	Style.SetPressedPadding(FMargin(12.f, 12.f, 12.f, 8.f));
+	Style.SetNormalPadding(bCompact ? FMargin(12.f, 6.f) : FMargin(12.f, 10.f));
+	Style.SetPressedPadding(bCompact ? FMargin(12.f, 8.f, 12.f, 4.f) : FMargin(12.f, 12.f, 12.f, 8.f));
 	B->SetStyle(Style);
 
-	UTextBlock* T = MakeText(Label, 40, ParchmentColor);
+	UTextBlock* T = MakeText(Label, bCompact ? 32 : 40, ParchmentColor);
 	B->SetContent(T);
 	ButtonLabels.Add(Command, T);
 
@@ -82,7 +82,7 @@ UButton* UFrontiersMenuWidget::AddButton(UVerticalBox* Box, FName Command, const
 	B->OnHovered.AddDynamic(P, &UFrontiersMenuButtonProxy::HandleHovered);
 
 	UVerticalBoxSlot* S = Box->AddChildToVerticalBox(B);
-	S->SetPadding(FMargin(40.f, 9.f));
+	S->SetPadding(bCompact ? FMargin(40.f, 5.f) : FMargin(40.f, 9.f));
 	S->SetHorizontalAlignment(HAlign_Fill);
 	return B;
 }
@@ -241,15 +241,15 @@ void UFrontiersMenuWidget::BuildOptionPages()
 	GraphicsRows = S->GetRows(EFrontiersSettingPage::Graphics);
 	for (const FName& Id : GraphicsRows)
 	{
-		AddButton(GraphicsBox, FName(*(C::OptionPrefix + Id.ToString())), S->GetRowText(Id));
+		AddButton(GraphicsBox, FName(*(C::OptionPrefix + Id.ToString())), S->GetRowText(Id), true);
 	}
 	Gap(GraphicsBox);
-	AddButton(GraphicsBox, C::Back, LOCTEXT("Back", "Back"));
+	AddButton(GraphicsBox, C::Back, LOCTEXT("Back", "Back"), true);
 
 	WorldRows = S->GetRows(EFrontiersSettingPage::World);
 	for (const FName& Id : WorldRows)
 	{
-		AddButton(WorldBox, FName(*(C::OptionPrefix + Id.ToString())), S->GetRowText(Id));
+		AddButton(WorldBox, FName(*(C::OptionPrefix + Id.ToString())), S->GetRowText(Id), true);
 	}
 	Gap(WorldBox);
 	TArray<FName> Waypoints = UFrontiersSettingsSubsystem::FindWaypoints(GetWorld());
@@ -257,11 +257,11 @@ void UFrontiersMenuWidget::BuildOptionPages()
 	for (const FName& W : Waypoints)
 	{
 		AddButton(WorldBox, FName(*(C::TravelPrefix + W.ToString())),
-			FText::Format(LOCTEXT("GoFmt", "Go to {0}"), FText::FromName(W)));
+			FText::Format(LOCTEXT("GoFmt", "Go to {0}"), FText::FromName(W)), true);
 	}
-	AddButton(WorldBox, C::RespawnAtCamp, LOCTEXT("ToCamp", "Return to camp"));
+	AddButton(WorldBox, C::RespawnAtCamp, LOCTEXT("ToCamp", "Return to camp"), true);
 	Gap(WorldBox);
-	AddButton(WorldBox, C::Back, LOCTEXT("Back", "Back"));
+	AddButton(WorldBox, C::Back, LOCTEXT("Back", "Back"), true);
 }
 
 void UFrontiersMenuWidget::RefreshSettingsLabels()
