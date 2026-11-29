@@ -278,3 +278,22 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
 - **Fern cell:** was the generated (non-photo) fern; now a frond of narrowed LeafSet005 photo leaves as pinnae on a curved rachis (Christmas/cinnamon-fern habit).
 - Not imported or seen in the engine yet.
 
+## 0.3.6-dev — 2026-11-29 — 4K coastal leaf atlas imported (PC)
+- **Re-import:** cloud e3d317a's `T_CoastLeaf_D/_N` re-imported with `reimport_leaf_atlas.build()`. Both are 4096×4096.
+  - D: sRGB, TC_Default (DXT5 with alpha).
+  - N: TC_Normalmap (BC5), flip green on.
+  - Both are in LOD group **World**: `realism_pass.import_tex` sets World for the normal map too, not WorldNormalMap. Both groups are capped at 2048 on Quest.
+  - `MI_Coast_Leaf` (parent MI_Leaf_Base) still references both textures, and the 16 species MIs inherit them unchanged.
+- **Quest cap checked:** `-DeviceProfile=Oculus_Quest2` + `ListTextures` shows T_CoastLeaf_D at 2048×2048 (DXT5, 5.5 MB) and T_CoastLeaf_N at 2048×2048 (BC5, 5.5 MB).
+- **PC desktop at the spawn**, before → after, both runs with the editor closed:
+
+  | | Frame | GPU | Draws | Triangles | Texture 2D memory | Streaming wanted |
+  |---|---|---|---|---|---|---|
+  | Before | 6.6 ms | 5.71 ms | 581 | 254k | 276.8 MB | 224.2 MB |
+  | After | 6.5 ms | 5.67 ms | 580 | 254k | 308.8 MB (+32) | 256.2 MB (+32) |
+
+  The frame change is within noise.
+- **Screenshots** (`Saved/Screenshots/pcvr/leaves4k_*.png`; JPGs in `Docs/Screenshots/`): water oak and black gum canopy, ferns, wax myrtle.
+  - Canopy leaves read crisp, with no visible halos or dark alpha fringes at this distance.
+  - The ferns show as low, flat fronds on the forest floor. They're small and lie close to the ground, which reads more like ground leaves than an upright fern.
+- **Found (pre-existing, not caused by this atlas):** the understory shrubs (wax myrtle, yaupon and the like) render as bare stems with no leaf cards, near and far. A screenshot from before this import (`Docs/Screenshots/shrubs_bare_stems_before_4k.jpg`) shows the same, and the atlas cells for those species still have alpha coverage similar to before (wax myrtle 8.9 % → 8.3 %). See KNOWN_ISSUES.
