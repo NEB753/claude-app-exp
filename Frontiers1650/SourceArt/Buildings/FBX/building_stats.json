@@ -1,9 +1,9 @@
 {
  "SmallHouse": {
-  "lod0_tris": 724,
-  "lod1_tris": 608,
+  "lod0_tris": 1504,
+  "lod1_tris": 1030,
   "lod2_tris": 140,
-  "collision_hulls": 11,
+  "collision_hulls": 20,
   "door_lod0_tris": 84,
   "door_lod1_tris": 56,
   "size_m": [
@@ -13,10 +13,10 @@
   ]
  },
  "WattleDaubCottage": {
-  "lod0_tris": 928,
-  "lod1_tris": 760,
+  "lod0_tris": 1728,
+  "lod1_tris": 1198,
   "lod2_tris": 132,
-  "collision_hulls": 11,
+  "collision_hulls": 20,
   "door_lod0_tris": 84,
   "door_lod1_tris": 56,
   "size_m": [
@@ -26,10 +26,10 @@
   ]
  },
  "Farmhouse": {
-  "lod0_tris": 926,
-  "lod1_tris": 764,
+  "lod0_tris": 1926,
+  "lod1_tris": 1344,
   "lod2_tris": 144,
-  "collision_hulls": 11,
+  "collision_hulls": 22,
   "door_lod0_tris": 84,
   "door_lod1_tris": 56,
   "size_m": [
@@ -39,10 +39,10 @@
   ]
  },
  "GovernorsHouse": {
-  "lod0_tris": 1286,
-  "lod1_tris": 1018,
+  "lod0_tris": 2632,
+  "lod1_tris": 1930,
   "lod2_tris": 100,
-  "collision_hulls": 9,
+  "collision_hulls": 29,
   "door_lod0_tris": 84,
   "door_lod1_tris": 56,
   "size_m": [
@@ -52,10 +52,10 @@
   ]
  },
  "MeetingHouse": {
-  "lod0_tris": 1044,
-  "lod1_tris": 850,
+  "lod0_tris": 1532,
+  "lod1_tris": 1322,
   "lod2_tris": 80,
-  "collision_hulls": 8,
+  "collision_hulls": 22,
   "door_lod0_tris": 84,
   "door_lod1_tris": 56,
   "size_m": [
@@ -216,6 +216,17 @@
    1.41,
    1.41,
    0.85
+  ]
+ },
+ "Ladder": {
+  "lod0_tris": 120,
+  "lod1_tris": 88,
+  "lod2_tris": 80,
+  "collision_hulls": 2,
+  "size_m": [
+   0.51,
+   1.02,
+   2.57
   ]
  }
 }

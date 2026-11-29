@@ -16,6 +16,7 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 8 | Physical inventory (satchel, bandolier, shot bag, chest) | Compiled | `Inventory/` | No visual satchel mesh |
 | 9 | Doors, drawers, levers | Compiled | `AConstrainedInteractable` | Door placed by level script |
 | 9b | Momentum hinged doors (grab-follow spring, throw on release, friction, stop bounce, latch catch, haptics, events, save) | Written | `Interaction/FrontiersHingedDoor` | Needs compile + BP_Door_<House> children on SM_Bld_*_Door at the DoorHinge sockets; tune OpenSign/feel in VR |
+| 9c | Furnished house interiors (hearths, beds, tables, chests, casks; Governor's loft + climbable ladder) | Written (art) | `SourceArt/Buildings/Tools/gen_buildings.py` | Not imported; ladder needs a `Climbable` component tag; no interior light yet (hearth light needs a budget check) |
 | 10 | Matchlock musket with physical reload | Compiled | `Weapons/FrontiersFirearm` | Placeholder geometry, no FX/sound assets |
 | 11 | Flintlock variant | Compiled | same (`Lock = Flintlock`) | Not placed in level |
 | 12 | Ballistics, damage, impulse | Compiled | `Weapons/BallisticsSubsystem` | `f1650.DebugBallistics 1` to draw |

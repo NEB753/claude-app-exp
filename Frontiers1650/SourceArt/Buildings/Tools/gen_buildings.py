@@ -179,8 +179,9 @@ def beam(p0, p1, w, h, strip="timber", grain="U", ends="endgrain", up=None, hull
         M.hulls.append(ring0 + ring1)
 
 
-def box(center, size, strip="timber", top=None, rotz=0.0, hull=True, grain_u_axis=None):
-    """Axis-aligned (then rotated about Z) box; side faces map the strip with V up, top/bottom map `top` strip."""
+def box(center, size, strip="timber", top=None, rotz=0.0, hull=True, grain_u_axis=None, skip=()):
+    """Axis-aligned (then rotated about Z) box; side faces map the strip with V up, top/bottom map `top` strip.
+    skip: side faces to leave open, any of "-y", "+y", "-x", "+x", "bottom" (local axes before rotz)."""
     cx, cy, cz = center
     sx, sy, sz = size[0] / 2, size[1] / 2, size[2] / 2
     cr, sr = math.cos(rotz), math.sin(rotz)
@@ -191,14 +192,15 @@ def box(center, size, strip="timber", top=None, rotz=0.0, hull=True, grain_u_axi
     def P(i, j, k):
         return c + ax * (i * sx) + ay * (j * sy) + Z * (k * sz)
     # sides: normal, tU
-    for n, tU, quad in ((-ay, ax, [P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)]),
-                        (ay, -ax, [P(1, 1, -1), P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1)]),
-                        (-ax, -ay, [P(-1, 1, -1), P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1)]),
-                        (ax, ay, [P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)])):
-        planar(quad, tU, Z, strip)
+    for key, tU, quad in (("-y", ax, [P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1)]),
+                          ("+y", -ax, [P(1, 1, -1), P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1)]),
+                          ("-x", -ay, [P(-1, 1, -1), P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1)]),
+                          ("+x", ay, [P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1)])):
+        if key not in skip:
+            planar(quad, tU, Z, strip)
     t = top or strip
     planar([P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1)], ax, ay, t)
-    if LOD < 2:
+    if LOD < 2 and "bottom" not in skip:
         planar([P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), P(-1, -1, -1)], ax, -ay, t)
     if hull:
         M.hulls.append([P(i, j, k) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)])
@@ -353,10 +355,12 @@ def roof(W, D, eave_z, pitch, cover, oh_eave=0.45, oh_gable=0.3, thick=0.3, ridg
     return ridge_z
 
 
-def chimney_end(x_face, D_center_y, side, base_z, eave_z, ridge_z, w=1.5, d=0.85, stack=(0.85, 0.7)):
-    """Fieldstone chimney on a gable end: wide firebox up to the eave, tapered shoulder, stack above the ridge."""
+def chimney_end(x_face, D_center_y, side, base_z, eave_z, ridge_z, w=1.5, d=0.85, stack=(0.85, 0.7), hearth=False):
+    """Fieldstone chimney on a gable end: wide firebox up to the eave, tapered shoulder, stack above the ridge.
+    hearth: the face toward the house is left open; firebox() lines the recess behind the wall opening."""
     xc = x_face + side * d / 2
-    box((xc, D_center_y, (base_z + eave_z) / 2), (d, w, eave_z - base_z), "fieldstone", top="fieldstone")
+    box((xc, D_center_y, (base_z + eave_z) / 2), (d, w, eave_z - base_z), "fieldstone", top="fieldstone",
+        skip=(("+x" if side < 0 else "-x"),) if hearth else ())
     sw, sd = stack
     top_z = ridge_z + 0.8
     sh_z = eave_z + 0.7
@@ -409,10 +413,332 @@ def door_leaf(w, h, t=0.05, battens=True):
                         X, Z, "iron", Vector((0.01, 0, zb - 0.025)), 0.42, 0.05, nrm=-Y)
 
 
+# ============================================================================================ interiors
+# Furnishing after period inventories of small English households (c. 1630-60): one main room ("hall") with the
+# hearth for cooking and heat, a joined or trestle table with forms (benches), a stool, a bedstead with a straw or
+# flock tick, a lidded chest for linen and valuables, casks for meal, beer or salt meat. Kept to plain boxes on the
+# one atlas so a furnished house is still one mesh and one draw call. LOD0/1 only; LOD2 (far) stays a shell.
+
+HEARTH_W, HEARTH_H, HEARTH_D = 1.1, 1.1, 0.6     # firebox mouth width/height and depth into the chimney (m)
+CUTAWAY = False                                  # preview only: no roof, gables or loft, to look inside
+
+
+def firebox(x_face, side, t):
+    """Line the recess behind the hearth opening in a gable-end chimney and lay the hearthstone in front."""
+    n = X * (-side)                                  # toward the room
+    xb = x_face + side * HEARTH_D
+    hw, zt = HEARTH_W / 2, HEARTH_H
+    tU = Z.cross(n)
+    back = [Vector((xb, -hw, 0.0)), Vector((xb, hw, 0.0)), Vector((xb, hw, zt)), Vector((xb, -hw, zt))]
+    cell_planar(back, tU, Z, "iron", Vector((xb, 0, 0)) - tU * hw, HEARTH_W, zt)          # sooty fireback
+    for sy in (-1, 1):
+        sn = Y * (-sy)
+        planar([Vector((xb, sy * hw, 0.0)), Vector((x_face, sy * hw, 0.0)), Vector((x_face, sy * hw, zt)),
+                Vector((xb, sy * hw, zt))], Z.cross(sn), Z, "fieldstone")
+    planar([Vector((xb, -hw, zt)), Vector((x_face, -hw, zt)), Vector((x_face, hw, zt)), Vector((xb, hw, zt))],
+           X, -Y, "fieldstone")
+    inner = x_face - side * t
+    # hearthstone: cobbled floor in the firebox and a slab out into the room
+    fl = [Vector((xb, -hw, 0.03)), Vector((inner - side * 0.55, -hw - 0.25, 0.03)),
+          Vector((inner - side * 0.55, hw + 0.25, 0.03)), Vector((xb, hw, 0.03))]
+    xs = [p.x for p in fl]
+    cell_planar(fl, X, Y, "hearth", Vector((min(xs), -hw - 0.25, 0)), max(xs) - min(xs), HEARTH_W + 0.5, nrm=Z)
+    # oak lintel over the mouth, proud of the wall
+    beam(Vector((inner - side * 0.05, -hw - 0.22, zt + 0.1)), Vector((inner - side * 0.05, hw + 0.22, zt + 0.1)),
+         0.1, 0.2, "timber", up=Z)
+    if LOD == 0:
+        xc = x_face + side * HEARTH_D * 0.45
+        for dx, z in ((-0.09, 0.09), (0.09, 0.09), (0.0, 0.2)):
+            cyl(Vector((xc + dx, -0.32, z)), Vector((xc + dx * 0.6, 0.3, z + 0.02)), 0.06, 5, "bark",
+                cap0="endgrain", cap1="endgrain")
+        # pot crane: iron arm on the side of the firebox
+        beam(Vector((xc, hw - 0.03, 0.85)), Vector((xc, 0.0, 0.85)), 0.03, 0.03, "timber", ends=None)
+
+
+def center_stack(top_z):
+    """Central chimney mass on the ground floor with back-to-back fireboxes facing the hall (-x) and parlour (+x)."""
+    sx, sy = 1.0, 0.8        # half sizes
+    hw, zt, d = 0.55, HEARTH_H, 0.6
+    spine = sx - d
+    box((0, 0, (-0.3 + top_z) / 2), (2 * spine, 2 * sy, top_z + 0.3), "fieldstone", top="fieldstone", skip=("bottom",))
+    for side in (-1, 1):
+        xm = side * (spine + d / 2)
+        for jy in (-1, 1):
+            box((xm, jy * (hw + (sy - hw) / 2), (-0.3 + zt) / 2), (d, sy - hw, zt + 0.3), "fieldstone",
+                top="fieldstone", skip=("bottom",))
+        box((xm, 0, (zt + top_z) / 2), (d, 2 * sy, top_z - zt), "fieldstone", top="fieldstone")
+        n = X * side
+        tU = Z.cross(n)
+        xb = side * spine
+        xf = xb + side * 0.005       # just proud of the spine face
+        cell_planar([Vector((xf, -hw, 0)), Vector((xf, hw, 0)), Vector((xf, hw, zt)), Vector((xf, -hw, zt))],
+                    tU, Z, "iron", Vector((xf, 0, 0)) - tU * hw, 2 * hw, zt, nrm=n)
+        x0, x1 = sorted((xb, side * (sx + 0.55)))
+        cell_planar([Vector((x0, -hw - 0.2, 0.03)), Vector((x1, -hw - 0.2, 0.03)), Vector((x1, hw + 0.2, 0.03)),
+                     Vector((x0, hw + 0.2, 0.03))], X, Y, "hearth", Vector((x0, -hw - 0.2, 0)), x1 - x0, 2 * hw + 0.4, nrm=Z)
+        beam(Vector((side * (sx + 0.04), -hw - 0.2, zt + 0.1)), Vector((side * (sx + 0.04), hw + 0.2, zt + 0.1)),
+             0.08, 0.2, "timber", up=Z)
+        if LOD == 0:
+            xc = side * (spine + d * 0.5)
+            for dx, z in ((-0.08, 0.09), (0.08, 0.09)):
+                cyl(Vector((xc + dx, -0.3, z)), Vector((xc + dx, 0.3, z)), 0.06, 5, "bark", cap0="endgrain")
+
+
+class Room:
+    """Interior bounds, the door's swing and the hearth; records each piece's footprint and checks the layout."""
+
+    def __init__(self, W, D, t, door_x, door_w):
+        self.x0, self.x1, self.y0, self.y1 = -W / 2 + t, W / 2 - t, -D / 2 + t, D / 2 - t
+        self.hinge = (door_x - door_w / 2, -D / 2)
+        self.swing = door_w + 0.1
+        self.items = []
+
+    def add(self, name, cx, cy, sx, sy):
+        self.items.append((name, cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2))
+
+    def check(self):
+        if LOD != 0:
+            return
+        hx, hy = self.hinge
+        for i, (nm, a0, a1, b0, b1) in enumerate(self.items):
+            if a0 < self.x0 - 0.02 or a1 > self.x1 + 0.02 or b0 < self.y0 - 0.02 or b1 > self.y1 + 0.02:
+                print("  !! %s pokes through a wall" % nm)
+            px, py = min(max(hx, a0), a1), min(max(hy, b0), b1)
+            if px >= hx - 0.01 and math.hypot(px - hx, py - hy) < self.swing:
+                print("  !! %s is in the door swing" % nm)
+            for nm2, c0, c1, d0, d1 in self.items[i + 1:]:
+                if a0 < c1 - 0.01 and c0 < a1 - 0.01 and b0 < d1 - 0.01 and d0 < b1 - 0.01:
+                    print("  !! %s overlaps %s" % (nm, nm2))
+
+
+class Piece:
+    """Local frame for a piece of furniture: origin on the floor, rot in quarter turns; +x is its length."""
+
+    def __init__(self, room, name, cx, cy, rot, sx, sy, hull_h):
+        self.o = Vector((cx, cy, 0.0))
+        self.rot = math.radians(90 * rot)
+        c, s_ = math.cos(self.rot), math.sin(self.rot)
+        self.ax, self.ay = Vector((c, s_, 0)), Vector((-s_, c, 0))
+        fx, fy = (sx, sy) if rot % 2 == 0 else (sy, sx)
+        if room is not None:
+            room.add(name, cx, cy, fx, fy)
+        if hull_h:
+            M.hulls.append([self.o + Vector((i * fx / 2, j * fy / 2, k)) for i in (-1, 1) for j in (-1, 1) for k in (0.0, hull_h)])
+
+    def P(self, x, y, z):
+        return self.o + self.ax * x + self.ay * y + Z * z
+
+    def box(self, x, y, z, sx, sy, sz, strip="timber", top=None, skip=()):
+        box(tuple(self.P(x, y, z)), (sx, sy, sz), strip, top=top, rotz=self.rot, hull=False, skip=skip)
+
+
+def f_table(room, cx, cy, rot=0, ln=1.8, w=0.75):
+    """Trestle table: plank board on two trestles with a foot and a stretcher."""
+    p = Piece(room, "table", cx, cy, rot, ln, w, 0.76)
+    p.box(0, 0, 0.745, ln, w, 0.05, "vplanks", top="vplanks", skip=("bottom",) if LOD else ())
+    for sx in (-1, 1):
+        x = sx * (ln / 2 - 0.3)
+        p.box(x, 0, 0.36, 0.08, 0.12, 0.68, "timber", skip=("bottom",))
+        p.box(x, 0, 0.035, 0.09, w - 0.1, 0.07, "timber", skip=("bottom",))
+    if LOD == 0:
+        p.box(0, 0, 0.32, ln - 0.68, 0.05, 0.08, "timber")
+
+
+def f_bench(room, cx, cy, rot=0, ln=1.6):
+    """Plank form (bench) on two slab ends."""
+    p = Piece(room, "bench", cx, cy, rot, ln, 0.3, 0.45)
+    p.box(0, 0, 0.43, ln, 0.28, 0.05, "vplanks", top="vplanks")
+    for sx in (-1, 1):
+        p.box(sx * (ln / 2 - 0.15), 0, 0.2, 0.05, 0.26, 0.4, "vplanks", skip=("bottom",))
+
+
+def f_stool(room, cx, cy):
+    p = Piece(room, "stool", cx, cy, 0, 0.36, 0.36, 0.48)
+    p.box(0, 0, 0.46, 0.34, 0.34, 0.04, "vplanks", top="vplanks")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            if LOD == 0 or sx == sy:
+                p.box(sx * 0.12, sy * 0.12, 0.22, 0.04, 0.04, 0.44, "timber", skip=("bottom",))
+
+
+def f_bed(room, cx, cy, rot=0):
+    """Low post bedstead with a canvas straw tick, bolster, wool coverlet and a headboard (head at +x)."""
+    ln, w = 1.95, 1.3
+    p = Piece(room, "bed", cx, cy, rot, ln, w, 0.62)
+    for sx, h in ((-1, 0.6), (1, 1.0)):
+        for sy in (-1, 1):
+            p.box(sx * (ln / 2 - 0.04), sy * (w / 2 - 0.04), h / 2, 0.08, 0.08, h, "timber", skip=("bottom",))
+    for sy in (-1, 1):
+        p.box(0, sy * (w / 2 - 0.04), 0.33, ln - 0.16, 0.05, 0.18, "timber")
+    p.box(-(ln / 2 - 0.04), 0, 0.33, 0.05, w - 0.16, 0.18, "timber")
+    p.box(ln / 2 - 0.04, 0, 0.72, 0.04, w - 0.16, 0.56, "vplanks", top="timber")
+    p.box(0, 0, 0.43, ln - 0.16, w - 0.16, 0.03, "vplanks", skip=("bottom",) if LOD else ())
+    p.box(-0.02, 0, 0.51, ln - 0.22, w - 0.22, 0.13, "canvas", top="canvas", skip=("bottom",))
+    p.box(-0.3, 0, 0.59, ln - 0.82, w - 0.16, 0.04, "daub", top="daub", skip=("bottom",))      # wool coverlet
+    if LOD == 0:      # bolster
+        p.box(ln / 2 - 0.27, 0, 0.64, 0.3, w - 0.3, 0.12, "canvas", top="canvas", skip=("bottom",))
+
+
+def f_chest(room, cx, cy, rot=0):
+    """Six-board chest with a lid and wrought-iron straps (front at local -y)."""
+    p = Piece(room, "chest", cx, cy, rot, 0.95, 0.55, 0.52)
+    p.box(0, 0, 0.235, 0.9, 0.5, 0.47, "vplanks", top="timber", skip=("bottom",))
+    p.box(0, 0, 0.495, 0.95, 0.55, 0.05, "timber", top="timber")
+    if LOD == 0:
+        f = -0.252
+        for x in (-0.3, 0.3):
+            pts = [p.P(x - 0.025, f, 0.04), p.P(x + 0.025, f, 0.04), p.P(x + 0.025, f, 0.52), p.P(x - 0.025, f, 0.52)]
+            cell_planar(pts, p.ax, Z, "iron", p.P(x - 0.025, f, 0.04), 0.05, 0.48, nrm=-p.ay)
+        pts = [p.P(-0.04, f - 0.028, 0.3), p.P(0.04, f - 0.028, 0.3), p.P(0.04, f - 0.028, 0.5), p.P(-0.04, f - 0.028, 0.5)]
+        cell_planar(pts, p.ax, Z, "iron", p.P(-0.04, f, 0.3), 0.08, 0.2, nrm=-p.ay)        # hasp
+
+
+def f_barrel(room, cx, cy, h=0.8, r=0.27):
+    """Cask: staves (clapboard strip run along the length reads as staves), bulged belly, wooden hoops."""
+    Piece(room, "cask", cx, cy, 0, 2 * r + 0.04, 2 * r + 0.04, h)
+    o = Vector((cx, cy, 0))
+    sides = 8 if LOD == 0 else 6
+    ro = r * 0.86
+    cyl(o, o + Z * (h / 2), ro, sides, "clapboard", cap0=None, cap1=None, r1=r)
+    cyl(o + Z * (h / 2), o + Z * h, r, sides, "clapboard", cap0=None, cap1="endgrain", r1=ro)
+    if LOD == 0:
+        for z, rr in ((0.1, ro + 0.02), (h - 0.14, ro + 0.02)):
+            cyl(o + Z * z, o + Z * (z + 0.05), rr, sides, "timber", cap0=None, cap1=None)
+
+
+def f_woodpile(room, cx, cy, rot=0):
+    """Split firewood stacked beside the hearth."""
+    p = Piece(room, "firewood", cx, cy, rot, 0.6, 0.4, 0)
+    if LOD > 0:
+        p.box(0, 0, 0.17, 0.55, 0.4, 0.34, "bark", top="bark")
+        return
+    rng = random.Random(7)
+    for row, n in enumerate((4, 3, 2)):
+        for i in range(n):
+            y = (i - (n - 1) / 2) * 0.12
+            z = 0.06 + row * 0.1
+            jx = rng.uniform(-0.04, 0.04)
+            cyl(p.P(-0.27 + jx, y, z), p.P(0.27 + jx, y, z), 0.055, 5, "bark", cap0="endgrain", cap1="endgrain")
+
+
+def f_shelf(room, x, y_c, wall_side, ln=1.2, z=1.45):
+    """Plank shelf on two brackets against a side wall (wall_side -1 left, +1 right), with a few treen bowls."""
+    xw = room.x0 if wall_side < 0 else room.x1
+    xc = xw - wall_side * 0.13
+    box((xc, y_c, z), (0.26, ln, 0.03), "vplanks", top="vplanks", hull=False)
+    if LOD == 0:
+        for dy in (-ln / 2 + 0.15, ln / 2 - 0.15):
+            box((xw - wall_side * 0.1, y_c + dy, z - 0.12), (0.2, 0.04, 0.2), "timber", hull=False)
+        for dy, r in ((-0.3, 0.1), (0.05, 0.08), (0.32, 0.12)):
+            o = Vector((xc, y_c + dy, z + 0.015))
+            cyl(o, o + Z * 0.07, r * 0.6, 6, "timber", cap0=None, cap1="endgrain", r1=r)
+
+
+def loft(room, z):
+    """Boarded loft floor over the whole house on joists, with a hatch at the back for the ladder (SM_Bld_Ladder)."""
+    hx0, hx1, hy0, hy1 = 1.15, 1.95, room.y1 - 0.85, room.y1
+    th = 0.05
+    x0, x1, y0, y1 = room.x0, room.x1, room.y0, room.y1
+    for a0, a1, b0, b1 in ((x0, hx0, y0, y1), (hx1, x1, y0, y1), (hx0, hx1, y0, hy0)):
+        box(((a0 + a1) / 2, (b0 + b1) / 2, z - th / 2), (a1 - a0, b1 - b0, th), "vplanks", top="vplanks", hull=True)
+    n = max(2, round((x1 - x0) / 0.9))
+    for i in range(n + 1):
+        x = x0 + (x1 - x0) * i / n
+        if hx0 - 0.08 < x < hx1 + 0.08:
+            continue
+        beam(Vector((x, y0, z - th - 0.09)), Vector((x, y1, z - th - 0.09)), 0.1, 0.18, "timber", up=Z)
+    for x in (hx0, hx1):
+        beam(Vector((x, y0, z - th - 0.09)), Vector((x, y1, z - th - 0.09)), 0.1, 0.18, "timber", up=Z)
+    # ladder foot: socket for the separate climbable ladder, leaning up into the hatch from the room side
+    M.sockets["Ladder"] = (Vector(((hx0 + hx1) / 2, hy0 - 0.95, 0.0)), 0.0)
+
+
+def ladder(h=2.55, w=0.45, lean=0.95):
+    """Pole ladder: two split rails and round rungs, foot at the origin, leaning toward +y by `lean` metres."""
+    top = Vector((0, lean, h))
+    for sx in (-1, 1):
+        cyl(Vector((sx * w / 2, 0, 0)), Vector((sx * w / 2, 0, 0)) + top, 0.035, sides_for(0.035), "bark",
+            cap0="endgrain", cap1="endgrain", hull=True)
+    n = int(h / 0.3)
+    for i in range(1, n + 1):
+        f = i / (n + 0.6)
+        c = top * f
+        cyl(c + Vector((-w / 2, 0, 0)), c + Vector((w / 2, 0, 0)), 0.018, max(4, 5 - LOD), "timber", cap0=None, cap1=None)
+
+
+# --- house layouts --------------------------------------------------------------------------------------------
+
+def furnish_hall(r, extra_bed=False):
+    """End-chimney house: hearth on the left wall, bed in the back-right corner, table between."""
+    f_woodpile(r, r.x0 + 0.35, -HEARTH_W / 2 - 0.5, 1)
+    f_stool(r, r.x0 + 1.05, -0.85)
+    f_barrel(r, r.x0 + 0.31, r.y0 + 0.31)
+    f_shelf(r, 0, r.y1 - 0.85 if r.y1 > 2.2 else HEARTH_W / 2 + 0.9, -1, ln=0.9)
+    f_bed(r, r.x1 - 1.0, r.y1 - 0.67, 0)
+    tx0 = r.x0 + 1.4
+    tx1 = r.x1 - 2.15
+    ln = max(1.2, min(1.9, tx1 - tx0))
+    tx = (tx0 + tx1) / 2
+    ty = 0.25 if r.y1 > 2.0 else 0.15
+    f_table(r, tx, ty, 0, ln)
+    f_bench(r, tx, ty - 0.55, 0, ln - 0.2)
+    f_bench(r, tx, ty + 0.55, 0, ln - 0.2)
+    if r.x1 - r.hinge[0] < 2.2:           # door near the right wall: chest goes along that wall, clear of the swing
+        f_chest(r, r.x1 - 0.3, r.y0 + 1.6, 1)
+    else:
+        f_chest(r, r.x1 - 0.55, r.y0 + 0.32, 0)
+    if extra_bed:
+        f_bed(r, r.x1 - 0.67, -0.2, 1)
+        f_barrel(r, r.hinge[0] + r.swing + 0.6, r.y0 + 0.3, h=0.65, r=0.22)
+
+
+def i_small_house(r):
+    furnish_hall(r)
+
+
+def i_cottage(r):
+    furnish_hall(r)
+
+
+def i_farmhouse(r):
+    furnish_hall(r, extra_bed=True)
+
+
+def i_governors_house(r):
+    """Hall (cooking, table) left of the stack; parlour (best bed, chest) right of it; lobby entry at the door."""
+    f_table(r, -2.9, 1.2, 0, 1.9)
+    f_bench(r, -2.9, 0.65, 0, 1.7)
+    f_bench(r, -2.9, 1.75, 0, 1.7)
+    f_woodpile(r, -1.95, -1.35, 1)
+    f_stool(r, -2.0, -0.5)
+    f_barrel(r, r.x0 + 0.33, r.y0 + 0.33)
+    f_barrel(r, r.x0 + 0.9, r.y0 + 0.3, h=0.65, r=0.22)
+    f_shelf(r, 0, 0.6, -1, ln=1.2)
+    f_bed(r, r.x1 - 1.0, r.y1 - 0.67, 0)
+    f_chest(r, r.x1 - 0.3, -0.6, 1)
+    f_stool(r, 2.3, -1.6)
+    f_chest(r, 2.6, r.y0 + 0.3, 2)
+    r.add("chimney stack + hearths", 0, 0, 3.1, 2.0)
+    r.add("ladder", 1.55, 1.55, 0.6, 1.0)
+
+
+def i_meeting_house(r):
+    """Forms in rows either side of a central aisle facing the communion table and a raised pulpit at the back."""
+    for side in (-1, 1):
+        for i in range(6):
+            y = r.y0 + 1.35 + i * 0.82
+            f_bench(r, side * 2.55, y, 0, 3.2)
+    p = Piece(r, "pulpit", 0, r.y1 - 0.55, 0, 1.6, 1.0, 0.45)
+    p.box(0, 0, 0.225, 1.6, 1.0, 0.45, "vplanks", top="vplanks", skip=("bottom",))
+    p.box(0, -0.45, 0.45 + 0.55, 1.0, 0.08, 1.1, "vplanks", top="timber")
+    f_table(r, 0, r.y1 - 1.75, 0, 1.6)
+
+
 # ============================================================================================ buildings
 
 def house(W, D, H, walls="clapboard", cover="thatch", pitch=52, chimney="end", door_x=None, windows=(),
-          upper_windows=(), frame=False, floor=True, gable_vents=False, door_w=0.95, door_h=1.9, sill=True):
+          upper_windows=(), frame=False, floor=True, gable_vents=False, door_w=0.95, door_h=1.9, sill=True,
+          interior=None, loft_z=None):
     """Generic earthfast English house, footprint W (x) by D (y), wall height H, origin at ground centre.
     Front wall faces -Y and carries the door. windows: list of (wall, x_centre, width, height, sill_height)."""
     t = 0.12
@@ -421,6 +747,9 @@ def house(W, D, H, walls="clapboard", cover="thatch", pitch=52, chimney="end", d
     door_x = 0.0 if door_x is None else door_x
     ops = {"front": [], "back": [], "left": [], "right": []}
     ops["front"].append((W / 2 + door_x - door_w / 2, W / 2 + door_x + door_w / 2, -z0 + 0.0, -z0 + door_h))
+    hearth = chimney == "end" and interior is not None and LOD < 2
+    if hearth:      # firebox mouth in the left (chimney) wall; wall coords run from y = +D/2 toward -Y
+        ops["left"].append((D / 2 - HEARTH_W / 2, D / 2 + HEARTH_W / 2, -z0, -z0 + HEARTH_H))
     for wl, xc, ww, wh, sh in list(windows) + list(upper_windows):
         L_ = W if wl in ("front", "back") else D
         ops[wl].append((L_ / 2 + xc - ww / 2, L_ / 2 + xc + ww / 2, -z0 + sh, -z0 + sh + wh))
@@ -436,7 +765,7 @@ def house(W, D, H, walls="clapboard", cover="thatch", pitch=52, chimney="end", d
     eave_z = H
     tp = math.tan(math.radians(pitch))
     ridge_z = eave_z + (D / 2) * tp
-    for k in ("left", "right"):
+    for k in (() if CUTAWAY else ("left", "right")):
         o, tU, ln = origins[k]
         gable(o, tU, ln, HH, ridge_z - z0, "daub" if frame else ("vplanks" if walls == "vplanks" else walls), t=t,
               inner="daub" if frame else "vplanks")
@@ -477,12 +806,18 @@ def house(W, D, H, walls="clapboard", cover="thatch", pitch=52, chimney="end", d
                     if any(op[0] - 0.1 < min(xa, xb) + 0.5 < op[1] + 0.1 for op in ops[k]):
                         continue
                     beam(o + tU * xa + Z * (rail_y + 0.1) + out, o + tU * xb + Z * (H - z0 - 0.15) + out, 0.12, 0.07, "timber", up=n)
-    roof(W + 0.1, D + 0.1, eave_z, pitch, cover, thick=0.32 if cover == "thatch" else 0.07,
-         oh_eave=0.45 if cover == "thatch" else 0.35, oh_gable=0.25 if cover == "thatch" else 0.2)
+    if not CUTAWAY:
+        roof(W + 0.1, D + 0.1, eave_z, pitch, cover, thick=0.32 if cover == "thatch" else 0.07,
+             oh_eave=0.45 if cover == "thatch" else 0.35, oh_gable=0.25 if cover == "thatch" else 0.2)
     if chimney == "end":
-        chimney_end(-W / 2, 0.0, -1, z0, eave_z + 0.1, ridge_z)
+        chimney_end(-W / 2, 0.0, -1, z0, eave_z + 0.1, ridge_z, hearth=hearth)
+        if hearth:
+            firebox(-W / 2, -1, t)
     elif chimney == "center":
-        box((0, 0, (ridge_z - 1.0 + ridge_z + 0.9) / 2), (1.0, 1.0, 1.9), "fieldstone", top="fieldstone")
+        if not CUTAWAY:
+            box((0, 0, (ridge_z - 1.0 + ridge_z + 0.9) / 2), (1.0, 1.0, 1.9), "fieldstone", top="fieldstone")
+        if interior is not None and LOD < 2:
+            center_stack(H if CUTAWAY else ridge_z - 1.0)
     if floor and LOD < 2:
         planar([Vector((-W / 2 + t, -D / 2 + t, 0.02)), Vector((W / 2 - t, -D / 2 + t, 0.02)),
                 Vector((W / 2 - t, D / 2 - t, 0.02)), Vector((-W / 2 + t, D / 2 - t, 0.02))], Y, -X, "vplanks", nrm=Z)
@@ -490,26 +825,33 @@ def house(W, D, H, walls="clapboard", cover="thatch", pitch=52, chimney="end", d
         # threshold step stone
         box((door_x, -D / 2 - 0.25, 0.03), (door_w + 0.3, 0.45, 0.12), "fieldstone", top="fieldstone", hull=False)
     M.sockets["DoorHinge"] = (Vector((door_x - door_w / 2, -D / 2 - 0.02, 0.0)), 0.0)
+    if interior is not None and LOD < 2:
+        room = Room(W, D, t, door_x, door_w)
+        if loft_z and not CUTAWAY:
+            loft(room, loft_z)
+        interior(room)
+        room.check()
     return ridge_z
 
 
 def b_small_house():
     """#11 Small colonial house: clapboard, steep thatch, fieldstone end chimney."""
     house(6.0, 4.5, 2.4, "clapboard", "thatch", 52, "end", door_x=0.6,
-          windows=[("front", -1.6, 0.6, 0.5, 1.0), ("back", 0.8, 0.6, 0.5, 1.0), ("right", 0.0, 0.55, 0.5, 1.0)])
+          windows=[("front", -1.6, 0.6, 0.5, 1.0), ("back", 0.8, 0.6, 0.5, 1.0), ("right", 0.0, 0.55, 0.5, 1.0)],
+          interior=i_small_house)
 
 
 def b_wattle_daub_cottage():
     """#13 Wattle & daub cottage: exposed timber frame over lime daub, thatch, chimney."""
     house(5.6, 4.2, 2.3, "daub", "thatch", 52, "end", door_x=0.7, frame=True,
-          windows=[("front", -1.3, 0.6, 0.5, 1.0), ("right", 0.0, 0.55, 0.5, 1.0)])
+          windows=[("front", -1.3, 0.6, 0.5, 1.0), ("right", 0.0, 0.55, 0.5, 1.0)], interior=i_cottage)
 
 
 def b_farmhouse():
     """#19 Farmhouse: longer clapboard house, thatch, big fieldstone chimney, plus a split-rail fence run."""
     house(8.4, 5.2, 2.5, "clapboard", "thatch", 50, "end", door_x=0.0,
           windows=[("front", -2.4, 0.7, 0.55, 1.0), ("front", 2.4, 0.7, 0.55, 1.0), ("back", 0.0, 0.7, 0.55, 1.0),
-                   ("right", 0.0, 0.6, 0.5, 1.0)])
+                   ("right", 0.0, 0.6, 0.5, 1.0)], interior=i_farmhouse)
     if LOD < 2:
         rail_fence(Vector((4.6, -3.2, 0)), Vector((4.6, -9.0, 0)))
 
@@ -520,14 +862,15 @@ def b_governors_house():
           windows=[("front", -2.6, 0.75, 0.6, 1.0), ("front", 2.6, 0.75, 0.6, 1.0), ("back", -2.4, 0.75, 0.6, 1.0),
                    ("back", 2.4, 0.75, 0.6, 1.0)],
           upper_windows=[("front", -2.6, 0.7, 0.55, 3.0), ("front", 2.6, 0.7, 0.55, 3.0), ("left", 0.0, 0.6, 0.5, 3.6),
-                         ("right", 0.0, 0.6, 0.5, 3.6)])
+                         ("right", 0.0, 0.6, 0.5, 3.6)], interior=i_governors_house, loft_z=2.4)
 
 
 def b_meeting_house():
     """#8 Meeting house: plain weathered vertical boards, shingle roof, no chimney."""
     house(11.0, 7.2, 3.4, "vplanks", "shingles", 45, None, door_x=0.0, door_w=1.2, door_h=2.1,
           windows=[("front", -3.2, 0.8, 0.9, 1.1), ("front", 3.2, 0.8, 0.9, 1.1), ("back", -2.5, 0.8, 0.9, 1.1),
-                   ("back", 2.5, 0.8, 0.9, 1.1), ("left", 0.0, 0.8, 0.9, 1.1), ("right", 0.0, 0.8, 0.9, 1.1)])
+                   ("back", 2.5, 0.8, 0.9, 1.1), ("left", 0.0, 0.8, 0.9, 1.1), ("right", 0.0, 0.8, 0.9, 1.1)],
+          interior=i_meeting_house)
 
 
 def b_field_barn():
@@ -901,7 +1244,9 @@ BUILDINGS = {
     "DeadfallBranch": (b_deadfall_branch, False),
     "DeadfallTwigs": (b_deadfall_twigs, False),
     "Stump": (b_stump, False),
+    "Ladder": (ladder, False),
 }
+INTERIORS = ("SmallHouse", "WattleDaubCottage", "Farmhouse", "GovernorsHouse", "MeetingHouse")
 DOORS = {"SmallHouse": (0.95, 1.9), "WattleDaubCottage": (0.95, 1.9), "Farmhouse": (0.95, 1.9),
          "GovernorsHouse": (1.05, 2.0), "MeetingHouse": (1.2, 2.1)}
 
@@ -1051,7 +1396,7 @@ def door_mesh(name, w, h, lod):
     return M
 
 
-def render_preview(name, ob, out_path):
+def render_preview(name, ob, out_path, cutaway=False):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -1086,7 +1431,7 @@ def render_preview(name, ob, out_path):
     sun = bpy.data.objects.get("Sun") or bpy.data.objects.new("Sun", ld)
     if sun.name not in sc.collection.objects:
         sc.collection.objects.link(sun)
-    sun.rotation_euler = (math.radians(55), 0, math.radians(-35 + 180))
+    sun.rotation_euler = (math.radians(30 if cutaway else 55), 0, math.radians(-35 + 180))
     gm = bpy.data.materials.get("GroundPrev") or bpy.data.materials.new("GroundPrev")
     gm.use_nodes = True
     gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.09, 0.075, 0.045, 1)
@@ -1105,8 +1450,13 @@ def render_preview(name, ob, out_path):
     cam = bpy.data.objects.get("Cam") or bpy.data.objects.new("Cam", cd)
     if cam.name not in sc.collection.objects:
         sc.collection.objects.link(cam)
-    cam.location = (c.x - dist * 0.62, c.y - dist * 0.78, max(1.6, c.z * 0.6 + dist * 0.22))
-    look = Vector((c.x, c.y, max(c.z * 0.75, 1.0))) - Vector(cam.location)
+    if cutaway:     # roofless house seen steeply from above the front-left corner
+        dist = max((mx - mn).x, (mx - mn).y) * 1.05 + 2.0
+        cam.location = (c.x + dist * 0.3, c.y - dist * 0.55, dist * 1.0)    # from the front-right: hearth in view
+        look = Vector((c.x, c.y + 0.3, 0.4)) - Vector(cam.location)
+    else:
+        cam.location = (c.x - dist * 0.62, c.y - dist * 0.78, max(1.6, c.z * 0.6 + dist * 0.22))
+        look = Vector((c.x, c.y, max(c.z * 0.75, 1.0))) - Vector(cam.location)
     cam.rotation_euler = look.to_track_quat("-Z", "Y").to_euler()
     sc.camera = cam
     sc.render.filepath = out_path
@@ -1147,11 +1497,11 @@ def main(names, preview=True, fbx=True):
             if fbx:
                 export_fbx(os.path.join(FBX, "SM_Bld_%s_Door_LOD0.fbx" % name), [dobs[0]])
                 export_fbx(os.path.join(FBX, "SM_Bld_%s_Door_LOD1.fbx" % name), [dobs[1]])
-            # show the door in place (open 70 degrees) for the preview
+            # show the door in place, swung 70 degrees into the house as it opens in game (AFrontiersHingedDoor)
             hinge = mb0.sockets.get("DoorHinge")
             if hinge:
-                dobs[0].location = hinge[0]
-                dobs[0].rotation_euler = (0, 0, math.radians(-70))
+                dobs[0].location = hinge[0] + Vector((0, 0.08, 0))
+                dobs[0].rotation_euler = (0, 0, math.radians(70))
             dobs[1].hide_render = True
         for ob, _ in obs[1:]:
             ob.hide_render = True
@@ -1162,6 +1512,15 @@ def main(names, preview=True, fbx=True):
         st["size_m"] = [round(mx[k] - mn[k], 2) for k in range(3)]
         if preview:
             render_preview(name, lod0, os.path.join(PREV, "%s.png" % name))
+            if name in INTERIORS:
+                global CUTAWAY
+                CUTAWAY = True
+                cut = make_object("Cutaway_%s" % name, build(name, fn, 0, 1650 + sum(map(ord, name))), mat)
+                CUTAWAY = False
+                lod0.hide_render = True
+                if name in DOORS:
+                    dobs[0].hide_render = False
+                render_preview(name, cut, os.path.join(PREV, "%s_Interior.png" % name), cutaway=True)
         stats[name] = st
         print("built", name, st)
     import json

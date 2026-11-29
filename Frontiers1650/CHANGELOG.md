@@ -118,3 +118,6 @@ Environment: creator's PC. Runs were desktop `-game` windows (SM5) and ES3.1 mob
 ## 0.1.4-dev — 2026-11-29 — swinging doors (cloud; compiled on the PC in a later entry)
 - `AFrontiersHingedDoor`: a door, gate leaf or lid that swings with momentum. Grab the pull ring or latch and the leaf follows the hand through a critically damped spring; let go mid-swing and it keeps the hand's angular speed, slows with hinge friction, bounces off the stops and catches on the latch when closed slowly (a slam bounces). Two hands hand over cleanly; a blocked leaf slips out of the hand past 45 cm. Ticks only while held or moving (120 Hz sub-steps). Events for latch/unlatch/bump/creak sounds. `Angle` and `bLocked` saved.
 - `Tools/static_check.py`: 66 files, 0 errors, 0 warnings (not a compile).
+
+## 0.1.5-dev — 2026-11-29 — house interiors
+- Furnished interiors for SmallHouse, WattleDaubCottage, Farmhouse, GovernorsHouse and MeetingHouse inside each house mesh (still one draw call): open fireboxes with hearthstones, tables and forms, bedsteads, chests, casks, shelves, firewood; Governor's house loft with a hatch and a separate climbable `SM_Bld_Ladder`; meeting house forms, table and pulpit. LOD0 1.5k–2.6k tris. Regenerated in Blender 5.3 and previewed in Cycles only; not imported into Unreal yet.
