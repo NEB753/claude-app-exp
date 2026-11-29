@@ -108,7 +108,13 @@ def import_one(base, lods, mi, collision=True):
         if bs:
             bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_SIMPLE_AS_COMPLEX)
     eal.save_loaded_asset(mesh)
-    socks = [s.get_editor_property("socket_name") for s in mesh.get_editor_property("sockets")] if hasattr(mesh, "get_editor_property") else []
+    socks = []
+    for nm in ("DoorHinge", "Door", "SOCKET_DoorHinge"):  # "sockets" is protected from Python in UE 5.7; probe by name
+        try:
+            if mesh.find_socket(nm):
+                socks.append(nm)
+        except Exception:  # noqa: BLE001
+            pass
     log("%s: %d LODs, sockets %s" % (base, sm_sub.get_lod_count(mesh), [str(s) for s in socks]))
     return mesh
 
@@ -143,8 +149,8 @@ def add_deadfall():
         st.set_editor_property("csv_path", "SourceArt/Island/Masks/Scatter/%s.csv" % name)
         st.set_editor_property("cull_start", cs * 100.0)
         st.set_editor_property("cull_end", ce * 100.0)
-        st.set_editor_property("b_collision", coll)
-        st.set_editor_property("b_cast_shadow", shadow)
+        st.set_editor_property("collision", coll)  # bCollision
+        st.set_editor_property("cast_shadow", shadow)  # bCastShadow
         sets.append(st)
     field.set_editor_property("sets", sets)
     log("instance field rebuilt: %d instances" % field.rebuild())
