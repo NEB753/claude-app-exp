@@ -23,7 +23,7 @@ ABuildableStructure::ABuildableStructure()
 	Footprint->SetGenerateOverlapEvents(false);
 	Footprint->SetHiddenInGame(false);
 	Footprint->ShapeColor = FColor(255, 200, 80);
-	Footprint->LineThickness = 1.5f;
+	Footprint->SetLineThickness(1.5f);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cyl(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (Cyl.Succeeded()) DebrisMesh = Cyl.Object;
