@@ -24,5 +24,18 @@
   "size_y_cm": 768000.0,
   "uv": "u = (WorldX - ue_x0_cm) / size_x_cm ; v = (WorldY - ue_y0_cm) / size_y_cm (row 0 = north)",
   "value": "255 open ground .. ~97 full canopy; multiply into terrain BaseColor beyond the CSM distance"
+ },
+ "ground_layers": {
+  "file": "ground_layers.png",
+  "m_per_px": 2.0,
+  "width_px": 3072,
+  "height_px": 3840,
+  "ue_x0_cm": -102400.0,
+  "ue_y0_cm": -102400.0,
+  "size_x_cm": 614400.0,
+  "size_y_cm": 768000.0,
+  "uv": "u = (WorldX - ue_x0_cm) / size_x_cm ; v = (WorldY - ue_y0_cm) / size_y_cm (row 0 = north)",
+  "channels": "R sand, G marsh mud, B forest floor (needles/leaf litter), A grass/dirt; sum = 1",
+  "import": "linear (sRGB off), no compression artefacts: BC7 / ASTC 4x4, clamp, mips on"
  }
 }
