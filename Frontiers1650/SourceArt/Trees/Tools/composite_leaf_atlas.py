@@ -9,7 +9,7 @@ Sources (CC0 1.0, ambientCG.com, 2K-JPG; extracted to SourceArt/PBR/ambientcg/<i
   LeafSet005 elongated leaves   -> water oak, red bay, wax myrtle
   Foliage006 grass strands      -> pine needle fascicles (loblolly, longleaf), needlerush
   Foliage008 grass blades       -> spartina, sea oats / beach grass, meadow grass
-The fern cell is kept from the generated atlas (no CC0 photo fern card was available).
+The fern cell is a frond of narrowed LeafSet005 leaves as pinnae (no CC0 photo fern card was available).
 
 Each cell is a spray: a twig drawn here, photo leaves placed along it (random rotation/scale, fixed seed).
 Normals: the leaves' own NormalGL maps are composited with their XY rotated to match the sprite rotation.
@@ -29,7 +29,12 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.join(HERE, "..", "Textures")
 ACG = os.path.join(HERE, "..", "..", "PBR", "ambientcg")
-SIZE = 2048
+# 4096 for PC; Quest cooks it to 2048 through the device-profile TextureLODGroups cap (MaxLODSize 2048).
+# Every pixel constant below is written for a 512 px cell (the 2K atlas) and scaled by the real cell size, so the
+# 4K atlas has the same composition as the 2K one, drawn from the 2K photo sources at about twice the sprite size
+# (largest sprite scale 0.8, so nothing is upsampled).
+SIZE = int(os.environ.get("LEAF_ATLAS_SIZE", "4096"))
+CELL = SIZE // 4
 
 
 def load_set(aid):
@@ -66,12 +71,19 @@ def sprites(aid, min_px=300):
                             xs.append(xx)
                 if len(ys) * (o.size[0] / small) ** 2 >= min_px:
                     boxes.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
-    sc = o.size[0] / small
+    # x and y scale separately: LeafSet005 is 2048 x 1024, and one shared scale cropped its leaves twice as tall with
+    # empty space below, so the sprites hung away from their twigs (fixed 2026-11-29). Crops are trimmed to the leaf.
+    scx, scy = o.size[0] / small, o.size[1] / small
     out = []
     for (x0, y0, x1, y1) in boxes:
-        b = (int(x0 * sc) - 4, int(y0 * sc) - 4, int(x1 * sc) + 4, int(y1 * sc) + 4)
+        b = (int(x0 * scx) - 4, int(y0 * scy) - 4, int(x1 * scx) + 4, int(y1 * scy) + 4)
+        a = o.crop(b)
+        t = a.point(lambda v: 255 if v > 40 else 0).getbbox()
+        if t:
+            b = (b[0] + t[0] - 2, b[1] + t[1] - 2, b[0] + t[2] + 2, b[1] + t[3] + 2)
+            a = o.crop(b)
         rgba = c.crop(b).convert("RGBA")
-        rgba.putalpha(o.crop(b))
+        rgba.putalpha(a)
         out.append((rgba, n.crop(b)))
     return out
 
@@ -118,16 +130,19 @@ def _bez(p, t):
             (1 - t) ** 2 * p[0][1] + 2 * (1 - t) * t * p[1][1] + t * t * p[2][1])
 
 
-def spray(sprs, rng, cell=512, n_leaves=14, scale=(0.18, 0.28), tint=(1, 1, 1), spread=55, branches=4, margin=0.08):
+def spray(sprs, rng, cell=None, n_leaves=14, scale=(0.18, 0.28), tint=(1, 1, 1), spread=55, branches=4, margin=0.08):
     """A twig with side branches, photo leaves along all of them, kept inside the cell."""
+    cell = cell or CELL
+    u = cell / 512.0
+    scale = (scale[0] * u, scale[1] * u)
     img = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
     nrm = Image.new("RGB", (cell, cell), (128, 128, 255))
     d = ImageDraw.Draw(img)
     lo, hi = cell * margin, cell * (1 - margin)
     base = (cell * 0.5, cell * 0.98)
-    top = (cell * 0.5 + rng.uniform(-30, 30), cell * 0.12)
-    main = [base, ((base[0] + top[0]) / 2 + rng.uniform(-20, 20), cell * 0.55), top]
-    twig(d, main, 5)
+    top = (cell * 0.5 + rng.uniform(-30, 30) * u, cell * 0.12)
+    main = [base, ((base[0] + top[0]) / 2 + rng.uniform(-20, 20) * u, cell * 0.55), top]
+    twig(d, main, max(1, int(round(5 * u))))
     stems = [(main, 0.0)]
     for b in range(branches):
         t = 0.3 + 0.6 * b / max(1, branches - 1)
@@ -136,8 +151,8 @@ def spray(sprs, rng, cell=512, n_leaves=14, scale=(0.18, 0.28), tint=(1, 1, 1), 
         ang = math.radians(side * rng.uniform(35, 60))
         L = cell * rng.uniform(0.22, 0.32) * (1.1 - 0.4 * t)
         p2 = (min(hi, max(lo, p0[0] + math.sin(ang) * L)), max(lo, p0[1] - math.cos(ang) * L))
-        p1 = ((p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2 - 8)
-        twig(d, [p0, p1, p2], 3)
+        p1 = ((p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2 - 8 * u)
+        twig(d, [p0, p1, p2], max(1, int(round(3 * u))))
         stems.append(([p0, p1, p2], math.degrees(ang)))
     per = max(2, n_leaves // len(stems))
     for pts, stem_ang in stems:
@@ -158,10 +173,13 @@ def spray(sprs, rng, cell=512, n_leaves=14, scale=(0.18, 0.28), tint=(1, 1, 1), 
     return img, nrm
 
 
-def tuft(sprs, rng, base_rot, cell=512, n=26, scale=(0.22, 0.34), tint=(1, 1, 1), fan=28):
+def tuft(sprs, rng, base_rot, cell=None, n=26, scale=(0.22, 0.34), tint=(1, 1, 1), fan=28):
     """Grass/rush tuft: blades rising from the bottom centre. base_rot turns the source blade upright
     (Foliage006 strands are already vertical: 0; Foliage008 blades lie horizontal with the tip to the left: -90 puts
     the tip UP. +90 put tips down / cut ends up, which read as upside-down grass in game, 2026-11-29)."""
+    cell = cell or CELL
+    u = cell / 512.0
+    scale = (scale[0] * u, scale[1] * u)
     img = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
     nrm = Image.new("RGB", (cell, cell), (128, 128, 255))
     for _ in range(n):
@@ -169,19 +187,22 @@ def tuft(sprs, rng, base_rot, cell=512, n=26, scale=(0.22, 0.34), tint=(1, 1, 1)
         s = rng.uniform(*scale)
         lean = rng.uniform(-fan, fan)
         h = max(spr[0].size) * s
-        cx = cell * 0.5 + rng.uniform(-35, 35) - math.sin(math.radians(lean)) * h * 0.5
-        cy = cell - 6 - math.cos(math.radians(lean)) * h * 0.5
+        cx = cell * 0.5 + rng.uniform(-35, 35) * u - math.sin(math.radians(lean)) * h * 0.5
+        cy = cell - 6 * u - math.cos(math.radians(lean)) * h * 0.5
         place(img, nrm, spr, (cx, cy), s, base_rot + lean, tint)
     return img, nrm
 
 
-def needles(blades, rng, cell=512, tint=(0.8, 0.95, 0.7), length=(0.22, 0.3)):
+def needles(blades, rng, cell=None, tint=(0.8, 0.95, 0.7), length=(0.22, 0.3)):
     """Pine twig with fascicles of long, thin needles (photo grass strands narrowed to needle width)."""
+    cell = cell or CELL
+    u = cell / 512.0
+    length = (length[0] * u, length[1] * u)
     img = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
     nrm = Image.new("RGB", (cell, cell), (128, 128, 255))
     d = ImageDraw.Draw(img)
-    top = (cell * 0.5 + rng.uniform(-20, 20), cell * 0.3)
-    twig(d, [(cell * 0.5, cell * 0.98), top], 6)
+    top = (cell * 0.5 + rng.uniform(-20, 20) * u, cell * 0.3)
+    twig(d, [(cell * 0.5, cell * 0.98), top], max(1, int(round(6 * u))))
     for k in range(10):
         t = k / 9.0
         x = cell * 0.5 + (top[0] - cell * 0.5) * t
@@ -193,9 +214,39 @@ def needles(blades, rng, cell=512, tint=(0.8, 0.95, 0.7), length=(0.22, 0.3)):
             L = spr[0].size[1] * s_
             cx = x - math.sin(math.radians(ang)) * L * 0.5
             cy = y - math.cos(math.radians(ang)) * L * 0.5
-            cx = min(cell - 8, max(8, cx))
-            cy = min(cell - 8, max(8, cy))
+            cx = min(cell - 8 * u, max(8 * u, cx))
+            cy = min(cell - 8 * u, max(8 * u, cy))
             place(img, nrm, spr, (cx, cy), s_, ang, tint, sx=0.22)
+    return img, nrm
+
+
+def frond(sprs, rng, cell=None, pairs=14, tint=(0.78, 0.95, 0.68)):
+    """Fern frond (Christmas / cinnamon fern habit): a gently curved rachis with alternate pinnae made from narrowed photo
+    leaves, longest about 40 % up and tapering to the tip, angled toward the tip. Replaces the generated fern cell."""
+    cell = cell or CELL
+    u = cell / 512.0
+    img = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
+    nrm = Image.new("RGB", (cell, cell), (128, 128, 255))
+    d = ImageDraw.Draw(img)
+    bend = rng.uniform(-24, 24) * u
+    rach = [(cell * 0.5, cell * 0.99), (cell * 0.5 + bend, cell * 0.5), (cell * 0.5 + bend * 0.4, cell * 0.03)]
+    twig(d, rach, max(1, int(round(3 * u))), col=(78, 92, 46, 255))
+    longest = cell * 0.42
+    slim = [s for s in sprs if s[0].size[1] > 1.4 * s[0].size[0]] or sprs
+    for i in range(pairs):
+        t = 0.1 + 0.88 * i / (pairs - 1)
+        x, y = _bez(rach, t)
+        prof = math.sin(math.pi * min(1.0, (t - 0.06) / 0.98) ** 0.75)
+        L = longest * max(0.12, prof)
+        for side in (1, -1):
+            spr = rng.choice(slim)
+            s_ = L / spr[0].size[1] * rng.uniform(0.92, 1.05)
+            ang = -side * (62 - 22 * t + rng.uniform(-5, 5))   # pinnae sweep toward the tip
+            dist = spr[0].size[1] * s_ * 0.5
+            ty = y + side * 3 * u                               # alternate, not opposite
+            cx = x - math.sin(math.radians(ang)) * dist
+            cy = ty - math.cos(math.radians(ang)) * dist
+            place(img, nrm, spr, (cx, cy), s_, ang, tint, sx=0.42)
     return img, nrm
 
 
@@ -205,7 +256,7 @@ def finish(img):
     hard = Image.fromarray(((a > 110) * 255).astype(np.uint8), "L")
     rgb = img.convert("RGB")
     fill = rgb.copy()
-    for r in (4, 12, 32):
+    for r in (4 * SIZE / 2048, 12 * SIZE / 2048, 32 * SIZE / 2048):
         blur = fill.filter(ImageFilter.GaussianBlur(r))
         fill = Image.composite(fill, blur, hard)
     out = fill.convert("RGBA")
@@ -216,6 +267,8 @@ def finish(img):
 def main():
     layout = json.load(open(os.path.join(TEX, "atlas_layout.json")))["coast_cells"]
     old = Image.open(os.path.join(TEX, "T_CoastLeaf_D.png")).convert("RGBA")
+    if old.size != (SIZE, SIZE):
+        old = old.resize((SIZE, SIZE), Image.LANCZOS)   # only the fern cell is taken from it
     atlas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     natlas = Image.new("RGB", (SIZE, SIZE), (128, 128, 255))
     rng = random.Random(1650)
@@ -239,6 +292,7 @@ def main():
         "needlerush": lambda: tuft(S["Foliage006"], rng, 0, n=40, scale=(0.3, 0.4), tint=(0.62, 0.72, 0.6), fan=12),
         "beachgrass": lambda: tuft(S["Foliage008"], rng, -90, n=22, tint=(1.15, 1.1, 0.8)),
         "meadowgrass": lambda: tuft(S["Foliage008"], rng, -90, n=30, tint=(0.95, 1.0, 0.8)),
+        "fern": lambda: frond(S["LeafSet005"], rng),
     }
     for name, (u0, v0, u1, v1) in layout.items():
         box = (int(u0 * SIZE), int(v0 * SIZE), int(u1 * SIZE), int(v1 * SIZE))

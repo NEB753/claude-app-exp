@@ -79,3 +79,4 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 59 | Quest tree draws: mobile GPUScene + Quest view/shadow distances | **Measured (ES3.1 preview)** | `DefaultEngine.ini`, `FrontiersSettings.cpp`, `DefaultDeviceProfiles.ini` | 2,973 to 486 draws, 3.6M to 253k triangles at the spawn; not on device |
 | 60 | Quest occlusion queries off (neb option b) | **Measured (ES3.1 preview)** | `DefaultDeviceProfiles.ini` | 280 draws at the spawn; prepass likely preview-only |
 | 61 | PC stone parallax (building atlas height) | **Seen (desktop)** | `building_parallax.py`, `M_Buildings_Trim` | Cost within noise; chimney screenshot |
+| 62 | 4K coastal leaf atlas (PC; Quest cooks to 2K) + photo fern frond + leaves re-attached to twigs | **Generated (cloud), not imported** | `composite_leaf_atlas.py` → `T_CoastLeaf_D/_N` 4096² | Re-import with `reimport_leaf_atlas.py`; Quest cap comes from the device-profile LOD group (2048) |

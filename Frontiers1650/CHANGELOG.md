@@ -271,3 +271,10 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
   - SM5 PS instructions 835 → 845, samplers 5 → 6.
   - At the spawn on PC: frame 6.6 ms / GPU 5.7 ms (previous run 7.4 / 5.9, so the cost is within run-to-run noise), 579 draws, texture memory 266 → 277 MB.
   - Chimney close-up: `Saved/Screenshots/pcvr/chimney_close_pc.png`.
+
+## 0.3.6-dev — 2026-11-29 — 4K leaves for PC (cloud, not yet imported)
+- `composite_leaf_atlas.py` now builds the coastal leaf atlas at **4096²** (`LEAF_ATLAS_SIZE` env var, default 4096). Every pixel constant was written for a 512 px cell and is now scaled by the cell size, so the composition matches the 2K atlas; leaves are drawn from the 2K photo sources at most 0.8× (nothing upsampled). Quest still gets 2048 through the World/WorldNormalMap `MaxLODSize` in the Quest device profiles.
+- **Bug fixed:** LeafSet005 (water oak, red bay, wax myrtle) is a 2048×1024 source and was cropped with one shared scale, so its leaf sprites were twice as tall as the leaf with empty space below, and the leaves hung away from their twigs. Crops now use separate x/y scales and are trimmed to the leaf.
+- **Fern cell:** was the generated (non-photo) fern; now a frond of narrowed LeafSet005 photo leaves as pinnae on a curved rachis (Christmas/cinnamon-fern habit).
+- Not imported or seen in the engine yet.
+
