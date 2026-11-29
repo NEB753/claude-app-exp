@@ -45,3 +45,29 @@ Environment: creator's PC (UE 5.7.4). Runs were desktop `-game` windows without 
   - The desktop camera sat at floor height.
 - Verified: the editor target compiles. In a desktop `-game` window, the title menu renders, New Game spawns you at the camp with the intro card, and the trees render. Camp view stats: 327 draw calls, 7.2 ms frame (desktop SM5; not a Quest figure).
 - Not verified: VR laser clicking, pause and settings pages, Continue, death and respawn, wind motion, lighting build, anything on Quest.
+
+## 0.2.0-dev — 2026-11-29 — half-scale Roanoke Island in the level (PC side)
+Environment: creator's PC (UE 5.7.4, RTX 4050 laptop, 15 GB RAM). Runs were full-editor Python runners and desktop `-game` windows without a headset.
+- **Textures:** 12 CC0 Poly Haven PBR sets downloaded (`SourceArt/PBR/fetch_pbr.py`, `sources.json`, ASSET_ATTRIBUTION.md) and packed for mobile (`pack_pbr.py`: albedo+roughness, normal XY+height). The water normal is self-generated, because no CC0 one was available.
+- **Materials:**
+  - `/Game/Materials/Island`: M_Terrain_VertexBlend (base soil plus vertex-colour sand, marsh, forest floor and grass; height-blended; 8 samples; UV0 tile-local metres), M_Canopy_Far (dithered out within about 450 m), M_FarLand (unlit, hazed) and MI_Water_Sound (brackish, depth fade).
+  - Also built: M_Water, M_Prop_PBR and its MI_Prop_* instances.
+- **Blueprints:** 23 BP children of the gameplay classes, plus BP_ChoppableTree_LoblollyPine and BP_ChoppableTree_LiveOak. The map now places only BPs; 33 raw C++ actors were replaced. HarvestableResource gained StandingMesh, StumpMesh and StumpMaterial, plus a timer-driven felling motion.
+- **Island import** (`import_island.py`):
+  - 141 tiles, the four distance meshes, and 16 coastal species with 4 LODs each.
+  - AFrontiersInstanceField compiled on the first try and built **154,973** instances. They split into a static set within 120 m of camp (tiny lightmaps, baked shadows) and a movable set beyond.
+  - The editor crashed twice during the import: the RHI thread during a save, after 54 tiles, and then a divide-by-zero under `-nullrhi` at placement. Both were worked around: the tile import is now resumable, and placement runs as a separate stage.
+- **Camp:** the old flat ground, ProceduralForest scatter, blocky streams and grey pines are removed. Props now sit on the island ground. Six choppable loblolly pines and live oaks stand 26–33 m out. The sky dome is now 25 km, and the map game mode is BP_FrontiersGameMode.
+- **Lighting (Preview):**
+  - The full-island bake crashed Lightmass (Embree assertion) with all ~97k trees as shadow casters. A second try, with 350 m near sets and default lightmaps, ran over 30 min with no end in sight and was cancelled.
+  - The camp-only setup baked in **233 s**: importance volume ±300 m, 4 near tiles at 512 lightmap, far tiles at 16, distance meshes and far vegetation movable.
+- **Desktop measurements** (`-game` window, 1920x1080 at 72.9% render res, SM5; not Quest numbers):
+
+| View | Frame | GPU | Draws | Tris |
+|---|---|---|---|---|
+| Camp toward island interior | 4.6 ms | 3.8 ms | 493 | 298k |
+| Camp toward the sound | 4.9 ms | 4.1 ms | 331 | 200k |
+| Marsh, about 240 m W of camp | 4.7 ms | 3.8 ms | 240 | 235k |
+
+- Screenshots: `Saved/Screenshots/{camp_interior,camp_sound,marsh_to_water}[_stats].png`.
+- **Not realistic yet (observed in those screenshots):** see KNOWN_ISSUES "Realism gaps".

@@ -96,6 +96,14 @@ def import_tiles():
     meshes = []
     for f in tiles:
         base = os.path.basename(f)[:-len("_LOD0.fbx")]
+        # Resumable: an editor crash part-way (seen 2026-11-29: RHI thread crash after 54 tiles) leaves the earlier
+        # tiles saved. Set F1650_REIMPORT=1 to force a full re-import.
+        existing = DEST_TILES + "/" + base
+        if os.environ.get("F1650_REIMPORT") != "1" and eal.does_asset_exist(existing):
+            mesh = eal.load_asset(existing)
+            if mesh and sm_sub.get_lod_count(mesh) >= 4:
+                meshes.append(mesh)
+                continue
         mesh = import_mesh(f, DEST_TILES, base, collision_complex=True)
         if not mesh:
             continue
@@ -183,8 +191,8 @@ def place_vegetation():
         s.set_editor_property("csv_path", "SourceArt/Island/Masks/Scatter/%s.csv" % name)
         s.set_editor_property("cull_start", cs * 100.0)
         s.set_editor_property("cull_end", ce * 100.0)
-        s.set_editor_property("b_collision", coll)
-        s.set_editor_property("b_cast_shadow", shadow)
+        s.set_editor_property("collision", coll)  # bCollision (Python drops the b prefix)
+        s.set_editor_property("cast_shadow", shadow)  # bCastShadow
         sets.append(s)
     field.set_editor_property("sets", sets)
     n = field.rebuild()

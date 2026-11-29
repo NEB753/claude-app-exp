@@ -20,6 +20,15 @@
 - The two choppable pines (`HarvestableResource`) and the campfire are still engine-shape placeholders.
 - Camera fades (spawn, respawn, teleport) use the camera manager fade, which may not show on Quest without Mobile HDR. Verify; if not, switch to a head-locked fade sphere or stereo layer.
 
+## Realism gaps seen in the 2026-11-29 island screenshots (desktop, camp-only Preview lighting)
+- Tree leaf cards read as dark, blocky cards close up. Likely causes: the leaf lighting (two-sided masked cards; far trees are movable and lit only by the volumetric lightmap), plus low card count. Needs a leaf-lighting pass (wrap/backlight term, normals bent to the crown) and denser near-LOD cards.
+- The sky reads as flat white-grey, because the fog is too dense and bright for the 6.5 km island. Needs a proper sky gradient and sun disc, lower fog density, and a sky-light recapture.
+- The settler's house is still untextured (BP_SettlerHouse boxes have no materials: the walls should get MI_Prop_Daub and the timbers MI_Prop_Bark or Planks). The campfire is also still mostly engine shapes.
+- A large, very dark baked shadow lies on the ground north of camp: shadow too dark with little bounce. Raise sky-light intensity and indirect bounces, or check the lightmap UVs on the near tiles.
+- The "marsh_to_water" viewpoint (DebugSpawn -238 m, +28 m) landed among trees, and no open water is in shot. Pick a viewpoint on the marsh edge and confirm that MI_Water_Sound is visible at sea level (-297 cm).
+- Draw calls: 240-493 on desktop, against the Quest budget of 150. Needs merging and HLOD for tiles, fewer vegetation sets near camp, and on-device measurement.
+- Lighting is baked only within +-300 m of camp. Elsewhere the island uses unbuilt or volumetric lighting.
+
 ## Unverified assumptions (check on first editor run)
 - Oculus Touch key names used by the runtime input mapping (`OculusTouch_Left_Thumbstick_2D`, `…_Grip_Axis`, `…_Trigger_Axis`, `…_X_Click`, …). If any are wrong, that action silently does nothing; author IMC/IA assets instead.
 - OpenXR grip-pose axes: grips assume +X forward along the controller. If the musket points the wrong way in the hand, rotate `WristGrip`.

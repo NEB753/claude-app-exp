@@ -55,6 +55,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")
 	TArray<FFrontiersInstanceSet> Sets;
 
+	/**
+	 * Only instances within this distance of the actor (camp) are static and cast baked shadows; farther ones go into
+	 * a movable component that casts none and is lit by the volumetric lightmap. Sending all ~97k island trees to
+	 * Lightmass crashed it (Embree), and 35 m-radius near sets with default lightmaps still baked >30 min (2026-11-29).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Lighting")
+	float StaticShadowRadius = 12000.f;
+
+	/** Per-instance lightmap size for the near (static) instances. Tiny on purpose: trees are mostly self-shadowed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Lighting")
+	int32 NearLightmapRes = 8;
+
 	/** Clears and rebuilds every set from its CSV. Returns the total instance count. */
 	UFUNCTION(CallInEditor, BlueprintCallable, Category = "Instances")
 	int32 Rebuild();

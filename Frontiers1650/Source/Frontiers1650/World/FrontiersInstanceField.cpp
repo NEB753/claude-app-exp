@@ -69,28 +69,51 @@ int32 AFrontiersInstanceField::Rebuild()
 		{
 			continue;
 		}
-		const FName CompName = MakeUniqueObjectName(this, UHierarchicalInstancedStaticMeshComponent::StaticClass(),
-			*FString::Printf(TEXT("HISM_%s"), *Set.Name.ToString()));
-		UHierarchicalInstancedStaticMeshComponent* H = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, CompName, RF_Transactional);
-		H->CreationMethod = EComponentCreationMethod::Instance;
-		H->SetMobility(EComponentMobility::Static);
-		H->SetupAttachment(GetRootComponent());
-		H->SetStaticMesh(Set.Mesh);
-		H->SetCullDistances(FMath::RoundToInt(Set.CullStart), FMath::RoundToInt(Set.CullEnd));
-		H->SetCollisionEnabled(Set.bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
-		if (Set.bCollision)
+		// Split by distance: near instances may cast baked shadows, far ones never do.
+		TArray<FTransform> Near, Far;
+		const FVector2D Centre(GetActorLocation());
+		const float R2 = FMath::Square(StaticShadowRadius);
+		for (const FTransform& X : Xforms)
 		{
-			H->SetCollisionProfileName(TEXT("BlockAll"));
+			(FVector2D::DistSquared(FVector2D(X.GetLocation()), Centre) <= R2 ? Near : Far).Add(X);
 		}
-		H->SetCanEverAffectNavigation(Set.bCollision);
-		H->SetCastShadow(Set.bCastShadow);
-		H->bAffectDistanceFieldLighting = false;
-		AddInstanceComponent(H);
-		H->RegisterComponent();
-		H->AddInstances(Xforms, /*bShouldReturnIndices*/ false, /*bWorldSpace*/ true);
-		Built.Add(H);
+		auto Make = [&](const TArray<FTransform>& List, bool bNear)
+		{
+			if (List.Num() == 0) return;
+			const FName CompName = MakeUniqueObjectName(this, UHierarchicalInstancedStaticMeshComponent::StaticClass(),
+				*FString::Printf(TEXT("HISM_%s_%s"), *Set.Name.ToString(), bNear ? TEXT("Near") : TEXT("Far")));
+			UHierarchicalInstancedStaticMeshComponent* H = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, CompName, RF_Transactional);
+			H->CreationMethod = EComponentCreationMethod::Instance;
+			// Near: static, baked shadows, a tiny per-instance lightmap. Far: movable, so Lightmass ignores it entirely
+			// and it is lit by the volumetric lightmap (ForceVolumetric is not honoured by instanced components:
+			// the 2026-11-29 bake still gave them full lightmaps and ran >30 min).
+			H->SetMobility(bNear ? EComponentMobility::Static : EComponentMobility::Movable);
+			H->SetupAttachment(GetRootComponent());
+			if (bNear)
+			{
+				H->bOverrideLightMapRes = true;
+				H->OverriddenLightMapRes = NearLightmapRes;
+			}
+			H->SetStaticMesh(Set.Mesh);
+			H->SetCullDistances(FMath::RoundToInt(Set.CullStart), FMath::RoundToInt(Set.CullEnd));
+			H->SetCollisionEnabled(Set.bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			if (Set.bCollision)
+			{
+				H->SetCollisionProfileName(TEXT("BlockAll"));
+			}
+			H->SetCanEverAffectNavigation(Set.bCollision);
+			H->SetCastShadow(Set.bCastShadow && bNear);
+			H->bAffectDistanceFieldLighting = false;
+			AddInstanceComponent(H);
+			H->RegisterComponent();
+			H->AddInstances(List, /*bShouldReturnIndices*/ false, /*bWorldSpace*/ true);
+			Built.Add(H);
+		};
+		Make(Near, true);
+		Make(Far, false);
 		Total += Xforms.Num();
-		UE_LOG(LogTemp, Log, TEXT("InstanceField: %s -> %d instances"), *Set.Name.ToString(), Xforms.Num());
+		UE_LOG(LogTemp, Log, TEXT("InstanceField: %s -> %d instances (%d near, %d far)"), *Set.Name.ToString(), Xforms.Num(), Near.Num(), Far.Num());
+
 	}
 	return Total;
 }
