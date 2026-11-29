@@ -71,3 +71,46 @@ Environment: creator's PC (UE 5.7.4, RTX 4050 laptop, 15 GB RAM). Runs were full
 
 - Screenshots: `Saved/Screenshots/{camp_interior,camp_sound,marsh_to_water}[_stats].png`.
 - **Not realistic yet (observed in those screenshots):** see KNOWN_ISSUES "Realism gaps".
+
+## 0.3.0-dev — 2026-11-29 — realism pass for PC/Link testing
+Environment: creator's PC. Runs were desktop `-game` windows (SM5) and ES3.1 mobile-preview windows. Nothing has run on a Quest yet.
+- **Lighting is fully dynamic (neb):**
+  - movable sun with CSM: 2 cascades out to 100 m, 2° source angle, sharpen 0;
+  - movable sky light, recaptured;
+  - no precomputed lighting (built data deleted).
+  - Only the 8 canopy species and the choppable trees cast shadows. The shadow pass uses lower LODs (`r.Shadow.LODDistanceFactor=3`, CascadeScale 2).
+  - Beyond ~80 m the cloud's `canopy_shadow` mask shades the forest floor.
+- **Sky:** CC0 Poly Haven HDRI `kloofendal_48d_partly_cloudy_puresky` on the dome (`M_Sky_HDRI`, one sample). The sun is aimed at the HDRI's sun, found from the .hdr by `SourceArt/Sky/prep_sky.py` (elevation 47.3°, azimuth 34.4°). Height fog is lighter and horizon-blue, cut off before the dome.
+- **Leaves:**
+  - Atlas rebuilt from CC0 ambientCG photo leaves and grass, keeping the same cells (`composite_leaf_atlas.py`). Grass blades were first composited upside down (tips down); now fixed.
+  - Normal map added.
+  - Back faces no longer go black (Normal × (1, 1, TwoSidedSign)).
+  - Per-instance and per-species colour variation (LeafVariation node, 16 per-species MIs), desaturated.
+  - Fully rough, alpha-to-coverage.
+- **Bark:** atlas rebuilt from CC0 Poly Haven bark photos (pine, Japanese cedar, two furrowed browns, smooth grey) at a realistic albedo, 0.085–0.15 linear for the coastal strips (`composite_bark_atlas.py`).
+- **Grass:** the cloud's tussock remodel of Spartina, Needlerush, SeaOats and MeadowGrass is re-imported. Recompute-normals is off on every tree LOD.
+- **Ground:**
+  - M_Terrain_VertexBlend had been **failing to compile** (canopy mask sampler should be Linear Grayscale), so the island showed the engine grid. Now fixed.
+  - It is now fully rough, with macro variation and the canopy-shade fade.
+  - Cost: 832 PS instructions and 5 samplers on SM5, heavy for Quest (see KNOWN_ISSUES).
+- **Light levels:** lowered (sun 3.2, sky light 1.0). With auto-exposure off, the old 7 + 1.2 put mid-albedo ground near white.
+- **Props:** M_Prop_PBR uses world-space projection, so the scaled cubes show textures at real size. The settler's house is textured (daub walls, timber, plank roof, stone chimney).
+- **Culling:**
+  - Cull Distance Volume over the island: 60 cm → 30 m, 200 cm → 80 m, 600 cm → 250 m.
+  - Vegetation cull: ground cover 20–40 m, shrubs 45–70 m, trees 300–340 m, far canopy from 300 m.
+  - Near tiles drawn to 700 m.
+  - Precomputed visibility is not used: it needs a static lighting build, and HISM vegetation isn't covered.
+- **Config:**
+  - `r.Mobile.AllowMovableDirectionalLights=True` and `r.Mobile.AllowDitheredLODTransition=True`.
+  - New `[Windows DeviceProfile]` for PC/Link: shadow distance ×1.5, 3 cascades, 2048 CSM, view distance ×1.3, material quality 1.
+  - MSAA 4× and forward shading were already set.
+- **Building sources:** 12 CC0 photo PBR sets in `SourceArt/Buildings/Photo/` for the cloud's building trim atlas.
+- **Desktop measurements** (SM5 `-game`, 1920x1080 at 72.9%; not Quest):
+
+| View | Draws | Tris | GPU ms |
+|---|---|---|---|
+| Camp toward island interior | 492 | 321k | 6.9 |
+| Camp toward the sound | 336 | 243k | 8.0 |
+
+  Earlier mobile-preview (ES3.1) baseline, before culling and lighting changes: camp→sound 1,505 draws / 701k tris; marsh 537 / 456k. That needs re-measuring on this build and on a Quest.
+- Screenshots: `Saved/Screenshots/link_ready3/`.

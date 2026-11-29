@@ -29,6 +29,13 @@
 - Draw calls: 240-493 on desktop, against the Quest budget of 150. Needs merging and HLOD for tiles, fewer vegetation sets near camp, and on-device measurement.
 - Lighting is baked only within +-300 m of camp. Elsewhere the island uses unbuilt or volumetric lighting.
 
+## After the 2026-11-29 realism pass
+- Terrain material: 832 pixel-shader instructions and 5 samplers (SM5 stats). That is too heavy for Quest 2, which needs a mobile variant: fewer layers per pixel, no height blend, canopy mask baked into vertex colour.
+- Draw calls are still far above the 150 Quest budget. Desktop: 336–492. ES3.1 preview before the latest culling: 537–1,505. Next steps: merge tiles near camp, HLOD the far tiles, check HISM instancing on mobile (`r.Mobile.SupportGPUScene` is off), and measure on device.
+- Camera fades on Quest LDR are still unverified.
+- `wood_shakes` uses Poly Haven roof_planks: no CC0 riven-shingle photo set exists on Poly Haven or ambientCG.
+- Building reference sheet includes log cabins, French stone, Dutch brick and the French flag. Log cabins are anachronistic for 1650 English settlers (see HISTORICAL_REFERENCES.md). The others don't fit Roanoke unless other colonies are added. Awaiting neb's call.
+
 ## Unverified assumptions (check on first editor run)
 - Oculus Touch key names used by the runtime input mapping (`OculusTouch_Left_Thumbstick_2D`, `…_Grip_Axis`, `…_Trigger_Axis`, `…_X_Click`, …). If any are wrong, that action silently does nothing; author IMC/IA assets instead.
 - OpenXR grip-pose axes: grips assume +X forward along the controller. If the musket points the wrong way in the hand, rotate `WristGrip`.

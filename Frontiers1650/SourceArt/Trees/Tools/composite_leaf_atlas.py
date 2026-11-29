@@ -160,7 +160,8 @@ def spray(sprs, rng, cell=512, n_leaves=14, scale=(0.18, 0.28), tint=(1, 1, 1), 
 
 def tuft(sprs, rng, base_rot, cell=512, n=26, scale=(0.22, 0.34), tint=(1, 1, 1), fan=28):
     """Grass/rush tuft: blades rising from the bottom centre. base_rot turns the source blade upright
-    (Foliage006 strands are already vertical: 0; Foliage008 blades lie horizontal: 90)."""
+    (Foliage006 strands are already vertical: 0; Foliage008 blades lie horizontal with the tip to the left: -90 puts
+    the tip UP. +90 put tips down / cut ends up, which read as upside-down grass in game, 2026-11-29)."""
     img = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
     nrm = Image.new("RGB", (cell, cell), (128, 128, 255))
     for _ in range(n):
@@ -234,10 +235,10 @@ def main():
         "redbay": lambda: spray(S["LeafSet005"], rng, n_leaves=16, scale=(0.09, 0.13), tint=dark, spread=50, branches=3),
         "waxmyrtle": lambda: spray(S["LeafSet005"], rng, n_leaves=24, scale=(0.06, 0.09), tint=(0.78, 0.9, 0.7), spread=50, branches=4),
         "yaupon": lambda: spray(S["LeafSet009"], rng, n_leaves=36, scale=(0.04, 0.06), tint=dark, spread=70, branches=6),
-        "spartina": lambda: tuft(S["Foliage008"], rng, 90, n=30, tint=(0.9, 1.0, 0.75)),
+        "spartina": lambda: tuft(S["Foliage008"], rng, -90, n=30, tint=(0.9, 1.0, 0.75)),
         "needlerush": lambda: tuft(S["Foliage006"], rng, 0, n=40, scale=(0.3, 0.4), tint=(0.62, 0.72, 0.6), fan=12),
-        "beachgrass": lambda: tuft(S["Foliage008"], rng, 90, n=22, tint=(1.15, 1.1, 0.8)),
-        "meadowgrass": lambda: tuft(S["Foliage008"], rng, 90, n=30, tint=(0.95, 1.0, 0.8)),
+        "beachgrass": lambda: tuft(S["Foliage008"], rng, -90, n=22, tint=(1.15, 1.1, 0.8)),
+        "meadowgrass": lambda: tuft(S["Foliage008"], rng, -90, n=30, tint=(0.95, 1.0, 0.8)),
     }
     for name, (u0, v0, u1, v1) in layout.items():
         box = (int(u0 * SIZE), int(v0 * SIZE), int(u1 * SIZE), int(v1 * SIZE))

@@ -358,5 +358,125 @@
     "bytes": 377563
    }
   }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "bark_brown_02",
+  "page": "https://polyhaven.com/a/bark_brown_02",
+  "license": "CC0 1.0",
+  "role": "rough furrowed bark: live oak, water oak",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "bark_brown_02/bark_brown_02_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg",
+    "bytes": 2356592
+   },
+   "nor_gl": {
+    "file": "bark_brown_02/bark_brown_02_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_nor_gl_2k.jpg",
+    "bytes": 3707907
+   },
+   "rough": {
+    "file": "bark_brown_02/bark_brown_02_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_rough_2k.jpg",
+    "bytes": 1236654
+   },
+   "disp": {
+    "file": "bark_brown_02/bark_brown_02_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_disp_2k.jpg",
+    "bytes": 534990
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "bark_brown_01",
+  "page": "https://polyhaven.com/a/bark_brown_01",
+  "license": "CC0 1.0",
+  "role": "furrowed bark: sweetgum, black gum",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "bark_brown_01/bark_brown_01_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_01/bark_brown_01_diff_2k.jpg",
+    "bytes": 2667267
+   },
+   "nor_gl": {
+    "file": "bark_brown_01/bark_brown_01_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_01/bark_brown_01_nor_gl_2k.jpg",
+    "bytes": 4621865
+   },
+   "rough": {
+    "file": "bark_brown_01/bark_brown_01_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_01/bark_brown_01_rough_2k.jpg",
+    "bytes": 812553
+   },
+   "disp": {
+    "file": "bark_brown_01/bark_brown_01_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_01/bark_brown_01_disp_2k.jpg",
+    "bytes": 561899
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "japanese_cedar_bark",
+  "page": "https://polyhaven.com/a/japanese_cedar_bark",
+  "license": "CC0 1.0",
+  "role": "fibrous, stringy bark: red cedar, bald cypress",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "japanese_cedar_bark/japanese_cedar_bark_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_diff_2k.jpg",
+    "bytes": 5506299
+   },
+   "nor_gl": {
+    "file": "japanese_cedar_bark/japanese_cedar_bark_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_nor_gl_2k.jpg",
+    "bytes": 7737423
+   },
+   "rough": {
+    "file": "japanese_cedar_bark/japanese_cedar_bark_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_rough_2k.jpg",
+    "bytes": 1672128
+   },
+   "disp": {
+    "file": "japanese_cedar_bark/japanese_cedar_bark_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_disp_2k.jpg",
+    "bytes": 2197719
+   }
+  }
+ },
+ {
+  "site": "Poly Haven",
+  "asset_id": "trident_maple_bark",
+  "page": "https://polyhaven.com/a/trident_maple_bark",
+  "license": "CC0 1.0",
+  "role": "smooth grey bark: understory shrubs",
+  "resolution": "2k",
+  "maps": {
+   "diff": {
+    "file": "trident_maple_bark/trident_maple_bark_diff_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/trident_maple_bark/trident_maple_bark_diff_2k.jpg",
+    "bytes": 3100517
+   },
+   "nor_gl": {
+    "file": "trident_maple_bark/trident_maple_bark_nor_gl_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/trident_maple_bark/trident_maple_bark_nor_gl_2k.jpg",
+    "bytes": 4168781
+   },
+   "rough": {
+    "file": "trident_maple_bark/trident_maple_bark_rough_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/trident_maple_bark/trident_maple_bark_rough_2k.jpg",
+    "bytes": 1370094
+   },
+   "disp": {
+    "file": "trident_maple_bark/trident_maple_bark_disp_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/trident_maple_bark/trident_maple_bark_disp_2k.jpg",
+    "bytes": 1184216
+   }
+  }
  }
 ]

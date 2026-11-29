@@ -48,6 +48,9 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 40 | Half-scale Roanoke Island level | **Imported, seen (desktop)** | `SourceArt/Island`, `import_island.py`, `setup_island_camp.py`, `run_build_lighting.py` | 141 tiles + distance meshes + 154,973 plants placed; camp set up with BPs; Preview lighting baked for +-300 m of camp only. Realism gaps listed in KNOWN_ISSUES. Not measured on Quest |
 | 41 | CC0 PBR textures + terrain/water/prop materials | Created; terrain seen (desktop) | `SourceArt/PBR`, `build_terrain_materials.py`, `build_island_materials.py`, `build_blueprints.py` | 12 Poly Haven CC0 sets. Ground looks right near camp; cabin and other props still need material assignment |
 | 42 | Gameplay Blueprints (all classes) | Created, placed | `/Game/Blueprints`, `build_blueprints.py`, `setup_island_camp.py` | 25 BPs; the map uses only BPs. Choppable trees fell via a timer (not yet seen in play) |
+| 43 | Dynamic lighting, HDRI sky, photo leaves/bark, leaf variety, matte materials | **Seen (desktop)** | `realism_pass.py`, `dynamic_lighting.py`, `tree_shadows.py`, `look_pass.py`, `final_fixes.py`, `fix_ground_and_tones.py`, `aa_shadows_rough.py`, `prop_world_uv.py` | Screenshots `Saved/Screenshots/link_ready3`. Not yet seen in VR over Link or on Quest |
+| 44 | PC/Link quality profile vs Quest budget | Written | `Config/DefaultDeviceProfiles.ini` | Windows profile: longer and sharper shadows, longer view distances. Not yet verified in VR |
+| 45 | Building photo PBR sources | Downloaded | `SourceArt/Buildings/Photo/` | 12 CC0 sets for the cloud's building trim atlas |
 
 ## Next up (in order)
 1. ~~Compile on the creator's PC; fix errors; record in CHANGELOG.~~ Done 2026-11-29 (editor target). Still to build: `Frontiers1650` game target for Win64 and Android.

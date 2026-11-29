@@ -26,6 +26,12 @@ ASSETS = {
     "old_planks_02": ("weathered planks (chest, target board, door)", "1k"),
     "clay_plaster": ("clay daub (wattle-and-daub walls)", "1k"),
     "metal_plate": ("dark iron (musket barrel, lock, hatchet head)", "1k"),
+    # bark atlas (SourceArt/Trees/Tools/composite_bark_atlas.py)
+    "bark_brown_02": ("rough furrowed bark: live oak, water oak", "2k"),
+    "bark_brown_01": ("furrowed bark: sweetgum, black gum", "2k"),
+    "japanese_cedar_bark": ("fibrous, stringy bark: red cedar, bald cypress", "2k"),
+    "trident_maple_bark": ("smooth grey bark: understory shrubs", "2k"),
+
 }
 MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "Displacement": "disp"}
 
