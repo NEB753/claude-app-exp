@@ -35,6 +35,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Frontiers|Save")
 	bool HasSave(const FString& Slot) const;
 
+	/** The newer of the quick and auto saves, or an empty string if there is neither. */
+	UFUNCTION(BlueprintCallable, Category = "Frontiers|Save")
+	FString GetMostRecentSlot() const;
+
 	UPROPERTY(BlueprintAssignable, Category = "Frontiers|Save")
 	FFrontiersSaveEvent OnSaved;
 

@@ -19,7 +19,10 @@ public class Frontiers1650 : ModuleRules
 			"XRBase",
 			"Niagara",
 			"PhysicsCore",
-			"AssetRegistry"
+			"AssetRegistry",
+			"UMG",
+			"Slate",
+			"SlateCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

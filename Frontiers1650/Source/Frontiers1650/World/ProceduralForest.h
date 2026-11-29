@@ -2,15 +2,43 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Math/RandomStream.h"
 #include "ProceduralForest.generated.h"
 
 class UHierarchicalInstancedStaticMeshComponent;
+class UStaticMesh;
+
+/** One tree or shrub type the forest can scatter. Meshes carry their own LODs, materials and (trunk-only) simple collision. */
+USTRUCT(BlueprintType)
+struct FForestSpecies
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest")
+	FName Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest")
+	TObjectPtr<UStaticMesh> Mesh;
+
+	/** Relative frequency among species of the same layer. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest", meta = (ClampMin = "0"))
+	float Weight = 1.f;
+
+	/** Uniform scale range applied to the mesh. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest")
+	FVector2D ScaleRange = FVector2D(0.85f, 1.15f);
+
+	/** Understory shrubs are scattered around canopy trees, have no collision and a short cull distance. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest")
+	bool bUnderstory = false;
+};
 
 /**
  * Editor-time forest scatter for the vertical slice: mixed northeastern woodland around an open clearing.
  * Instances are generated in the construction script and saved with the level, so the game pays nothing to build them.
  * Hierarchical instancing gives per-cluster culling and LOD; cull distances keep Quest draw calls bounded.
- * Placeholder meshes are engine shapes; assign real tree meshes (with LODs and simple collision) per HISM.
+ * With no Species set, it scatters engine-shape placeholders. With Species set, each species gets its own HISM slot
+ * (one draw call per material per visible cluster), chosen by weight; understory species fill the undergrowth.
  */
 UCLASS()
 class FRONTIERS1650_API AProceduralForest : public AActor
@@ -30,6 +58,18 @@ public:
 	TObjectPtr<UHierarchicalInstancedStaticMeshComponent> BroadleafCrowns;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Forest")
 	TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Undergrowth;
+
+	/** Real species. Empty: engine-shape placeholders. At most MaxCanopySlots canopy and MaxUnderstorySlots understory entries are used. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest")
+	TArray<FForestSpecies> Species;
+
+	static constexpr int32 MaxCanopySlots = 12;
+	static constexpr int32 MaxUnderstorySlots = 6;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Forest")
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> CanopySlots;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Forest")
+	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> UnderstorySlots;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Forest")
 	int32 Seed = 1650;
@@ -93,4 +133,7 @@ protected:
 private:
 	bool IsExcluded(const FVector2D& P) const;
 	float GroundZ(const FVector2D& P) const;
+	/** Assign species meshes to slots; returns false when no canopy species has a mesh (placeholder mode). */
+	bool BindSpeciesSlots(TArray<int32>& OutCanopy, TArray<int32>& OutUnderstory);
+	static int32 PickWeighted(const TArray<FForestSpecies>& All, const TArray<int32>& Candidates, FRandomStream& R);
 };

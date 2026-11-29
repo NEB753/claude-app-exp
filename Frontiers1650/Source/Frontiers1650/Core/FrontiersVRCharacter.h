@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "Core/FrontiersTypes.h"
 #include "InputActionValue.h"
+#include "UI/FrontiersMenuWidget.h"
 #include "FrontiersVRCharacter.generated.h"
 
 class UCameraComponent;
@@ -19,6 +20,8 @@ class UStaticMeshComponent;
 class UTextRenderComponent;
 class UInputAction;
 class UInputMappingContext;
+class UWidgetInteractionComponent;
+class AFrontiersMenuActor;
 
 /**
  * The VR player. ACharacter for gravity, steps and capsule collision; the capsule follows the HMD on the floor plane.
@@ -61,6 +64,12 @@ public:
 	TObjectPtr<UTextRenderComponent> WristReadout;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UStaticMeshComponent> TeleportMarker;
+
+	/** Laser pointer for the menu board. Lives on the dominant controller; only active while a menu is open. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Menu")
+	TObjectPtr<UWidgetInteractionComponent> MenuPointer;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Menu")
+	TObjectPtr<UStaticMeshComponent> MenuBeam;
 
 	/** Follows head yaw at waist height; holsters hang off it. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
@@ -134,6 +143,37 @@ public:
 	TObjectPtr<UInputAction> IA_QuickSave;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> IA_QuickLoad;
+	/** Opens/closes the pause menu (left Menu button; Tab on desktop). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UInputAction> IA_Menu;
+
+	// ---------- Menu and spawn flow ----------
+
+	/** Open the menu board on a page. Every page except Message pauses the game. */
+	UFUNCTION(BlueprintCallable, Category = "Menu")
+	void OpenMenu(EFrontiersMenuPage Page);
+
+	UFUNCTION(BlueprintCallable, Category = "Menu")
+	void CloseMenu();
+
+	UFUNCTION(BlueprintPure, Category = "Menu")
+	bool IsMenuOpen() const;
+
+	/** Title screen; called by the game mode when the level starts. */
+	void ShowStartMenu(bool bCanContinue);
+
+	/** A card with a title and a line of text that closes itself (does not pause). */
+	void ShowTimedMessage(const FText& Title, const FText& Body, float Seconds);
+
+	/** Fade up from black at the start of play; a new game also shows the intro card. */
+	void PlaySpawnSequence(bool bNewGame, float FadeSeconds);
+
+	/** Fade the view (0 = clear, 1 = black). Uses the camera manager fade. */
+	void FadeView(float From, float To, float Seconds, bool bHold);
+
+	/** Seconds of black between collapsing and waking at the camp. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Menu")
+	float RespawnBlackSeconds = 2.5f;
 
 	UFUNCTION(BlueprintPure, Category = "VR")
 	UFrontiersHandComponent* GetHand(EFrontiersHand Which) const;
@@ -180,6 +220,13 @@ private:
 	void ToggleBuildMode(const FInputActionValue& V);
 	void QuickSave(const FInputActionValue& V);
 	void QuickLoad(const FInputActionValue& V);
+	void ToggleMenu(const FInputActionValue& V);
+
+	void HandleMenuCommand(FName Command);
+	void HandleMenuHover();
+	void AttachMenuPointer();
+	bool MenuPointerPress(bool bPressed);
+	void FinishRespawn();
 
 	void HandTrigger(UFrontiersHandComponent* Hand, bool bPressed);
 
@@ -200,4 +247,13 @@ private:
 	float RightWetTime = -100.f;
 	FTimerHandle ReadoutTimer;
 	FTimerHandle MouthTimer;
+	FTimerHandle MessageTimer;
+	FTimerHandle RespawnTimer;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AFrontiersMenuActor> MenuActor;
+	/** Page Settings/Back returns to. */
+	EFrontiersMenuPage MenuReturnPage = EFrontiersMenuPage::Pause;
+	bool bMenuPaused = false;
+	bool bRespawning = false;
 };

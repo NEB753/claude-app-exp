@@ -28,7 +28,7 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 20 | Buildable + damageable structure (palisade) with preview & snapping | Compiled | `Construction/` | Ghost uses wireframe box |
 | 21 | Pooled debris | Compiled | `DebrisPoolSubsystem` | |
 | 22 | Save / load (quick + autosave) | **Tested (headless)** | `Save/` | 2026-11-29: `-game -nullrhi -nohmd` run autosaved at 180 s (`Save 'Auto': ok (36 placed, 0 dynamic, 0 consumed)`), and the next run loaded it (`Loaded 'Auto' (36 placed, 0 dynamic)`). No player input or dynamic actors were involved; quicksave not exercised |
-| 23 | Forest scatter (HISM, culling) | Compiled; generates | `World/ProceduralForest` | Level script generated 1805 trees (seed 1650). Not looked at or measured. Engine-shape placeholders; need real trees + LODs |
+| 23 | Forest scatter (HISM, culling) | Compiled; generates | `World/ProceduralForest` | Level script generated 1805 trees (seed 1650). Not looked at or measured. Engine-shape placeholders until `Species` is filled. 2026-11-29: weighted `Species` list added (12 canopy + 6 understory HISM slots, volumetric-lightmap lit), compiles in the Win64 game target and is unused until tree meshes arrive |
 | 24 | Settler's house greybox | Compiled | `World/PlaceholderCabin` | Roof orientation unverified |
 | 25 | Level builder script (250 m clearing) | **Tested (headless)** | `Content/Python/build_vertical_slice.py` | 2026-11-29 via `UnrealEditor-Cmd -run=pythonscript`: 0 errors, every property set, `/Game/Maps/VerticalSlice` saved (58 actors). Layout not yet looked at in the viewport |
 | 26 | Baked lighting setup | Written (script) | level script | Lights and Lightmass volume placed by the script; lighting **not built** yet (Build > Build Lighting Only) |
@@ -39,7 +39,10 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 31 | Audio (shot variants, ambience) | Incomplete | — | Asset slots exist on the firearm |
 | 32 | Niagara smoke / pan flash / fire | Incomplete | — | Asset slots exist; keep overdraw low |
 | 33 | Input mapping assets (IMC/IA) | Incomplete | — | Runtime defaults exist; author assets for rebinding |
-| 34 | Comfort options menu (in-VR) | Incomplete | — | Options exist as saved properties |
+| 34 | Comfort options menu (in-VR) | Compiled (game target) | `UI/`, character | The Settings page of the VR menu (row 35) cycles turn mode, snap angle/turn speed, move direction, teleport and handedness. Never run |
+| 35 | VR menu: title screen + pause menu | Compiled (game target) | `UI/FrontiersMenuWidget`, `UI/FrontiersMenuActor`, character | Widget built in C++ (no assets) on a world-space WidgetComponent; laser from the dominant controller, trigger clicks; pauses the game; desktop uses the mouse, Tab toggles. The left Menu button now opens the menu (quick-load moved into it). Editor target not yet rebuilt; never run |
+| 36 | Spawn / continue / respawn flow | Compiled (game target) | `Core/FrontiersGameMode`, character | Title menu at level start (skipped with `?NewGame`), New Game: kit + fade-in + intro card; Continue: newest of Quick/Auto; death: fade out, wake at camp, card. Camera fades may not show on Quest with Mobile HDR off (verify on device). Never run |
+| 37 | Wind foliage master material | Created (headless) | `Content/Python/build_foliage_materials.py` → `/Game/Materials/Foliage` | WPO from vertex colour (R sway, G flutter, B phase) + `MPC_Wind`; MI_Bark_Base opaque, MI_Leaf_Base masked two-sided; dithered LOD, ISM usage. Assets saved with 0 script errors; shaders **not yet compiled** or looked at (the headless run had no RHI) |
 
 ## Next up (in order)
 1. ~~Compile on the creator's PC; fix errors; record in CHANGELOG.~~ Done 2026-11-29 (editor target). Still to build: `Frontiers1650` game target for Win64 and Android.

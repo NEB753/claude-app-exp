@@ -6,6 +6,7 @@
 #include "Interaction/HolsterComponent.h"
 #include "Frontiers1650.h"
 
+#include "Camera/CameraComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -125,6 +126,23 @@ void UFrontiersSaveSubsystem::RestoreActor(AActor* Actor, const FActorSaveRecord
 bool UFrontiersSaveSubsystem::HasSave(const FString& Slot) const
 {
 	return UGameplayStatics::DoesSaveGameExist(Slot, 0);
+}
+
+FString UFrontiersSaveSubsystem::GetMostRecentSlot() const
+{
+	FString Best;
+	FDateTime BestTime = FDateTime::MinValue();
+	for (const FString& Slot : { QuickSlot, AutoSlot })
+	{
+		if (!HasSave(Slot)) continue;
+		const UFrontiersSaveGame* Save = Cast<UFrontiersSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+		if (Save && (Best.IsEmpty() || Save->SavedAt > BestTime))
+		{
+			Best = Slot;
+			BestTime = Save->SavedAt;
+		}
+	}
+	return Best;
 }
 
 bool UFrontiersSaveSubsystem::SaveToSlot(const FString& Slot)

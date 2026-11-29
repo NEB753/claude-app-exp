@@ -32,6 +32,22 @@ AProceduralForest::AProceduralForest()
 	BroadleafCrowns = MakeHISM(TEXT("BroadleafCrowns"), Sph.Succeeded() ? Sph.Object : nullptr, false);
 	Undergrowth = MakeHISM(TEXT("Undergrowth"), Sph.Succeeded() ? Sph.Object : nullptr, false);
 	Undergrowth->SetCastShadow(false);
+
+	// Instanced trees take their light from the volumetric lightmap instead of per-instance lightmaps: thousands of
+	// instances would otherwise fill the lightmap atlas (memory on Quest) and slow the bake. They still cast baked shadows.
+	for (int32 i = 0; i < MaxCanopySlots; ++i)
+	{
+		UHierarchicalInstancedStaticMeshComponent* C = MakeHISM(*FString::Printf(TEXT("Canopy_%d"), i), nullptr, true);
+		C->SetLightmapType(ELightmapType::ForceVolumetric);
+		CanopySlots.Add(C);
+	}
+	for (int32 i = 0; i < MaxUnderstorySlots; ++i)
+	{
+		UHierarchicalInstancedStaticMeshComponent* U = MakeHISM(*FString::Printf(TEXT("Understory_%d"), i), nullptr, false);
+		U->SetCastShadow(false);
+		U->SetLightmapType(ELightmapType::ForceVolumetric);
+		UnderstorySlots.Add(U);
+	}
 }
 
 void AProceduralForest::OnConstruction(const FTransform& Transform)
@@ -42,7 +58,48 @@ void AProceduralForest::OnConstruction(const FTransform& Transform)
 
 int32 AProceduralForest::GetTreeCount() const
 {
-	return Trunks ? Trunks->GetInstanceCount() : 0;
+	int32 N = Trunks ? Trunks->GetInstanceCount() : 0;
+	for (const UHierarchicalInstancedStaticMeshComponent* S : CanopySlots)
+	{
+		if (S) N += S->GetInstanceCount();
+	}
+	return N;
+}
+
+bool AProceduralForest::BindSpeciesSlots(TArray<int32>& OutCanopy, TArray<int32>& OutUnderstory)
+{
+	OutCanopy.Reset();
+	OutUnderstory.Reset();
+	for (int32 i = 0; i < Species.Num(); ++i)
+	{
+		const FForestSpecies& S = Species[i];
+		if (!S.Mesh || S.Weight <= 0.f) continue;
+		TArray<int32>& Layer = S.bUnderstory ? OutUnderstory : OutCanopy;
+		const int32 Max = S.bUnderstory ? MaxUnderstorySlots : MaxCanopySlots;
+		if (Layer.Num() < Max) Layer.Add(i);
+	}
+	for (int32 k = 0; k < CanopySlots.Num(); ++k)
+	{
+		if (CanopySlots[k]) CanopySlots[k]->SetStaticMesh(OutCanopy.IsValidIndex(k) ? Species[OutCanopy[k]].Mesh.Get() : nullptr);
+	}
+	for (int32 k = 0; k < UnderstorySlots.Num(); ++k)
+	{
+		if (UnderstorySlots[k]) UnderstorySlots[k]->SetStaticMesh(OutUnderstory.IsValidIndex(k) ? Species[OutUnderstory[k]].Mesh.Get() : nullptr);
+	}
+	return OutCanopy.Num() > 0;
+}
+
+int32 AProceduralForest::PickWeighted(const TArray<FForestSpecies>& All, const TArray<int32>& Candidates, FRandomStream& R)
+{
+	float Total = 0.f;
+	for (int32 i : Candidates) Total += All[i].Weight;
+	float Roll = R.FRand() * Total;
+	for (int32 k = 0; k < Candidates.Num(); ++k)
+	{
+		Roll -= All[Candidates[k]].Weight;
+		if (Roll <= 0.f) return k;
+	}
+	return Candidates.Num() - 1;
 }
 
 bool AProceduralForest::IsExcluded(const FVector2D& P) const
@@ -82,6 +139,11 @@ void AProceduralForest::Regenerate()
 	ConiferCrowns->ClearInstances();
 	BroadleafCrowns->ClearInstances();
 	Undergrowth->ClearInstances();
+	for (UHierarchicalInstancedStaticMeshComponent* S : CanopySlots) if (S) S->ClearInstances();
+	for (UHierarchicalInstancedStaticMeshComponent* S : UnderstorySlots) if (S) S->ClearInstances();
+
+	TArray<int32> CanopyIdx, UnderstoryIdx;
+	const bool bUseSpecies = BindSpeciesSlots(CanopyIdx, UnderstoryIdx);
 
 	FRandomStream R(Seed);
 	const FVector Origin = GetActorLocation();
@@ -105,6 +167,25 @@ void AProceduralForest::Regenerate()
 			if (IsExcluded(World2D)) continue;
 
 			const float Z = GroundZ(World2D);
+			if (bUseSpecies)
+			{
+				const int32 Slot = PickWeighted(Species, CanopyIdx, R);
+				const FForestSpecies& Sp = Species[CanopyIdx[Slot]];
+				const float Scale = R.FRandRange(Sp.ScaleRange.X, Sp.ScaleRange.Y);
+				// Meshes are authored pivot-at-base; sink a few cm so roots meet uneven ground.
+				CanopySlots[Slot]->AddInstance(FTransform(FRotator(0.f, R.FRandRange(0.f, 360.f), 0.f), FVector(World2D, Z - 8.f), FVector(Scale)), true);
+
+				for (int32 u = 0; u < UndergrowthPerTree && UnderstoryIdx.Num() > 0; ++u)
+				{
+					const FVector2D UP = World2D + FVector2D(R.FRandRange(-300.f, 300.f), R.FRandRange(-300.f, 300.f));
+					if (IsExcluded(UP) || (UP - FVector2D(Origin.X, Origin.Y)).Size() < ClearingRadius * 0.9f) continue;
+					const int32 USlot = PickWeighted(Species, UnderstoryIdx, R);
+					const FForestSpecies& Us = Species[UnderstoryIdx[USlot]];
+					const float US = R.FRandRange(Us.ScaleRange.X, Us.ScaleRange.Y);
+					UnderstorySlots[USlot]->AddInstance(FTransform(FRotator(0.f, R.FRandRange(0.f, 360.f), 0.f), FVector(UP, GroundZ(UP) - 3.f), FVector(US)), true);
+				}
+				continue;
+			}
 			const bool bConifer = R.FRand() < ConiferFraction;
 			const float Height = bConifer ? R.FRandRange(1600.f, 2600.f) : R.FRandRange(1400.f, 2200.f);
 			const float Diameter = R.FRandRange(30.f, 70.f);
@@ -144,4 +225,9 @@ void AProceduralForest::Regenerate()
 	ConiferCrowns->SetCullDistances(TS, TE);
 	BroadleafCrowns->SetCullDistances(TS, TE);
 	Undergrowth->SetCullDistances(FMath::RoundToInt(UndergrowthCullStart), FMath::RoundToInt(UndergrowthCullEnd));
+	for (UHierarchicalInstancedStaticMeshComponent* S : CanopySlots) if (S) S->SetCullDistances(TS, TE);
+	for (UHierarchicalInstancedStaticMeshComponent* S : UnderstorySlots)
+	{
+		if (S) S->SetCullDistances(FMath::RoundToInt(UndergrowthCullStart), FMath::RoundToInt(UndergrowthCullEnd));
+	}
 }
