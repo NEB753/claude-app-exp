@@ -44,6 +44,9 @@ public:
 	/** Full to empty in ~60 minutes. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning")
 	float ThirstPerMinute = 1.6f;
+	/** Player setting (menu: World > Survival): 1 normal, 0.5 relaxed, 0 off. Scales hunger and thirst drain. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning", meta = (ClampMin = "0"))
+	float NeedsRateScale = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning")
 	float StaminaSprintPerSecond = 9.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning")

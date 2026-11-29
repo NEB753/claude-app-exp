@@ -1,6 +1,8 @@
 #include "Core/FrontiersVRCharacter.h"
 #include "Frontiers1650.h"
 #include "Interaction/FrontiersHandComponent.h"
+#include "Interaction/FrontiersHandVisualComponent.h"
+#include "UI/FrontiersSettings.h"
 #include "Interaction/GrabbableComponent.h"
 #include "Interaction/HolsterComponent.h"
 #include "Interaction/FrontiersInteractable.h"
@@ -51,6 +53,9 @@ namespace
 	const FName KeyName_B(TEXT("OculusTouch_Right_B_Click"));
 	const FName KeyName_LStickClick(TEXT("OculusTouch_Left_Thumbstick_Click"));
 	const FName KeyName_Menu(TEXT("OculusTouch_Left_Menu_Click"));
+	// Capacitive touch: thumb resting on the stick or face buttons lowers the hand model's thumb.
+	const FName KeyName_LThumbTouch[] = { TEXT("OculusTouch_Left_Thumbstick_Touch"), TEXT("OculusTouch_Left_X_Touch"), TEXT("OculusTouch_Left_Y_Touch") };
+	const FName KeyName_RThumbTouch[] = { TEXT("OculusTouch_Right_Thumbstick_Touch"), TEXT("OculusTouch_Right_A_Touch"), TEXT("OculusTouch_Right_B_Touch") };
 
 	UInputAction* MakeAction(UObject* Outer, const TCHAR* Name, EInputActionValueType Type, bool bWhenPaused = false)
 	{
@@ -131,6 +136,13 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 	};
 	LeftHandMesh = MakeHandMesh(TEXT("LeftHandMesh"), LeftHand);
 	RightHandMesh = MakeHandMesh(TEXT("RightHandMesh"), RightHand);
+
+	LeftHandVisual = CreateDefaultSubobject<UFrontiersHandVisualComponent>(TEXT("LeftHandVisual"));
+	LeftHandVisual->SetupAttachment(LeftHand);
+	LeftHandVisual->SourceHand = LeftHand;
+	RightHandVisual = CreateDefaultSubobject<UFrontiersHandVisualComponent>(TEXT("RightHandVisual"));
+	RightHandVisual->SetupAttachment(RightHand);
+	RightHandVisual->SourceHand = RightHand;
 
 	auto MakePalmSensor = [&](const TCHAR* Name, USceneComponent* Parent) -> USphereComponent*
 	{
@@ -251,6 +263,15 @@ void AFrontiersVRCharacter::BeginPlay()
 
 	AttachMenuPointer();
 	MenuPointer->SetComponentTickEnabled(false);
+
+	// Real hand meshes replace the placeholder spheres where the Blueprint assigned them.
+	if (LeftHandVisual->GetSkinnedAsset()) LeftHandMesh->SetVisibility(false);
+	if (RightHandVisual->GetSkinnedAsset()) RightHandMesh->SetVisibility(false);
+
+	if (UFrontiersSettingsSubsystem* Settings = UFrontiersSettingsSubsystem::Get(this))
+	{
+		Settings->ApplyAll(GetWorld());
+	}
 
 	GetWorldTimerManager().SetTimer(ReadoutTimer, this, &AFrontiersVRCharacter::RefreshWristReadout, 0.25f, true);
 	GetWorldTimerManager().SetTimer(MouthTimer, this, &AFrontiersVRCharacter::CheckMouth, 0.1f, true);
@@ -538,6 +559,13 @@ void AFrontiersVRCharacter::Tick(float DeltaSeconds)
 		RightHand->GripAxis = PC->GetInputAnalogKeyState(FKey(KeyName_RGrip));
 		LeftHand->TriggerAxis = PC->GetInputAnalogKeyState(FKey(KeyName_LTrigger));
 		RightHand->TriggerAxis = PC->GetInputAnalogKeyState(FKey(KeyName_RTrigger));
+		auto AnyDown = [PC](const FName (&Keys)[3])
+		{
+			for (const FName& K : Keys) { if (PC->IsInputKeyDown(FKey(K))) return true; }
+			return false;
+		};
+		LeftHandVisual->bThumbDown = AnyDown(KeyName_LThumbTouch);
+		RightHandVisual->bThumbDown = AnyDown(KeyName_RThumbTouch);
 	}
 }
 
@@ -931,6 +959,41 @@ void AFrontiersVRCharacter::HandleMenuCommand(FName Command)
 	else if (Command == C::Settings)
 	{
 		if (Menu) Menu->ShowPage(EFrontiersMenuPage::Settings);
+	}
+	else if (Command == C::Graphics)
+	{
+		if (Menu) Menu->ShowPage(EFrontiersMenuPage::Graphics);
+	}
+	else if (Command == C::World)
+	{
+		if (Menu) Menu->ShowPage(EFrontiersMenuPage::World);
+	}
+	else if (Command == C::RespawnAtCamp)
+	{
+		if (AActor* Start = UGameplayStatics::GetActorOfClass(this, APlayerStart::StaticClass()))
+		{
+			CloseMenu();
+			FadeView(1.f, 0.f, 0.8f, false);
+			TeleportPlayerTo(Start->GetActorLocation() - FVector(0.f, 0.f, 90.f), Start->GetActorRotation().Yaw, true);
+		}
+	}
+	else if (Command.ToString().StartsWith(C::OptionPrefix))
+	{
+		if (UFrontiersSettingsSubsystem* Settings = UFrontiersSettingsSubsystem::Get(this))
+		{
+			Settings->Cycle(FName(*Command.ToString().RightChop(C::OptionPrefix.Len())), GetWorld());
+		}
+		if (Menu) Menu->RefreshSettingsLabels();
+	}
+	else if (Command.ToString().StartsWith(C::TravelPrefix))
+	{
+		const FName Place(*Command.ToString().RightChop(C::TravelPrefix.Len()));
+		if (AActor* Target = UFrontiersSettingsSubsystem::FindWaypoint(GetWorld(), Place))
+		{
+			CloseMenu();
+			FadeView(1.f, 0.f, 0.8f, false);
+			TeleportPlayerTo(Target->GetActorLocation(), Target->GetActorRotation().Yaw, true);
+		}
 	}
 	else if (Command == C::Back)
 	{

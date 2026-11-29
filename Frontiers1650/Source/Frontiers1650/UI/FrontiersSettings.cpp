@@ -1,0 +1,360 @@
+#include "UI/FrontiersSettings.h"
+#include "Audio/FrontiersAmbience.h"
+#include "Survival/SurvivalComponent.h"
+
+#include "AudioDevice.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Scalability.h"
+
+#define LOCTEXT_NAMESPACE "FrontiersSettings"
+
+namespace
+{
+	const TCHAR* SettingsSlot = TEXT("Settings");
+	constexpr bool bQuest = PLATFORM_ANDROID != 0;
+
+	void SetCVarFloat(const TCHAR* Name, float Value)
+	{
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name))
+		{
+			V->Set(Value, ECVF_SetByCode);
+		}
+	}
+
+	void SetCVarInt(const TCHAR* Name, int32 Value)
+	{
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name))
+		{
+			V->Set(Value, ECVF_SetByCode);
+		}
+	}
+
+	TArray<FText> Texts(std::initializer_list<FText> L) { return TArray<FText>(L); }
+
+	// Option values, parallel to the option labels built in BuildDefs.
+	const float ResolutionsQuest[] = { 0.8f, 0.9f, 1.0f, 1.1f, 1.2f };
+	const float ResolutionsPC[] = { 0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.35f, 1.5f };
+	const int32 MSAA[] = { 1, 2, 4, 8 };
+	const float ViewDist[] = { 0.6f, 0.8f, 1.0f, 1.4f };
+	const float Volumes[] = { 0.f, 0.25f, 0.5f, 0.75f, 1.f };
+}
+
+const FName UFrontiersSettingsSubsystem::Quality(TEXT("Quality"));
+const FName UFrontiersSettingsSubsystem::Resolution(TEXT("Resolution"));
+const FName UFrontiersSettingsSubsystem::AntiAliasing(TEXT("AntiAliasing"));
+const FName UFrontiersSettingsSubsystem::Shadows(TEXT("Shadows"));
+const FName UFrontiersSettingsSubsystem::ViewDistance(TEXT("ViewDistance"));
+const FName UFrontiersSettingsSubsystem::Detail(TEXT("Detail"));
+const FName UFrontiersSettingsSubsystem::Textures(TEXT("Textures"));
+const FName UFrontiersSettingsSubsystem::ShowFPS(TEXT("ShowFPS"));
+const FName UFrontiersSettingsSubsystem::Survival(TEXT("Survival"));
+const FName UFrontiersSettingsSubsystem::Fog(TEXT("Fog"));
+const FName UFrontiersSettingsSubsystem::MasterVolume(TEXT("MasterVolume"));
+const FName UFrontiersSettingsSubsystem::AmbienceVolume(TEXT("AmbienceVolume"));
+
+UFrontiersSettingsSubsystem* UFrontiersSettingsSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull) : nullptr;
+	UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+	return GI ? GI->GetSubsystem<UFrontiersSettingsSubsystem>() : nullptr;
+}
+
+void UFrontiersSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	BuildDefs();
+	if (UFrontiersSettingsSave* S = Cast<UFrontiersSettingsSave>(UGameplayStatics::LoadGameFromSlot(SettingsSlot, 0)))
+	{
+		Values = S->Values;
+	}
+}
+
+void UFrontiersSettingsSubsystem::BuildDefs()
+{
+	Defs.Reset();
+	auto Add = [this](FName Id, const FText& Label, TArray<FText> Options, int32 Default, EFrontiersSettingPage Page)
+	{
+		FDef D;
+		D.Id = Id;
+		D.Label = Label;
+		D.Options = MoveTemp(Options);
+		D.Default = FMath::Clamp(Default, 0, D.Options.Num() - 1);
+		D.Page = Page;
+		Defs.Add(MoveTemp(D));
+	};
+	const FText Off = LOCTEXT("Off", "Off");
+	const FText Low = LOCTEXT("Low", "Low");
+	const FText Med = LOCTEXT("Medium", "Medium");
+	const FText High = LOCTEXT("High", "High");
+	const EFrontiersSettingPage G = EFrontiersSettingPage::Graphics;
+	const EFrontiersSettingPage W = EFrontiersSettingPage::World;
+
+	// ---- Graphics ----
+	if (bQuest)
+	{
+		Add(Quality, LOCTEXT("Quality", "Quality"), Texts({ Low, Med, High }), 1, G);
+	}
+	else
+	{
+		Add(Quality, LOCTEXT("Quality", "Quality"), Texts({ Low, Med, High, LOCTEXT("Ultra", "Ultra") }), 3, G);
+	}
+	{
+		TArray<FText> Res;
+		const int32 N = bQuest ? UE_ARRAY_COUNT(ResolutionsQuest) : UE_ARRAY_COUNT(ResolutionsPC);
+		for (int32 i = 0; i < N; ++i)
+		{
+			const float R = bQuest ? ResolutionsQuest[i] : ResolutionsPC[i];
+			Res.Add(FText::Format(LOCTEXT("PctFmt", "{0}%"), FText::AsNumber(FMath::RoundToInt(R * 100.f))));
+		}
+		Add(Resolution, LOCTEXT("Resolution", "Render resolution"), Res, 2, G);
+	}
+	if (bQuest)
+	{
+		Add(AntiAliasing, LOCTEXT("AA", "Anti-aliasing"), Texts({ Off, LOCTEXT("MSAA2", "MSAA 2x"), LOCTEXT("MSAA4", "MSAA 4x") }), 2, G);
+	}
+	else
+	{
+		Add(AntiAliasing, LOCTEXT("AA", "Anti-aliasing"),
+			Texts({ Off, LOCTEXT("MSAA2", "MSAA 2x"), LOCTEXT("MSAA4", "MSAA 4x"), LOCTEXT("MSAA8", "MSAA 8x") }), 2, G);
+	}
+	Add(Shadows, LOCTEXT("Shadows", "Shadows"), Texts({ Off, Low, Med, High }), bQuest ? 2 : 3, G);
+	Add(ViewDistance, LOCTEXT("ViewDistance", "View distance"),
+		Texts({ LOCTEXT("Near", "Near"), Med, LOCTEXT("Far", "Far"), LOCTEXT("Max", "Max") }), bQuest ? 1 : 3, G);
+	Add(Detail, LOCTEXT("Detail", "Plant and mesh detail"), Texts({ Low, Med, High }), bQuest ? 1 : 2, G);
+	if (bQuest)
+	{
+		Add(Textures, LOCTEXT("Textures", "Textures"), Texts({ Low, Med, LOCTEXT("High2K", "High (2K)") }), 2, G);
+	}
+	else
+	{
+		Add(Textures, LOCTEXT("Textures", "Textures"), Texts({ Low, Med, LOCTEXT("High2K", "High (2K)"), LOCTEXT("Ultra4K", "Ultra (4K)") }), 3, G);
+	}
+	Add(ShowFPS, LOCTEXT("ShowFPS", "Frame rate counter"), Texts({ Off, LOCTEXT("On", "On") }), 0, G);
+
+	// ---- World & sound ----
+	Add(Survival, LOCTEXT("Survival", "Hunger and thirst"), Texts({ LOCTEXT("Normal", "Normal"), LOCTEXT("Relaxed", "Relaxed"), Off }), 0, W);
+	Add(Fog, LOCTEXT("Fog", "Mist"), Texts({ LOCTEXT("Light", "Light"), LOCTEXT("Normal", "Normal"), LOCTEXT("Heavy", "Heavy") }), 1, W);
+	TArray<FText> Vol;
+	for (const float V : Volumes)
+	{
+		Vol.Add(FText::Format(LOCTEXT("PctFmt", "{0}%"), FText::AsNumber(FMath::RoundToInt(V * 100.f))));
+	}
+	Add(MasterVolume, LOCTEXT("MasterVolume", "Volume"), Vol, 4, W);
+	Add(AmbienceVolume, LOCTEXT("AmbienceVolume", "Nature sounds"), Vol, 4, W);
+}
+
+const UFrontiersSettingsSubsystem::FDef* UFrontiersSettingsSubsystem::FindDef(FName Id) const
+{
+	return Defs.FindByPredicate([Id](const FDef& D) { return D.Id == Id; });
+}
+
+TArray<FName> UFrontiersSettingsSubsystem::GetRows(EFrontiersSettingPage Page) const
+{
+	TArray<FName> Out;
+	for (const FDef& D : Defs)
+	{
+		if (D.Page == Page) Out.Add(D.Id);
+	}
+	return Out;
+}
+
+int32 UFrontiersSettingsSubsystem::GetIndex(FName Id) const
+{
+	const FDef* D = FindDef(Id);
+	if (!D) return 0;
+	const int32* V = Values.Find(Id);
+	return V ? FMath::Clamp(*V, 0, D->Options.Num() - 1) : D->Default;
+}
+
+FText UFrontiersSettingsSubsystem::GetRowText(FName Id) const
+{
+	const FDef* D = FindDef(Id);
+	if (!D) return FText::FromName(Id);
+	return FText::Format(LOCTEXT("RowFmt", "{0}: {1}"), D->Label, D->Options[GetIndex(Id)]);
+}
+
+float UFrontiersSettingsSubsystem::GetAmbienceVolume() const
+{
+	return Volumes[FMath::Clamp(GetIndex(AmbienceVolume), 0, (int32)UE_ARRAY_COUNT(Volumes) - 1)];
+}
+
+void UFrontiersSettingsSubsystem::Cycle(FName Id, UWorld* World)
+{
+	const FDef* D = FindDef(Id);
+	if (!D) return;
+	Values.Add(Id, (GetIndex(Id) + 1) % D->Options.Num());
+	if (Id == Quality)
+	{
+		// A preset resets every scalability group; re-apply the individual choices on top of it.
+		ApplyAll(World);
+	}
+	else
+	{
+		Apply(Id, World);
+	}
+	SaveSettings();
+}
+
+void UFrontiersSettingsSubsystem::ApplyAll(UWorld* World)
+{
+	Apply(Quality, World);       // first: the others refine it
+	for (const FDef& D : Defs)
+	{
+		if (D.Id != Quality) Apply(D.Id, World);
+	}
+}
+
+void UFrontiersSettingsSubsystem::Apply(FName Id, UWorld* World)
+{
+	const int32 I = GetIndex(Id);
+
+	if (Id == Quality)
+	{
+		Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+		Q.SetFromSingleQualityLevel(I);
+		Scalability::SetQualityLevels(Q);
+	}
+	else if (Id == Resolution)
+	{
+		const float R = bQuest ? ResolutionsQuest[FMath::Min(I, (int32)UE_ARRAY_COUNT(ResolutionsQuest) - 1)]
+			: ResolutionsPC[FMath::Min(I, (int32)UE_ARRAY_COUNT(ResolutionsPC) - 1)];
+		SetCVarFloat(TEXT("vr.PixelDensity"), R);
+	}
+	else if (Id == AntiAliasing)
+	{
+		SetCVarInt(TEXT("r.MSAACount"), MSAA[FMath::Min(I, 3)]);
+	}
+	else if (Id == Shadows)
+	{
+		// Off / Low / Medium / High. Quest keeps one 1K-2K cascade; PC gets more range and a 4K map at High.
+		const int32 ShadowQuality[] = { 0, 2, 3, 5 };
+		const float Distance[] = { 0.f, 0.6f, 1.0f, bQuest ? 1.2f : 1.6f };
+		const int32 Res[] = { 512, 1024, 2048, bQuest ? 2048 : 4096 };
+		SetCVarInt(TEXT("r.ShadowQuality"), ShadowQuality[I]);
+		SetCVarFloat(TEXT("r.Shadow.DistanceScale"), Distance[I]);
+		SetCVarInt(TEXT("r.Shadow.MaxCSMResolution"), Res[I]);
+		SetCVarInt(TEXT("r.Shadow.MaxResolution"), Res[I]);
+	}
+	else if (Id == ViewDistance)
+	{
+		SetCVarFloat(TEXT("r.ViewDistanceScale"), ViewDist[FMath::Min(I, 3)]);
+	}
+	else if (Id == Detail)
+	{
+		const float LodScale[] = { 1.6f, 1.2f, 0.8f };
+		const float Density[] = { 0.5f, 0.75f, 1.f };
+		SetCVarFloat(TEXT("r.StaticMeshLODDistanceScale"), LodScale[I]);
+		SetCVarFloat(TEXT("foliage.DensityScale"), Density[I]);
+		SetCVarFloat(TEXT("grass.DensityScale"), Density[I]);
+	}
+	else if (Id == Textures)
+	{
+		// The cooked size cap comes from the device profile (Quest 2048, PC 4096); this picks how close to it we go.
+		const int32 Aniso[] = { 2, 4, 8, 16 };
+		SetCVarInt(TEXT("sg.TextureQuality"), I);
+		SetCVarInt(TEXT("r.MaxAnisotropy"), Aniso[FMath::Min(I, 3)]);
+	}
+	else if (Id == ShowFPS)
+	{
+		const bool bWant = I == 1;
+		if (bWant != bStatFpsOn && GEngine && World)
+		{
+			GEngine->Exec(World, TEXT("stat fps"));   // toggles; development builds only
+			bStatFpsOn = bWant;
+		}
+	}
+	else if (Id == Survival)
+	{
+		const float Scale[] = { 1.f, 0.5f, 0.f };
+		if (APawn* P = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr)
+		{
+			if (USurvivalComponent* S = P->FindComponentByClass<USurvivalComponent>())
+			{
+				S->NeedsRateScale = Scale[I];
+			}
+		}
+	}
+	else if (Id == Fog)
+	{
+		const float Scale[] = { 0.5f, 1.f, 2.f };
+		if (World)
+		{
+			for (TActorIterator<AExponentialHeightFog> It(World); It; ++It)
+			{
+				UExponentialHeightFogComponent* C = It->GetComponent();
+				if (!C) continue;
+				const float* Base = BaseFog.Find(C);
+				const float B = Base ? *Base : BaseFog.Add(C, C->FogDensity);
+				C->SetFogDensity(B * Scale[I]);
+			}
+		}
+	}
+	else if (Id == MasterVolume)
+	{
+		if (World)
+		{
+			FAudioDeviceHandle Device = World->GetAudioDevice();
+			if (Device.IsValid())
+			{
+				Device->SetTransientPrimaryVolume(Volumes[I]);
+			}
+		}
+	}
+	else if (Id == AmbienceVolume)
+	{
+		if (World)
+		{
+			for (TActorIterator<AFrontiersAmbience> It(World); It; ++It)
+			{
+				It->SetUserVolume(Volumes[I]);
+			}
+		}
+	}
+}
+
+void UFrontiersSettingsSubsystem::SaveSettings()
+{
+	UFrontiersSettingsSave* S = Cast<UFrontiersSettingsSave>(UGameplayStatics::CreateSaveGameObject(UFrontiersSettingsSave::StaticClass()));
+	if (!S) return;
+	S->Values = Values;
+	UGameplayStatics::SaveGameToSlot(S, SettingsSlot, 0);
+}
+
+TArray<FName> UFrontiersSettingsSubsystem::FindWaypoints(UWorld* World)
+{
+	TArray<FName> Out;
+	if (!World) return Out;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		for (const FName& Tag : It->Tags)
+		{
+			FString S = Tag.ToString();
+			if (S.RemoveFromStart(TEXT("Waypoint.")) && !S.IsEmpty())
+			{
+				Out.AddUnique(FName(*S));
+			}
+		}
+	}
+	Out.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+	return Out;
+}
+
+AActor* UFrontiersSettingsSubsystem::FindWaypoint(UWorld* World, FName Name)
+{
+	if (!World) return nullptr;
+	const FName Tag(*(FString(TEXT("Waypoint.")) + Name.ToString()));
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		if (It->ActorHasTag(Tag)) return *It;
+	}
+	return nullptr;
+}
+
+#undef LOCTEXT_NAMESPACE

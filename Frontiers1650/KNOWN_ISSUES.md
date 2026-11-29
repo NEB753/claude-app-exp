@@ -73,3 +73,9 @@
 - Gate leaves were cut out of the gatehouse in UE (`build_settlement.split_gate`). A re-import of SM_Bld_PalisadeGate brings the baked leaves back until `gen_buildings.py` exports them separately; re-run `build_settlement.build()` after a re-import.
 - Tents (linen) and thatch read too bright and blotchy on the stand-in atlas. They should improve with the photo atlas (`gen_building_atlas.py --photos`), which needs scipy on a machine with it.
 - The wharf end depth wasn't measured (the trace hit the deck). In the screenshot the wharf reaches the water.
+
+## Menu / hands / ambience (2026-11-29, uncompiled)
+- Finger curl axis and sign are rig-dependent; defaults assume UE5 mannequin hands (curl about local Z). Check in VR and flip CurlSign / CurlAxis in the player Blueprint if fingers bend the wrong way.
+- "Frame rate counter" uses `stat fps`, which is compiled out of Shipping builds.
+- Quest display refresh rate (72/90/120 Hz) is not in the menu yet; it needs the OpenXR refresh-rate extension.
+- Indoors detection is 5 line traces at 4 Hz; a roofed porch with walls on three sides counts as indoors.

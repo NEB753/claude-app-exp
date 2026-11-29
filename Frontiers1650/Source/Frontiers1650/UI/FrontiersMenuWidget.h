@@ -20,6 +20,10 @@ enum class EFrontiersMenuPage : uint8
 	Pause,
 	/** Comfort and accessibility options. */
 	Settings,
+	/** Graphics quality (UFrontiersSettingsSubsystem, EFrontiersSettingPage::Graphics). */
+	Graphics,
+	/** World and sound options, plus travel to the level's waypoints. */
+	World,
 	/** A title and a line of text, no buttons (intro card, death notice). */
 	Message
 };
@@ -40,6 +44,12 @@ namespace FrontiersMenuCommands
 	static const FName MoveDirection(TEXT("MoveDirection"));
 	static const FName Teleport(TEXT("Teleport"));
 	static const FName Handedness(TEXT("Handedness"));
+	static const FName Graphics(TEXT("Graphics"));
+	static const FName World(TEXT("World"));
+	static const FName RespawnAtCamp(TEXT("RespawnAtCamp"));
+	/** Prefixes: "Opt.<SettingId>" cycles a setting, "Go.<Waypoint>" travels to a waypoint. */
+	static const FString OptionPrefix(TEXT("Opt."));
+	static const FString TravelPrefix(TEXT("Go."));
 }
 
 /** One per button: UButton::OnClicked has no parameters, so each button gets a tiny forwarder that knows its command. */
@@ -101,12 +111,19 @@ private:
 	UButton* AddButton(UVerticalBox* Box, FName Command, const FText& Label);
 	UTextBlock* MakeText(const FText& Text, int32 Size, const FLinearColor& Color);
 	void SetButtonLabel(FName Command, const FText& Label);
+	/** Fill the Graphics / World boxes from the settings subsystem (once, the first time they are shown). */
+	void BuildOptionPages();
+	bool bOptionPagesBuilt = false;
+	TArray<FName> GraphicsRows;
+	TArray<FName> WorldRows;
 
 	UPROPERTY() TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY() TObjectPtr<UTextBlock> SubtitleText;
 	UPROPERTY() TObjectPtr<UVerticalBox> StartBox;
 	UPROPERTY() TObjectPtr<UVerticalBox> PauseBox;
 	UPROPERTY() TObjectPtr<UVerticalBox> SettingsBox;
+	UPROPERTY() TObjectPtr<UVerticalBox> GraphicsBox;
+	UPROPERTY() TObjectPtr<UVerticalBox> WorldBox;
 	UPROPERTY() TObjectPtr<UTextBlock> MessageText;
 	UPROPERTY() TObjectPtr<UButton> ContinueButton;
 	UPROPERTY() TArray<TObjectPtr<UFrontiersMenuButtonProxy>> Proxies;

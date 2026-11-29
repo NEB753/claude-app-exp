@@ -27,8 +27,8 @@ void USurvivalComponent::StepSurvival()
 	if (IsDead()) return;
 	const float Dt = StepSeconds;
 
-	Hunger -= HungerPerMinute * Dt / 60.f;
-	Thirst -= ThirstPerMinute * Dt / 60.f;
+	Hunger -= HungerPerMinute * NeedsRateScale * Dt / 60.f;
+	Thirst -= ThirstPerMinute * NeedsRateScale * Dt / 60.f;
 
 	const float Nourished = FMath::Min(Hunger, Thirst) / MaxValue; // 0..1
 	const float RegenMult = FMath::Lerp(StarvingRegenMultiplier, 1.f, Nourished);

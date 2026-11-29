@@ -154,3 +154,10 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
 
 ## 0.1.6-dev — 2026-11-29 — photo building atlas
 - `T_Buildings_D/N` rebuilt at 4096 from the CC0 photo sets in `SourceArt/Buildings/Photo` (listed in ASSET_ATTRIBUTION.md). Colour now keeps each photo's light/dark detail but takes its hue from neb's swatch at weathered, darker values (thatch and canvas were over-bright; the painted siding and blue/red stone photos no longer show their paint). Checked in Cycles previews only; needs re-import in Unreal.
+
+## 0.1.7-dev — 2026-11-29 — menu settings, hands, ambience (uncompiled)
+- Menu (left controller menu button): new Graphics and World & Sound pages. Quest options stop at its budget (2K textures, 4x MSAA, 120 % resolution); PC/Link offers 4K textures, 8x MSAA, up to 150 % resolution and 4K shadows. Settings persist in their own save slot.
+- `UFrontiersHandVisualComponent`: skinned hands posed procedurally (no animation assets): trigger curls the index, grip the other fingers, thumb follows capacitive touch; held items blend to their grip pose.
+- `AFrontiersAmbience` + `setup_ambience.py` + `SourceArt/Island/Masks/shore_points.csv` (1,668 points; nearest shore to camp 373 m).
+- Device profiles cap world/character/weapon textures at 2048 on Quest 2/3 and 4096 on Windows.
+- `Tools/static_check.py`: 76 files, 0 errors, 0 warnings (not a compile).

@@ -17,6 +17,7 @@ class USurvivalComponent;
 class UConstructionComponent;
 class USphereComponent;
 class UStaticMeshComponent;
+class UFrontiersHandVisualComponent;
 class UTextRenderComponent;
 class UInputAction;
 class UInputMappingContext;
@@ -54,6 +55,12 @@ public:
 	TObjectPtr<UStaticMeshComponent> LeftHandMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UStaticMeshComponent> RightHandMesh;
+	/** Skinned hands with procedural finger poses. Set their Skeletal Mesh (and wrist offset) in the player Blueprint;
+	 *  while a hand has no mesh, the placeholder sphere above is shown instead. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UFrontiersHandVisualComponent> LeftHandVisual;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UFrontiersHandVisualComponent> RightHandVisual;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<USphereComponent> LeftPalmSensor;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")

@@ -1,5 +1,6 @@
 #include "UI/FrontiersMenuWidget.h"
 #include "Core/FrontiersVRCharacter.h"
+#include "UI/FrontiersSettings.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -119,7 +120,9 @@ void UFrontiersMenuWidget::BuildTree()
 	AddButton(PauseBox, FrontiersMenuCommands::Resume, LOCTEXT("Resume", "Resume"));
 	AddButton(PauseBox, FrontiersMenuCommands::Save, LOCTEXT("Save", "Save Game"));
 	AddButton(PauseBox, FrontiersMenuCommands::Load, LOCTEXT("Load", "Load Last Save"));
-	AddButton(PauseBox, FrontiersMenuCommands::Settings, LOCTEXT("Settings2", "Settings"));
+	AddButton(PauseBox, FrontiersMenuCommands::Graphics, LOCTEXT("Graphics", "Graphics"));
+	AddButton(PauseBox, FrontiersMenuCommands::World, LOCTEXT("WorldSound", "World & Sound"));
+	AddButton(PauseBox, FrontiersMenuCommands::Settings, LOCTEXT("Settings2", "Comfort & Controls"));
 	// Same command as the start page: restarts the level as a fresh game.
 	AddButton(PauseBox, FrontiersMenuCommands::NewGame, LOCTEXT("Restart", "New Game"));
 	AddButton(PauseBox, FrontiersMenuCommands::Quit, LOCTEXT("Quit2", "Quit"));
@@ -136,6 +139,11 @@ void UFrontiersMenuWidget::BuildTree()
 	SettingsBox->AddChildToVerticalBox(Gap);
 	AddButton(SettingsBox, FrontiersMenuCommands::Back, LOCTEXT("Back", "Back"));
 
+	GraphicsBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	Column->AddChildToVerticalBox(GraphicsBox);
+	WorldBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
+	Column->AddChildToVerticalBox(WorldBox);
+
 	MessageText = MakeText(FText::GetEmpty(), 38, ParchmentColor);
 	Column->AddChildToVerticalBox(MessageText)->SetPadding(FMargin(30.f, 40.f));
 
@@ -151,6 +159,9 @@ void UFrontiersMenuWidget::ShowPage(EFrontiersMenuPage Page)
 	Show(StartBox, Page == EFrontiersMenuPage::Start);
 	Show(PauseBox, Page == EFrontiersMenuPage::Pause);
 	Show(SettingsBox, Page == EFrontiersMenuPage::Settings);
+	if (Page == EFrontiersMenuPage::Graphics || Page == EFrontiersMenuPage::World) BuildOptionPages();
+	Show(GraphicsBox, Page == EFrontiersMenuPage::Graphics);
+	Show(WorldBox, Page == EFrontiersMenuPage::World);
 	Show(MessageText, Page == EFrontiersMenuPage::Message);
 	Show(ContinueButton, bCanContinue);
 
@@ -167,6 +178,16 @@ void UFrontiersMenuWidget::ShowPage(EFrontiersMenuPage Page)
 	case EFrontiersMenuPage::Settings:
 		TitleText->SetText(LOCTEXT("SettingsTitle", "Settings"));
 		SubtitleText->SetText(LOCTEXT("SettingsSub", "Comfort and controls"));
+		RefreshSettingsLabels();
+		break;
+	case EFrontiersMenuPage::Graphics:
+		TitleText->SetText(LOCTEXT("GraphicsTitle", "Graphics"));
+		SubtitleText->SetText(LOCTEXT("GraphicsSub", "Click a line to change it"));
+		RefreshSettingsLabels();
+		break;
+	case EFrontiersMenuPage::World:
+		TitleText->SetText(LOCTEXT("WorldTitle", "World & Sound"));
+		SubtitleText->SetText(LOCTEXT("WorldSub", "Roanoke Island"));
 		RefreshSettingsLabels();
 		break;
 	case EFrontiersMenuPage::Message:
@@ -203,8 +224,59 @@ void UFrontiersMenuWidget::SetButtonLabel(FName Command, const FText& Label)
 	}
 }
 
+void UFrontiersMenuWidget::BuildOptionPages()
+{
+	if (bOptionPagesBuilt || !GraphicsBox || !WorldBox) return;
+	UFrontiersSettingsSubsystem* S = UFrontiersSettingsSubsystem::Get(this);
+	if (!S) return;
+	bOptionPagesBuilt = true;
+	namespace C = FrontiersMenuCommands;
+	auto Gap = [this](UVerticalBox* Box)
+	{
+		USpacer* G = WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass());
+		G->SetSize(FVector2D(1.f, 14.f));
+		Box->AddChildToVerticalBox(G);
+	};
+
+	GraphicsRows = S->GetRows(EFrontiersSettingPage::Graphics);
+	for (const FName& Id : GraphicsRows)
+	{
+		AddButton(GraphicsBox, FName(*(C::OptionPrefix + Id.ToString())), S->GetRowText(Id));
+	}
+	Gap(GraphicsBox);
+	AddButton(GraphicsBox, C::Back, LOCTEXT("Back", "Back"));
+
+	WorldRows = S->GetRows(EFrontiersSettingPage::World);
+	for (const FName& Id : WorldRows)
+	{
+		AddButton(WorldBox, FName(*(C::OptionPrefix + Id.ToString())), S->GetRowText(Id));
+	}
+	Gap(WorldBox);
+	TArray<FName> Waypoints = UFrontiersSettingsSubsystem::FindWaypoints(GetWorld());
+	Waypoints.SetNum(FMath::Min(Waypoints.Num(), 5));    // the board fits five
+	for (const FName& W : Waypoints)
+	{
+		AddButton(WorldBox, FName(*(C::TravelPrefix + W.ToString())),
+			FText::Format(LOCTEXT("GoFmt", "Go to {0}"), FText::FromName(W)));
+	}
+	AddButton(WorldBox, C::RespawnAtCamp, LOCTEXT("ToCamp", "Return to camp"));
+	Gap(WorldBox);
+	AddButton(WorldBox, C::Back, LOCTEXT("Back", "Back"));
+}
+
 void UFrontiersMenuWidget::RefreshSettingsLabels()
 {
+	if (const UFrontiersSettingsSubsystem* S = UFrontiersSettingsSubsystem::Get(this))
+	{
+		for (const FName& Id : GraphicsRows)
+		{
+			SetButtonLabel(FName(*(FrontiersMenuCommands::OptionPrefix + Id.ToString())), S->GetRowText(Id));
+		}
+		for (const FName& Id : WorldRows)
+		{
+			SetButtonLabel(FName(*(FrontiersMenuCommands::OptionPrefix + Id.ToString())), S->GetRowText(Id));
+		}
+	}
 	const AFrontiersVRCharacter* P = Player.Get();
 	if (!P) return;
 	const bool bSnap = P->TurnMode == EFrontiersTurnMode::Snap;
