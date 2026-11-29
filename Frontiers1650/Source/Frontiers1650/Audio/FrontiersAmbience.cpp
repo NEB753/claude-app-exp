@@ -44,7 +44,7 @@ void AFrontiersAmbience::BeginPlay()
 	ShoreAttenuation->Attenuation.AttenuationShapeExtents = FVector(2500.f, 0.f, 0.f);
 	ShoreAttenuation->Attenuation.FalloffDistance = ShoreFar;
 
-	for (const FFrontiersAmbienceLayer& L : Layers)
+	for (const FFrontiersAmbienceLayer& L : SoundLayers)
 	{
 		UAudioComponent* AC = NewObject<UAudioComponent>(this);
 		AC->SetupAttachment(GetRootComponent());
@@ -73,9 +73,9 @@ void AFrontiersAmbience::BeginPlay()
 	Update();
 	for (int32 i = 0; i < LayerComponents.Num(); ++i)
 	{
-		if (Layers[i].Sound)
+		if (SoundLayers[i].Sound)
 		{
-			const float Target = Layers[i].Volume * ZoneWeight(Layers[i].Zone) * UserVolume;
+			const float Target = SoundLayers[i].Volume * ZoneWeight(SoundLayers[i].Zone) * UserVolume;
 			LayerComponents[i]->FadeIn(3.f, FMath::Max(Target, 0.001f));
 		}
 	}
@@ -183,7 +183,7 @@ void AFrontiersAmbience::Update()
 	for (int32 i = 0; i < LayerComponents.Num(); ++i)
 	{
 		UAudioComponent* AC = LayerComponents[i];
-		const FFrontiersAmbienceLayer& L = Layers[i];
+		const FFrontiersAmbienceLayer& L = SoundLayers[i];
 		if (!AC || !L.Sound) continue;
 		const float Target = L.Volume * ZoneWeight(L.Zone) * UserVolume * IndoorScale;
 		if (L.bAtNearestShore && ShorePoints.Num() > 0)

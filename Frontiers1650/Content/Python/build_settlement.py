@@ -36,6 +36,11 @@ CLEAR_TAG = "F1650.ClearsVegetation"
 SEA = -297.3
 R = 3200.0
 HOUSES = ("SmallHouse", "WattleDaubCottage", "Farmhouse", "GovernorsHouse", "MeetingHouse")
+# wall rectangle and wall height (cm) from gen_buildings.py house(W, D, H): Custom Primitive Data 0..2 on each house,
+# read by M_Buildings_Trim's InteriorShade (atlas_interiors.py) to darken what is inside the walls.
+HOUSE_DIMS = {"SmallHouse": (600, 450, 240), "WattleDaubCottage": (560, 420, 230), "Farmhouse": (840, 520, 250),
+              "GovernorsHouse": (960, 600, 440), "MeetingHouse": (1100, 720, 340)}
+RING_CSV = "SourceArt/Buildings/Layout/palisade_ring.csv"
 BUILDINGS = HOUSES + ("FieldBarn", "PalisadeWall", "PalisadeGate", "WatchTower", "Tent", "CookTripod", "Wharf", "BoatShed")
 # gate leaf box in the gate mesh (UE cm; the leaves sit in the passage, |x| < 1.6 m, battens on the +Y = inside face)
 LEAF_BOX = (-160.0, 160.0, -3.0, 20.0, -2.0, 296.0)
@@ -175,6 +180,14 @@ def mesh_bp(name, mesh_name, tags=(CLEAR_TAG,), comp_tags=(), no_collision=False
     c.set_editor_property("component_tags", list(comp_tags))
     if no_collision:
         c.set_collision_profile_name("NoCollision")
+    if mesh_name in HOUSE_DIMS:
+        w, dd, h = HOUSE_DIMS[mesh_name]
+        try:
+            cpd = unreal.CustomPrimitiveData()
+            cpd.set_editor_property("data", [w / 2.0, dd / 2.0, float(h)])
+            c.set_editor_property("custom_primitive_data", cpd)
+        except Exception as e:  # placed actors get it in place_house_data() anyway
+            log("custom primitive data on the %s template failed: %r" % (mesh_name, e))
     d = unreal.get_default_object(unreal.BlueprintEditorLibrary.generated_class(bp))
     d.set_editor_property("tags", list(tags))
     finish(bp)
@@ -311,9 +324,48 @@ def fix_material_usage():
         log("M_Buildings_Trim: used with instanced static meshes (was %s in memory), saved" % was)
 
 
+_wait = {"handle": None, "ticks": 0}
+
+
+def _camp_ground_ready():
+    world = unreal.EditorLevelLibrary.get_editor_world()
+    tiles = [a for a in actor_sub.get_all_level_actors() if a.get_actor_label().startswith("SM_Isl") and "Far" not in a.get_actor_label()]
+    hit = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(0, 0, 4000), unreal.Vector(0, 0, -4000),
+                                                 unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True,
+                                                 [a for a in actor_sub.get_all_level_actors() if a not in tiles],
+                                                 unreal.DrawDebugTrace.NONE, True)
+    return bool(hit) and abs(hit.to_tuple()[5].z) < 60.0
+
+
 def build():
+    """Open the map; lay out once the terrain collision answers (it can lag the map load by a few frames)."""
     fix_material_usage()
     les.load_level("/Game/Maps/VerticalSlice")
+    if _camp_ground_ready():
+        _layout()
+        return None
+    log("terrain collision not ready yet; waiting on editor ticks")
+
+    def tick(dt):
+        _wait["ticks"] += 1
+        if not _camp_ground_ready() and _wait["ticks"] < 900:
+            return
+        unreal.unregister_slate_post_tick_callback(_wait["handle"])
+        try:
+            log("terrain ready after %d ticks" % _wait["ticks"])
+            _layout()
+            unreal.log("[runner] build_settlement finished")
+        except Exception:
+            import traceback
+            unreal.log_error("[runner] " + traceback.format_exc())
+        finally:
+            if os.environ.get("F1650_PY_MODULE"):
+                unreal.SystemLibrary.quit_editor()
+    _wait["handle"] = unreal.register_slate_post_tick_callback(tick)
+    return "deferred"
+
+
+def _layout():
     split_gate()
     cls = build_blueprints()
     bounds = {n: EAL.load_asset(ART + "/SM_Bld_" + n).get_bounding_box() for n in BUILDINGS}
@@ -359,6 +411,7 @@ def build():
     n = 52
     da = 360.0 / n
     walls = 0
+    ring = []
     for k in range(n):
         rel = da * (k + 0.5)
         rel = (rel + 180.0) % 360.0 - 180.0
@@ -369,9 +422,31 @@ def build():
         x, y = R * c, R * s
         yaw = yaw_for(90.0, a_w + 180.0)
         zs = [g.z(x + t * -s, y + t * c) for t in (-190.0, 0.0, 190.0)]
-        a = spawn(cls["PalisadeWall"], "Wall_%02d" % k, x, y, min(zs) - 8.0, yaw)
-        placed.append(a)
+        ring.append((x, y, min(zs) - 8.0, yaw))
         walls += 1
+    # one instance field for the whole ring: 1 draw (+ shadow) per LOD instead of 50 actors
+    csv = os.path.join(PROJECT_DIR, RING_CSV)
+    os.makedirs(os.path.dirname(csv), exist_ok=True)
+    with open(csv, "w", newline="") as f:
+        f.write("x_cm,y_cm,z_cm,yaw_deg,scale" + chr(10))
+        for (x, y, z, yaw) in ring:
+            f.write("%.1f,%.1f,%.1f,%.3f,1.0" % (x, y, z, yaw) + chr(10))
+    field = actor_sub.spawn_actor_from_class(unreal.FrontiersInstanceField, unreal.Vector(0, 0, 0))
+    field.set_actor_label("Stl_PalisadeRing")
+    field.set_folder_path("Settlement")
+    st = unreal.FrontiersInstanceSet()
+    st.set_editor_property("name", "PalisadeWall")
+    st.set_editor_property("mesh", EAL.load_asset(ART + "/SM_Bld_PalisadeWall"))
+    st.set_editor_property("csv_path", RING_CSV)
+    st.set_editor_property("cull_start", 0.0)
+    st.set_editor_property("cull_end", 0.0)
+    st.set_editor_property("collision", True)
+    st.set_editor_property("cast_shadow", True)
+    field.set_editor_property("sets", [st])
+    field.set_editor_property("static_shadow_radius", 1.0e9)
+    field.set_editor_property("tags", [CLEAR_TAG])
+    log("palisade ring: %d instances in one field (%s)" % (field.rebuild(), RING_CSV))
+    placed.append(field)
     gate, gx, gy, gz, gyaw = put("PalisadeGate", "Gatehouse", R - 20.0, 0.0, phi + 180.0, 90.0, sink=6.0)
     for side, sx in (("L", -1.0), ("R", 1.0)):
         hx, hy, hz = local_to_world(gx, gy, gz, gyaw, sx * HINGE_X, HINGE_Y)
@@ -390,13 +465,21 @@ def build():
         "WattleDaubCottage": (1900.0, 1350.0),
     }
     homes = {}
+    def house_data(a, h):
+        w, dd, hh = HOUSE_DIMS[h]
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        for i, v in enumerate((w / 2.0, dd / 2.0, float(hh))):
+            c.set_custom_primitive_data_float(i, v)
+
     for h, (u, v) in house_spots.items():
         a, x, y, z, yaw = put(h, h, u, v, toward_centre(u, v), 90.0)
+        house_data(a, h)
         homes[h] = (x, y, z, yaw)
 
     # farm outside, flanking the path to the wharf (doors toward the path)
     fu, fv = 5600.0, 2000.0
     a, x, y, z, yaw = put("Farmhouse", "Farmhouse", fu, fv, ang(0, -1), 90.0)
+    house_data(a, "Farmhouse")
     homes["Farmhouse"] = (x, y, z, yaw)
     put("FieldBarn", "FieldBarn", 5300.0, -2100.0, ang(0, 1), 90.0)
 
@@ -496,9 +579,17 @@ def build():
     log("wharf root %.0f m out at (%.0f, %.0f), deck z %.0f, ground at the wharf end %.0f (water depth %.1f m)"
         % (r0 / 100, wx, wy, deck, depth_end, (SEA - depth_end) / 100))
 
+    # menu "Go to" targets (FrontiersSettings::FindWaypoints): empty actors tagged Waypoint.<Name>, on the floor
+    for name, (u, v) in (("Fort", (600.0, -500.0)), ("Gate", (R + 600.0, 0.0)), ("Farm", (5450.0, 0.0)),
+                         ("Wharf", (r0 - 600.0, -200.0))):
+        x, y = W(u, v)
+        wp = spawn(unreal.TargetPoint, "Waypoint_" + name, x, y, g.z(x, y), phi + 180.0)
+        wp.set_editor_property("tags", ["Waypoint." + name])
+        placed.append(wp)
+
     # vegetation: rebuild with the new clear zones
     for a in actor_sub.get_all_level_actors():
-        if isinstance(a, unreal.FrontiersInstanceField):
+        if isinstance(a, unreal.FrontiersInstanceField) and not a.get_actor_label().startswith("Stl_"):
             log("vegetation field %s rebuilt: %d instances" % (a.get_actor_label(), a.rebuild()))
 
     # screenshot spawns (x_y_yaw): inside the gate, the Small house, its interior, the wharf

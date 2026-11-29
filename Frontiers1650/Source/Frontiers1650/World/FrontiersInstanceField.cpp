@@ -70,6 +70,29 @@ int32 AFrontiersInstanceField::Rebuild()
 			{
 				continue;
 			}
+			// A tagged instance field (e.g. the palisade ring) clears under each of its instances, not its whole bounds.
+			if (const AFrontiersInstanceField* F = Cast<AFrontiersInstanceField>(A))
+			{
+				for (const UHierarchicalInstancedStaticMeshComponent* H : F->Built)
+				{
+					if (!H || !H->GetStaticMesh())
+					{
+						continue;
+					}
+					const FBox MeshBox = H->GetStaticMesh()->GetBoundingBox();
+					for (int32 i = 0; i < H->GetInstanceCount(); ++i)
+					{
+						FTransform T;
+						H->GetInstanceTransform(i, T, /*bWorldSpace*/ true);
+						const FVector S = T.GetScale3D().GetAbs();
+						const FVector Grow(ClearMargin / FMath::Max(S.X, 0.01f), ClearMargin / FMath::Max(S.Y, 0.01f), 0.f);
+						const FBox Local(MeshBox.Min - Grow, MeshBox.Max + Grow);
+						const FBox WorldBox = Local.TransformBy(T);
+						Zones.Add({T, Local, FBox2D(FVector2D(WorldBox.Min), FVector2D(WorldBox.Max))});
+					}
+				}
+				continue;
+			}
 			FBox Local = A->CalculateComponentsBoundingBoxInLocalSpace(/*bNonColliding*/ true);
 			if (!Local.IsValid)
 			{

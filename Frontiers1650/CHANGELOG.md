@@ -161,3 +161,36 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
 - `AFrontiersAmbience` + `setup_ambience.py` + `SourceArt/Island/Masks/shore_points.csv` (1,668 points; nearest shore to camp 373 m).
 - Device profiles cap world/character/weapon textures at 2048 on Quest 2/3 and 4096 on Windows.
 - `Tools/static_check.py`: 76 files, 0 errors, 0 warnings (not a compile).
+
+## 0.3.2-dev — 2026-11-29 — photo building atlas, interiors, palisade merge, hands, ambience (PC)
+- **Build:** `Build.bat Frontiers1650Editor Win64 Development` gives **Result: Succeeded** after two fixes to the cloud's dc905c7:
+  - `AFrontiersAmbience::Layers` shadowed `AActor::Layers` (UHT error); renamed to `SoundLayers`, and setup_ambience.py follows.
+  - `UFrontiersSettingsSubsystem`: `static const FName A, B, ...;` in a DLL-exported class is MSVC C2487; now one declaration per line.
+- **Photo building atlas** (cloud 4756f3e) re-imported at 4096 (`atlas_interiors.py`). D: World group, no alpha (the material is fully rough), DXT1. N: WorldNormalMap, flip green.
+  - Before/after shots are in `Saved/Screenshots/atlas/`. The thatch is no longer blotchy and the tent canvas no longer glares; the daub still reads cool/blue-grey.
+- **Texture caps checked** with `ListTextures` in `-game`:
+  - default (WindowsEditor) profile: T_Buildings_D/N at 4096;
+  - `-DeviceProfile=Oculus_Quest2`: both at 2048.
+- **Interiors darker:** `M_Buildings_Trim` InteriorShade.
+  - Pixels inside a house's wall rectangle and under its roof get BaseColor x 0.38. Each house carries Custom Primitive Data: half width, half depth, wall height.
+  - Outside faces of the walls and the roof top stay lit. No texture and no extra draw.
+  - The interior screenshot shows a dark interior where it was lit like outdoors.
+- **Palisade merged:** the 50 wall actors became one `AFrontiersInstanceField` (`Stl_PalisadeRing`, CSV `SourceArt/Buildings/Layout/palisade_ring.csv`).
+  - A tagged instance field now clears vegetation per instance (C++), so the ring still clears its strip: 63 zones, 57 instances, as before.
+  - Desktop draws at the spawn: 594 to 590. SM5 already auto-instances identical meshes, so the real saving is on Quest (no GPUScene), where it wasn't measured.
+  - The frame time isn't comparable: the cloud's new settings apply 100 % screen percentage (was 72.9 %), so 12.1 ms vs 7.0 ms.
+- **Marsh grass warmer:** Spartina and Needlerush tints shifted to straw/olive (less blue), desaturation 0.30.
+- **Menu waypoints:** TargetPoints tagged `Waypoint.Fort`, `Waypoint.Gate`, `Waypoint.Farm` and `Waypoint.Wharf`, on the ground.
+- **Layout robustness:** `build_settlement.py` waits on editor ticks until the terrain collision answers at the camp (it answered after 1 tick). The runner supports a "deferred" return.
+- **Hands** (`setup_hands.py`): BP_FrontiersVRCharacter Left/RightHandVisual use the VR Template hands (copied to `/Game/XRMannequins`) with `M_Skin`/`MI_Skin_Settler` (roughness 0.6, specular 0.35).
+  - The curl axis is read from the relaxed reference pose: finger joints flex about local +X on both hands (summed quaternion X 1.83, Y/Z at most 0.14); the thumb also flexes about +X.
+  - Wrist offset: knuckle line along the grip's +X, palm facing inward, palm centre on the grip origin.
+  - **Not seen in VR**, and no "hands gripping" screenshot: desktop `-game` has no tracked controllers.
+- **Ambience** (`SourceArt/Audio/fetch_ambience.py`, `import_ambience.py`, `setup_ambience.py`): 6 recordings from Wikimedia Commons, CC0 / public domain / CC BY only (listed in ASSET_ATTRIBUTION).
+  - Beds: wind in forest, forest birds, cicadas, waves. Each is a 48 s (birds 26 s) mono crossfaded loop, ADPCM (Bink's decoder isn't enabled here).
+  - Calls: NPS western gull, woodpecker drumming.
+  - No marsh bed yet: no permissive clip long enough to loop.
+  - `au.Debug.Sounds` in `-game`:
+    - at the wharf: the waves 12.7 m away (nearest shore point) and a gull call;
+    - at the camp, 380 m inland: no waves, only wind, birds and insects.
+  - The indoor muffle (low-pass and volume) can't be shown by that display, so it isn't verified.

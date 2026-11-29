@@ -79,3 +79,15 @@
 - "Frame rate counter" uses `stat fps`, which is compiled out of Shipping builds.
 - Quest display refresh rate (72/90/120 Hz) is not in the menu yet; it needs the OpenXR refresh-rate extension.
 - Indoors detection is 5 line traces at 4 Hz; a roofed porch with walls on three sides counts as indoors.
+
+## 2026-11-29 evening (PC)
+- Frame time after the cloud's settings subsystem: it applies 100 % screen percentage at start (was 72.9 %), and the desktop frame went from 7.0 to 12.1 ms at the spawn. Check the default Resolution option.
+- Hands are untested in VR:
+  - wrist offset and rotation come from geometry, not from a headset; expect a few degrees of tuning;
+  - the palm-frame displacement test in `setup_hands.py` only weakly agreed with the reference-pose axis (+X, score 0.3); the reference pose is what's used.
+- Ambience:
+  - no marsh bed (A_Marsh missing);
+  - `Gull 1.ogg` is rejected by the UE importer;
+  - the indoor muffle isn't verified by ear;
+  - Bink Audio's decoder isn't enabled, so sounds are set to ADPCM.
+- Daub on the photo atlas still reads cool/blue-grey under the sky light.

@@ -65,3 +65,9 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 2. ~~Run the level script~~ (done headless 2026-11-29); build lighting; VR Preview test of every row above; update statuses.
 3. Package APK; install on Quest 2; measure; update PERFORMANCE_BUDGET.md.
 4. Replace hand spheres with hands + poses; add musket mesh, sounds, smoke.
+| 48 | Photo building atlas + texture caps (PC 4096 / Quest 2048) | **Imported, verified (ListTextures)** | `atlas_interiors.py`, `DefaultDeviceProfiles.ini` | Before/after in `Saved/Screenshots/atlas` |
+| 49 | Darker house interiors (InteriorShade) | **Seen (desktop)** | `M_Buildings_Trim`, `build_settlement.py` (CPD) | Dim 0.38; tune `InteriorDim` |
+| 50 | Palisade as one instanced field | **Placed** | `build_settlement.py`, `AFrontiersInstanceField` | Quest draw saving not measured |
+| 51 | VR hands (template meshes, skin, curl axes) | **Set in BP, not seen in VR** | `setup_hands.py` | Check curl and wrist offset in VR |
+| 52 | Island ambience recordings | **Imported, partly checked** | `SourceArt/Audio`, `import_ambience.py` | Waves play only near the shore (seen); indoor muffle and marsh bed open |
+| 53 | Menu waypoints (Go to) | **Placed** | `build_settlement.py` | Menu buttons not clicked yet |

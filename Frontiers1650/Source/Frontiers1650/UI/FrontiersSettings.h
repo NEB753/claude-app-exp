@@ -69,8 +69,19 @@ public:
 	static AActor* FindWaypoint(UWorld* World, FName Name);
 
 	/** Setting ids. */
-	static const FName Quality, Resolution, AntiAliasing, Shadows, ViewDistance, Detail, Textures, ShowFPS;
-	static const FName Survival, Fog, MasterVolume, AmbienceVolume;
+	// one per line: MSVC rejects several static members in one declaration of a DLL-exported class (C2487)
+	static const FName Quality;
+	static const FName Resolution;
+	static const FName AntiAliasing;
+	static const FName Shadows;
+	static const FName ViewDistance;
+	static const FName Detail;
+	static const FName Textures;
+	static const FName ShowFPS;
+	static const FName Survival;
+	static const FName Fog;
+	static const FName MasterVolume;
+	static const FName AmbienceVolume;
 
 private:
 	struct FDef

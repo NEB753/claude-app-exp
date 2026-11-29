@@ -81,7 +81,7 @@ struct FFrontiersAmbienceOneShot
  * spatialised one-shots around the listener, and a muffled, quieter mix indoors (a roof overhead and walls on most
  * sides). Updates at 4 Hz on a timer; nothing ticks per frame. One per level.
  *
- * Setup: place one, fill Layers / OneShots with sounds (see Content/Python/setup_ambience.py, which also loads
+ * Setup: place one, fill SoundLayers / OneShots with sounds (see Content/Python/setup_ambience.py, which also loads
  * ShorePoints from SourceArt/Island/Masks/shore_points.csv). Volume follows the menu's "Nature sounds" setting.
  */
 UCLASS(Blueprintable)
@@ -93,7 +93,7 @@ public:
 	AFrontiersAmbience();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ambience")
-	TArray<FFrontiersAmbienceLayer> Layers;
+	TArray<FFrontiersAmbienceLayer> SoundLayers;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ambience")
 	TArray<FFrontiersAmbienceOneShot> OneShots;

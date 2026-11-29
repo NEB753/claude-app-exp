@@ -86,7 +86,7 @@ def main():
         except Exception:  # noqa: BLE001
             L.set_editor_property("b_at_nearest_shore", at_shore)
         layers.append(L)
-    amb.set_editor_property("layers", layers)
+    amb.set_editor_property("sound_layers", layers)
 
     shots = []
     for prefix, zone, lo, hi, dist, height in ONESHOTS:
