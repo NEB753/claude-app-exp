@@ -59,3 +59,7 @@
 - Placeholder trees are engine cylinders/cones/spheres with one LOD; the real asset pass must add LODs, HLOD and simple collision.
 - One movable point light (campfire) — fine; adding more needs a budget review.
 - Debug ballistics drawing must stay off in packaged builds (it is a cheat CVar, default 0).
+
+## Hinged doors (2026-11-29, uncompiled)
+- The leaf is rotated kinematically without a sweep, so it can pass into the player capsule or props instead of being stopped by them; if this matters in play, add a capsule overlap check that stops the swing (cheap: one overlap per substep only while moving).
+- OpenSign and handle positions must be checked per door in VR; defaults assume the house door meshes open toward +X with the hinge at the mesh origin.

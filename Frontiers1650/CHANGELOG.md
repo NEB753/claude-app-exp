@@ -114,3 +114,7 @@ Environment: creator's PC. Runs were desktop `-game` windows (SM5) and ES3.1 mob
 
   Earlier mobile-preview (ES3.1) baseline, before culling and lighting changes: camp→sound 1,505 draws / 701k tris; marsh 537 / 456k. That needs re-measuring on this build and on a Quest.
 - Screenshots: `Saved/Screenshots/link_ready3/`.
+
+## 0.1.4-dev — 2026-11-29 — swinging doors (cloud; compiled on the PC in a later entry)
+- `AFrontiersHingedDoor`: a door, gate leaf or lid that swings with momentum. Grab the pull ring or latch and the leaf follows the hand through a critically damped spring; let go mid-swing and it keeps the hand's angular speed, slows with hinge friction, bounces off the stops and catches on the latch when closed slowly (a slam bounces). Two hands hand over cleanly; a blocked leaf slips out of the hand past 45 cm. Ticks only while held or moving (120 Hz sub-steps). Events for latch/unlatch/bump/creak sounds. `Angle` and `bLocked` saved.
+- `Tools/static_check.py`: 66 files, 0 errors, 0 warnings (not a compile).
