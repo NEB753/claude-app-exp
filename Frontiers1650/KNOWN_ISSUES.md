@@ -60,6 +60,16 @@
 - One movable point light (campfire) — fine; adding more needs a budget review.
 - Debug ballistics drawing must stay off in packaged builds (it is a cheat CVar, default 0).
 
-## Hinged doors (2026-11-29, uncompiled)
+## Hinged doors (2026-11-29; compiled on the PC, not yet swung by hand)
 - The leaf is rotated kinematically without a sweep, so it can pass into the player capsule or props instead of being stopped by them; if this matters in play, add a capsule overlap check that stops the swing (cheap: one overlap per substep only while moving).
 - OpenSign and handle positions must be checked per door in VR; defaults assume the house door meshes open toward +X with the hinge at the mesh origin.
+
+## Settlement (2026-11-29)
+- Draw calls: the 50 palisade runs and the other buildings are separate actors. The camp view measured 593 draws on desktop SM5, where the Quest budget is 150. For Quest, merge the ring into one instanced component (or HLOD it) and the house doors with their houses.
+- Interiors:
+  - The houses have no floor, so the island terrain (grass/dirt) shows inside. They need a packed-earth floor quad in the mesh; the atlas has an `earth` cell.
+  - Interiors are lit like outdoors (the movable sky light doesn't occlude), so the rooms look too bright. Options: a dark interior volume / skylight-occlusion trick, or a baked AO vertex colour.
+- Gatehouse: the left wing's back rails face outward and the right wing's face inward, because `palisade_run` puts the rails on `a × Z` and the wings run in opposite directions. The generator should flip the left run.
+- Gate leaves were cut out of the gatehouse in UE (`build_settlement.split_gate`). A re-import of SM_Bld_PalisadeGate brings the baked leaves back until `gen_buildings.py` exports them separately; re-run `build_settlement.build()` after a re-import.
+- Tents (linen) and thatch read too bright and blotchy on the stand-in atlas. They should improve with the photo atlas (`gen_building_atlas.py --photos`), which needs scipy on a machine with it.
+- The wharf end depth wasn't measured (the trace hit the deck). In the screenshot the wharf reaches the water.

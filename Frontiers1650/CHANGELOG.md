@@ -121,3 +121,31 @@ Environment: creator's PC. Runs were desktop `-game` windows (SM5) and ES3.1 mob
 
 ## 0.1.5-dev — 2026-11-29 — house interiors
 - Furnished interiors for SmallHouse, WattleDaubCottage, Farmhouse, GovernorsHouse and MeetingHouse inside each house mesh (still one draw call): open fireboxes with hearthstones, tables and forms, bedsteads, chests, casks, shelves, firewood; Governor's house loft with a hatch and a separate climbable `SM_Bld_Ladder`; meeting house forms, table and pulpit. LOD0 1.5k–2.6k tris. Regenerated in Blender 5.3 and previewed in Cycles only; not imported into Unreal yet.
+
+## 0.3.1-dev — 2026-11-29 — fortified settlement at the camp (PC)
+Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Development`: **Result: Succeeded**, run three times (after merging the cloud's `AFrontiersHingedDoor`, after the vegetation clear zones, after the DebugSpawn change). No compile errors; no source changes were needed for the cloud's door class.
+- **Buildings imported** (`run_buildings.py` → `import_buildings.py`): M_Buildings_Trim (opaque, fully rough), 20 meshes + 5 door leaves, including the cloud's furnished interiors and SM_Bld_Ladder. Deadfall sets (logs, branches, twigs, stumps) are in the island vegetation field.
+- **Settlement** (`build_settlement.py`, re-runnable). It traced the terrain to find the nearest deep water of the sound: yaw 265°, 380 m from the camp. The fort faces it:
+  - palisade ring of 50 SM_Bld_PalisadeWall runs (R 32 m, rails inside) with the gatehouse facing the wharf and a watch tower inside the front-right wall;
+  - Governor's house, Small house (replaces the placeholder settler house), Meeting house and Wattle-and-daub cottage around the fire, doors toward the fire;
+  - two tents and the cook tripod by the campfire;
+  - the shooting range moved along the right-hand wall (15/25/40 m);
+  - berry bushes and groundnuts as a kitchen garden;
+  - Farmhouse (with its fence) and Field barn outside, flanking the path to the wharf;
+  - Wharf (deck top 0.75 m above the sound) and Boat shed at the shore;
+  - the choppable trees moved to a ring just outside the palisade, and the palisade tutorial outline moved outside the wall next to the gate.
+  - Spawn point, campfire and menu are unchanged.
+- **Blueprints for everything placed** (`/Game/Blueprints/Buildings`):
+  - `BP_Bld_<Name>`: StaticMeshActor children tagged `F1650.ClearsVegetation`;
+  - `BP_Door_<House>` ×5 and `BP_Door_GateLeafL/R`: AFrontiersHingedDoor children, leaf mesh at 0/1, pull ring outside, latch inside near the free edge at ~1 m;
+  - `BP_Ladder`: component tag `Climbable`, placed at the Governor's house `Ladder` socket.
+  - Doors sit at each house's DoorHinge socket. The Small house door is set to 65° open, the gate leaves to 85° (the gate stands open).
+- **Gate leaves:** the gatehouse mesh had both leaves baked in and closed, which shut the fort. They are cut out of SM_Bld_PalisadeGate in all 3 LODs (308 triangles); the passage now uses complex collision. They became SM_Bld_PalisadeGate_LeafL/R, with the pivot on the hinge and a box collision.
+- **AFrontiersInstanceField clear zones:** on Rebuild, actors tagged `F1650.ClearsVegetation` remove the instances inside their local bounds plus 1.5 m. 63 zones removed 57 instances; the field now holds 171,353.
+- **DebugSpawn** takes an optional 4th value, the trace start height, so a test can spawn under a roof: `?DebugSpawn=X_Y_Yaw_Z`.
+- **Seen** in desktop `-game` windows (SM5, 1920×1080), screenshots in `Saved/Screenshots/settlement/`:
+  - `inside_gate`, `gate_from_outside` (gate open, leaves swung inward), `house_close` and `door_oblique` (Small house door hinged open into the house);
+  - `house_interior` (hearth, barrel, stool, woodpile, table, bench, shelf);
+  - `wharf` (wharf, crane and boat shed at the water);
+  - `camp_start_stats`: 593 draws, 320k triangles, 7.3 ms frame on desktop.
+- **Not tested:** swinging a door or gate leaf by hand (needs VR or PIE with motion controllers), climbing the ladder, Quest.

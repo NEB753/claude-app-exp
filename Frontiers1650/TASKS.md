@@ -15,8 +15,8 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 7 | Holsters (hips, back) | Compiled | `UHolsterComponent` | |
 | 8 | Physical inventory (satchel, bandolier, shot bag, chest) | Compiled | `Inventory/` | No visual satchel mesh |
 | 9 | Doors, drawers, levers | Compiled | `AConstrainedInteractable` | Door placed by level script |
-| 9b | Momentum hinged doors (grab-follow spring, throw on release, friction, stop bounce, latch catch, haptics, events, save) | Written | `Interaction/FrontiersHingedDoor` | Needs compile + BP_Door_<House> children on SM_Bld_*_Door at the DoorHinge sockets; tune OpenSign/feel in VR |
-| 9c | Furnished house interiors (hearths, beds, tables, chests, casks; Governor's loft + climbable ladder) | Written (art) | `SourceArt/Buildings/Tools/gen_buildings.py` | Not imported; ladder needs a `Climbable` component tag; no interior light yet (hearth light needs a budget check) |
+| 9b | Momentum hinged doors (grab-follow spring, throw on release, friction, stop bounce, latch catch, haptics, events, save) | **Compiled, placed** | `Interaction/FrontiersHingedDoor`, `BP_Door_<House>`, `BP_Door_GateLeafL/R` | Leaves seen hinged at the set Angle in -game; swinging by hand not tested yet (VR/PIE) |
+| 9c | Furnished house interiors (hearths, beds, tables, chests, casks; Governor's loft + climbable ladder) | **Imported, seen (desktop)** | `gen_buildings.py`, `import_buildings.py`, `BP_Ladder` | Small house interior screenshot; ladder placed at the `Ladder` socket, climbing not tested; earth floor and interior shade still missing (KNOWN_ISSUES) |
 | 10 | Matchlock musket with physical reload | Compiled | `Weapons/FrontiersFirearm` | Placeholder geometry, no FX/sound assets |
 | 11 | Flintlock variant | Compiled | same (`Lock = Flintlock`) | Not placed in level |
 | 12 | Ballistics, damage, impulse | Compiled | `Weapons/BallisticsSubsystem` | `f1650.DebugBallistics 1` to draw |
@@ -53,6 +53,8 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 43 | Dynamic lighting, HDRI sky, photo leaves/bark, leaf variety, matte materials | **Seen (desktop)** | `realism_pass.py`, `dynamic_lighting.py`, `tree_shadows.py`, `look_pass.py`, `final_fixes.py`, `fix_ground_and_tones.py`, `aa_shadows_rough.py`, `prop_world_uv.py` | Screenshots `Saved/Screenshots/link_ready3`. Not yet seen in VR over Link or on Quest |
 | 44 | PC/Link quality profile vs Quest budget | Written | `Config/DefaultDeviceProfiles.ini` | Windows profile: longer and sharper shadows, longer view distances. Not yet verified in VR |
 | 45 | Building photo PBR sources | Downloaded | `SourceArt/Buildings/Photo/` | 12 CC0 sets for the cloud's building trim atlas |
+| 46 | Fortified settlement at the camp (palisade, gatehouse, houses, farm, wharf) | **Placed, seen (desktop)** | `build_settlement.py`, `/Game/Blueprints/Buildings` | Screenshots `Saved/Screenshots/settlement`; not yet in VR or on Quest |
+| 47 | Vegetation clear zones under buildings | **Compiled, used** | `AFrontiersInstanceField` (`F1650.ClearsVegetation`) | 63 zones, 57 instances removed |
 
 ## Next up (in order)
 1. ~~Compile on the creator's PC; fix errors; record in CHANGELOG.~~ Done 2026-11-29 (editor target). Still to build: `Frontiers1650` game target for Win64 and Android.
