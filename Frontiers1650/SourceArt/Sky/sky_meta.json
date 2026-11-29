@@ -1,0 +1,18 @@
+{
+ "id": "kloofendal_48d_partly_cloudy_puresky",
+ "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+ "license": "CC0 1.0",
+ "sun_uv": [
+  0.5955380394345238,
+  0.23717447916666667
+ ],
+ "sun_elevation_deg": 47.30859374999999,
+ "sun_azimuth_deg": 34.393694196428555,
+ "to_sun_ue": [
+  0.559509896409919,
+  0.3830139806356245,
+  0.7350163035314354
+ ],
+ "peak_luminance": 72558.79681396484,
+ "mapping": "u = 0.5 + atan2(d.y, d.x)/2pi, v = 0.5 - asin(d.z)/pi (UE world, Z up)"
+}
