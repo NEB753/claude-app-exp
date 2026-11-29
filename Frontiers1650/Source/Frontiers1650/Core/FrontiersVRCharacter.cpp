@@ -239,6 +239,11 @@ void AFrontiersVRCharacter::BeginPlay()
 	Construction->AimSource = RightController;
 
 	UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
+	if (!UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
+	{
+		// Desktop fallback: no HMD lifts the camera off the floor-level VR origin, so stand it at eye height.
+		Camera->SetRelativeLocation(FVector(0.f, 0.f, DesktopEyeHeight));
+	}
 
 	LeftPalmSensor->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersVRCharacter::OnPalmOverlap);
 	RightPalmSensor->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersVRCharacter::OnPalmOverlap);

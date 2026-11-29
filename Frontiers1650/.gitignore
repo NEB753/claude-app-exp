@@ -14,3 +14,4 @@ Build/Windows/
 *.suo
 Plugins/*/Binaries/
 Plugins/*/Intermediate/
+__pycache__/

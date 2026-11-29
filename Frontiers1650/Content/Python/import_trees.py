@@ -106,7 +106,10 @@ def fbx_task(path, dest, name):
     opts.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)
     smd = opts.static_mesh_import_data
     smd.set_editor_property("combine_meshes", True)
-    smd.set_editor_property("auto_generate_collision", False)       # UCX_ hull is in the LOD0 file
+    # Must be True: UE 5.7 imports FBX through Interchange, which maps this legacy flag to "import collision at all".
+    # With it False the UCX_ trunk hull in the LOD0 file was dropped (verified 2026-11-29: 0 hulls). A UCX_ hull, when
+    # present, takes priority over any generated shape.
+    smd.set_editor_property("auto_generate_collision", True)
     smd.set_editor_property("generate_lightmap_u_vs", False)         # UV1 is authored
     smd.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
     smd.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)

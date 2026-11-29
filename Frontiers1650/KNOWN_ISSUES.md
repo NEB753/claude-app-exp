@@ -8,6 +8,18 @@
    - Build note for this PC: with 15 GB RAM, the build ran out of memory while another UE editor was baking lighting. `-NoUBA -MaxParallelActions=1` worked around it.
 2. **No APK / no headset test.** Blocked on a machine with Android SDK/NDK/JDK and a Quest. See `BUILD_AND_DEPLOY.md`.
 
+## Found and fixed 2026-11-29 (desktop -game runs)
+- The engine Plane used as ground has **no collision**: anything not held up fell through the world (hidden until now because the title menu pauses the game). The level script adds an invisible collision slab.
+- The new sky dome (engine sphere, 1.5 km radius) kept its sphere collision: the player spawned inside it and was pushed out to its surface 1.5 km away. Dome now uses the `NoCollision` profile.
+- Desktop (no HMD) camera sat at floor level; it now stands at `DesktopEyeHeight` (165 cm).
+- UE 5.7 imports FBX through Interchange: the legacy `auto_generate_collision=False` flag dropped the UCX trunk hulls; it must be True.
+- Importing assets from `UnrealEditor-Cmd -run=pythonscript` crashes (Interchange syncs the Content Browser, which needs Slate). Imports must run in a full editor (`-ExecutePythonScript`); the editor then crashed on quit (0xC0000005) after saving, assets were intact.
+
+## Open (performance / look)
+- Desktop SM5 camp view, 1280x720, RTX 4050 laptop, lighting unbuilt: **327 draw calls**, `stat rhi` "Triangles drawn" ~11.3k (this counter does not appear to include all instanced triangles; do not trust it as a scene total), frame 7.2 ms. The desktop deferred path has more passes than Quest's mobile forward, so this does **not** tell us the Quest numbers, but 327 is a warning against the 150 budget: measure on device first, then merge/cull (fern cull distance, understory density, shadow casting of crowns).
+- The two choppable pines (`HarvestableResource`) and the campfire are still engine-shape placeholders.
+- Camera fades (spawn, respawn, teleport) use the camera manager fade, which may not show on Quest without Mobile HDR. Verify; if not, switch to a head-locked fade sphere or stereo layer.
+
 ## Unverified assumptions (check on first editor run)
 - Oculus Touch key names used by the runtime input mapping (`OculusTouch_Left_Thumbstick_2D`, `…_Grip_Axis`, `…_Trigger_Axis`, `…_X_Click`, …). If any are wrong, that action silently does nothing; author IMC/IA assets instead.
 - OpenXR grip-pose axes: grips assume +X forward along the controller. If the musket points the wrong way in the hand, rotate `WristGrip`.

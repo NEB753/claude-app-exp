@@ -35,4 +35,4 @@
 ## Measurements
 | Date | Device | Build | Scene | GPU ms | CPU ms | Draw calls | Notes |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | No measurements yet: project has not been compiled or packaged. |
+| 2026-11-29 | PC: RTX 4050 laptop, desktop window 1280x720 (no HMD) | Editor `-game`, Development, SM5 | Camp view after New Game, lighting unbuilt | — | frame 7.2 ms (Game 3.1, Draw 7.2) | 327 | **Not a Quest number.** Deferred desktop path. `stat rhi` triangles ~11.3k looks like it excludes instancing. Quest numbers still needed |

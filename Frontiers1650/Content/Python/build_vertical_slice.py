@@ -30,6 +30,15 @@ RANGE_TARGET_DISTANCES_M = [15, 25, 40]
 STREAM_Y = -2700.0
 PALISADE = unreal.Vector(700.0, -1000.0, 0.0)
 
+# Imported by Content/Python/import_trees.py (SourceArt/Trees). Weights are relative within each layer.
+CANOPY = [("RedOak", 0.14), ("WhiteOak", 0.10), ("Chestnut", 0.14), ("SugarMaple", 0.12), ("RedMaple", 0.08),
+          ("Beech", 0.10), ("YellowBirch", 0.06), ("Hickory", 0.06), ("WhitePine", 0.12), ("Hemlock", 0.08)]
+# Fern dominates the ground layer; the shrubs are scattered among it.
+UNDERSTORY = [("Fern", 0.46), ("StripedMaple", 0.12), ("WitchHazel", 0.12), ("Serviceberry", 0.10),
+              ("Laurel", 0.12), ("Sumac", 0.08)]
+GROUND_MI = "/Game/Materials/Ground/MI_Ground_VerticalSlice"
+SKY_MAT = "/Game/Materials/Sky/M_SkyDome"
+
 
 def log(msg):
     unreal.log("[F1650 builder] " + msg)
@@ -79,13 +88,31 @@ def build_environment():
     smc.set_static_mesh(plane)
     ground.set_actor_scale3d(unreal.Vector(260.0, 260.0, 1.0))  # engine plane is 1 m; 260 m incl. margin
     set_prop(smc, "mobility", unreal.ComponentMobility.STATIC)
+    ground_mi = unreal.EditorAssetLibrary.load_asset(GROUND_MI)
+    if ground_mi:
+        smc.set_material(0, ground_mi)
+    else:
+        unreal.log_warning("[F1650 builder] %s missing: run build_ground_material.py first" % GROUND_MI)
+    # The engine plane has no collision: without this slab the player falls through the world (found 2026-11-29).
+    slab = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, -50), label="Ground_Collision")
+    slab.static_mesh_component.set_static_mesh(load_mesh("/Engine/BasicShapes/Cube.Cube"))
+    slab.set_actor_scale3d(unreal.Vector(260.0, 260.0, 1.0))  # top face at z = 0
+    slab.set_actor_hidden_in_game(True)
+    sc_ = slab.static_mesh_component
+    set_prop(sc_, "mobility", unreal.ComponentMobility.STATIC)
+    set_prop(sc_, "cast_shadow", False)
+    sc_.set_visibility(False)
+    sc_.set_collision_profile_name("BlockAll")
+    # One plane spans the whole clearing: give it enough lightmap texels for readable tree and cabin shadows.
+    set_prop(smc, "override_light_map_res", True)
+    set_prop(smc, "overridden_light_map_res", 1024)
 
     sun = spawn(unreal.DirectionalLight, unreal.Vector(0, 0, 2000), label="Sun_Static")
-    sun.set_actor_rotation(unreal.Rotator(0.0, -40.0, 35.0), False)  # late-afternoon autumn sun
+    sun.set_actor_rotation(unreal.Rotator(0.0, -28.0, 35.0), False)  # low late-afternoon autumn sun, long shadows
     lc = sun.get_component_by_class(unreal.DirectionalLightComponent)
     set_prop(lc, "mobility", unreal.ComponentMobility.STATIC)
     set_prop(lc, "intensity", 4.0)
-    set_prop(lc, "light_color", unreal.Color(255, 236, 205, 255))
+    set_prop(lc, "light_color", unreal.Color(255, 224, 186, 255))
 
     sky = spawn(unreal.SkyLight, unreal.Vector(0, 0, 1500), label="SkyLight_Static")
     sc = sky.get_component_by_class(unreal.SkyLightComponent)
@@ -95,12 +122,68 @@ def build_environment():
     fog = spawn(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), label="Fog")
     fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
     set_prop(fc, "fog_density", 0.012)
-    set_prop(fc, "fog_inscattering_luminance", unreal.LinearColor(0.45, 0.5, 0.55, 1.0))
+    set_prop(fc, "fog_inscattering_luminance", unreal.LinearColor(0.55, 0.52, 0.48, 1.0))
+    build_sky()
 
     lmiv = spawn(unreal.LightmassImportanceVolume, unreal.Vector(0, 0, 500), label="LightmassImportance_Clearing")
     lmiv.set_actor_scale3d(unreal.Vector(45.0, 45.0, 10.0))
 
     spawn(unreal.PlayerStart, CAMP + unreal.Vector(-300, -200, 100), yaw=30.0, label="PlayerStart")
+
+
+def build_sky_material():
+    """Unlit gradient dome: horizon haze to autumn-blue zenith. One cheap material, no sky atmosphere (needs Mobile HDR)."""
+    eal = unreal.EditorAssetLibrary
+    mel = unreal.MaterialEditingLibrary
+    if eal.does_asset_exist(SKY_MAT):
+        return eal.load_asset(SKY_MAT)
+    folder, name = SKY_MAT.rsplit("/", 1)
+    if not eal.does_directory_exist(folder):
+        eal.make_directory(folder)
+    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    mat.set_editor_property("two_sided", True)
+    nrm = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -900, 0)
+    z = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -700, 0)
+    for ch, on in (("r", False), ("g", False), ("b", True), ("a", False)):
+        z.set_editor_property(ch, on)
+    mel.connect_material_expressions(nrm, "", z, "")
+    # Normals point outward; seen from inside, up on the dome has +Z normals. Ease the gradient toward the horizon.
+    sat = mel.create_material_expression(mat, unreal.MaterialExpressionSaturate, -550, 0)
+    mel.connect_material_expressions(z, "", sat, "")
+    pw = mel.create_material_expression(mat, unreal.MaterialExpressionPower, -400, 0)
+    mel.connect_material_expressions(sat, "", pw, "Base")
+    pw.set_editor_property("const_exponent", 0.45)
+    horizon = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -400, -200)
+    horizon.set_editor_property("parameter_name", "Horizon")
+    horizon.set_editor_property("default_value", unreal.LinearColor(0.86, 0.80, 0.70, 1))
+    zenith = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -400, 200)
+    zenith.set_editor_property("parameter_name", "Zenith")
+    zenith.set_editor_property("default_value", unreal.LinearColor(0.32, 0.48, 0.72, 1))
+    lp = mel.create_material_expression(mat, unreal.MaterialExpressionLinearInterpolate, -200, 0)
+    mel.connect_material_expressions(horizon, "", lp, "A")
+    mel.connect_material_expressions(zenith, "", lp, "B")
+    mel.connect_material_expressions(pw, "", lp, "Alpha")
+    mel.connect_material_property(lp, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
+def build_sky():
+    sky_mat = build_sky_material()
+    dome = spawn(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), label="SkyDome")
+    smc = dome.static_mesh_component
+    smc.set_static_mesh(load_mesh("/Engine/BasicShapes/Sphere.Sphere"))
+    dome.set_actor_scale3d(unreal.Vector(3000.0, 3000.0, 3000.0))  # 1.5 km radius: inside the far plane, past the cull ring
+    smc.set_material(0, sky_mat)
+    set_prop(smc, "mobility", unreal.ComponentMobility.STATIC)
+    set_prop(smc, "cast_shadow", False)
+    # Must have no collision: a 1.5 km collision sphere around the level pushes the spawning player out to its surface
+    # (seen 2026-11-29: player appeared 1500 m from the origin and fell). Use the profile so the setting sticks.
+    smc.set_collision_profile_name("NoCollision")
+    smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    # No shadows from the dome (cast_shadow off covers baked shadows too); the sky light still captures its colour.
 
 
 def build_forest():
@@ -117,6 +200,23 @@ def build_forest():
         unreal.Vector(CABIN.x, CABIN.y, 900.0),
     ]
     set_prop(forest, "exclusions", excl)
+    species = []
+    for name, w in CANOPY + UNDERSTORY:
+        mesh = unreal.EditorAssetLibrary.load_asset("/Game/Art/Trees/%s/SM_%s" % (name, name))
+        if not mesh:
+            unreal.log_warning("[F1650 builder] tree mesh missing: %s (run import_trees.py)" % name)
+            continue
+        sp = unreal.ForestSpecies()
+        sp.set_editor_property("name", name)
+        sp.set_editor_property("mesh", mesh)
+        sp.set_editor_property("weight", w)
+        understory = (name, w) in UNDERSTORY
+        sp.set_editor_property("understory", understory)
+        sp.set_editor_property("scale_range", unreal.Vector2D(0.7, 1.3) if name == "Fern" else unreal.Vector2D(0.85, 1.15))
+        species.append(sp)
+    set_prop(forest, "species", species)
+    # Ferns are tiny (36 tris at LOD0), so the ground layer can be dense; shrubs come from the same pool.
+    set_prop(forest, "undergrowth_per_tree", 4)
     forest.regenerate()
     log("forest: %d trees" % forest.get_tree_count())
 

@@ -33,3 +33,15 @@ Environment: same PC and toolchain as 0.1.2-dev. The user's UE 5.7 editor was op
 - **Game run:** `/Game/Maps/VerticalSlice -game -nullrhi -nohmd`. `Game class is 'FrontiersGameMode'`, `Item registry: 10 items`, and no errors or warnings from our classes during BeginPlay. A 200 s run autosaved: `Save 'Auto': ok (36 placed, 0 dynamic, 0 consumed)`. The next run loaded that save: `Loaded 'Auto' (36 placed, 0 dynamic)`. I deleted the test `Auto.sav` afterwards so the first real play starts fresh.
 - **OpenXR warning on this PC:** the active runtime (SteamVR) supports OpenXR 1.0 only, and UE 5.7 asks for 1.1 (`Instance is not viable`). Recorded in KNOWN_ISSUES.
 - Not done: building lighting, looking at the level in a viewport, PIE/VR Preview, controller input, the game target, Android, anything on a headset. The headless game run says nothing about frame rate.
+
+## 0.1.4-dev — 2026-11-29 — trees in, VR menu seen, spawn bug fixed
+Environment: creator's PC (UE 5.7.4). Runs were desktop `-game` windows without a headset, plus headless commandlets. Nothing has run on a headset yet.
+- Merged the cloud-generated tree set (fc99fb1). `import_trees.py` ran in a full editor and imported 16 species with 4 LODs each. Fix: `auto_generate_collision` must be True under Interchange, or the UCX trunk hulls are dropped. `verify_trees.py` checks every mesh: LOD counts, triangles per LOD, material slots, vertex colours, UV1 and collision. Result: 0 problems.
+- ProceduralForest now uses real species. 10 canopy species with the weights from the brief give 1796 trees. 6 understory species give 7,160 instances, mostly ferns.
+- Ground material `M_Ground_Clearing`: grass and moss in the clearing, leaf litter under the trees, dirt around the camp and cabin. Unlit gradient sky dome. Sun lower and warmer.
+- Bugs found by playing in a desktop window, all fixed:
+  - The ground had no collision.
+  - The sky dome had a 1.5 km collision sphere that flung the player.
+  - The desktop camera sat at floor height.
+- Verified: the editor target compiles. In a desktop `-game` window, the title menu renders, New Game spawns you at the camp with the intro card, and the trees render. Camp view stats: 327 draw calls, 7.2 ms frame (desktop SM5; not a Quest figure).
+- Not verified: VR laser clicking, pause and settings pages, Continue, death and respawn, wind motion, lighting build, anything on Quest.

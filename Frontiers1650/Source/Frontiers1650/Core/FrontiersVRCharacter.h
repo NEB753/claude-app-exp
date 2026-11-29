@@ -115,6 +115,9 @@ public:
 	float WalkSpeed = 220.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Comfort")
 	float SprintSpeed = 420.f;
+	/** Camera height above the floor when no headset is connected (desktop testing), cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Comfort")
+	float DesktopEyeHeight = 165.f;
 
 	// ---------- Input assets (optional; defaults are built in code) ----------
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
