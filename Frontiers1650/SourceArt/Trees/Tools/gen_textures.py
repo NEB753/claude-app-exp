@@ -42,6 +42,13 @@ BARK_STRIPS = [
     "birch",     # 7 yellow birch: bronze with lenticels and curls
 ]
 
+COAST_CELLS = [
+    "loblolly", "longleaf", "liveoak", "redcedar",
+    "sweetgum", "wateroak", "baldcypress", "blackgum",
+    "redbay", "waxmyrtle", "yaupon", "fern",
+    "spartina", "needlerush", "beachgrass", "meadowgrass",
+]
+
 LEAF_CELLS = [
     "whitepine", "hemlock", "redoak", "whiteoak",
     "chestnut", "sugarmaple", "redmaple", "beech",
@@ -512,6 +519,101 @@ def draw_cell(kind, size, seed):
                     v = (j + 0.5) / 8
                     p = (at[0] + (end[0] - at[0]) * v, at[1] + (end[1] - at[1]) * v)
                     sp.leaf(leaf_outline("ellipse", 12, r), p, a + side * 0.7, 0.05 * (1 - 0.5 * v), jitter_color((0.22, 0.40, 0.10), r), midrib=False)
+    # ------------------------------------------------------------------ coastal (Roanoke Island) set
+    elif kind in ("loblolly", "longleaf"):
+        long_ = kind == "longleaf"
+        shoots = [((0, 0.0), (0.0, 0.9))]
+        nside = 3 if long_ else 5
+        for k in range(nside):
+            t = 0.25 + (0.5 / nside) * k
+            side = -1 if k % 2 else 1
+            shoots.append(((0, t), (side * (0.26 - 0.03 * k), t + 0.2)))
+        for (a0, a1) in shoots:
+            sp.twig([a0, a1], 0.012 if long_ else 0.009, (0.35, 0.24, 0.15))
+        for (a0, a1) in shoots:
+            n = 9 if long_ else 18
+            for i in range(n):
+                u = 0.35 + 0.65 * i / max(1, n - 1)
+                at = (a0[0] + (a1[0] - a0[0]) * u, a0[1] + (a1[1] - a0[1]) * u)
+                base_ang = math.atan2(-(a1[0] - a0[0]), (a1[1] - a0[1]))
+                ln = (0.42 if long_ else 0.2) * r.uniform(0.85, 1.1)
+                sp.needles(at, base_ang + r.uniform(-1.3, 1.3), ln, 6 if long_ else 3, 0.35,
+                           jitter_color((0.24, 0.34, 0.12), r, 0.02, 0.1, 0.2), 4 if long_ else 4)
+    elif kind == "liveoak":
+        alternate_spray("ellipse", 22, 0.13, (0.12, 0.22, 0.08), 1.1, curve=0.05)
+        # a second twig gives the dense, small-leaved look
+        alternate_spray("ellipse", 16, 0.12, (0.15, 0.25, 0.09), 1.0, curve=0.12)
+    elif kind == "redcedar":
+        # scale-leaved sprays: dense tufts of short, thick, dark blue-green branchlets
+        sp.twig([(0, 0), (0.0, 0.9)], 0.01, (0.35, 0.22, 0.15))
+        for i in range(60):
+            t = 0.15 + 0.8 * r.random()
+            at = (r.uniform(-0.03, 0.03), t)
+            a = r.uniform(-1.3, 1.3)
+            ln = 0.12 + 0.18 * (1 - abs(t - 0.55) * 1.4) * r.uniform(0.6, 1.0)
+            end = (at[0] - math.sin(a) * ln, at[1] + math.cos(a) * ln)
+            c = jitter_color((0.13, 0.22, 0.13), r, 0.02, 0.1, 0.25)
+            sp.d.line([sp.px(*at), sp.px(*end)], fill=to255(c) + (255,), width=10)
+            for j in range(5):
+                u = 0.3 + 0.7 * j / 4
+                q = (at[0] + (end[0] - at[0]) * u, at[1] + (end[1] - at[1]) * u)
+                for s2 in (-1, 1):
+                    sp.needles(q, a + s2 * 0.7, 0.05, 1, 0.1, c, 7)
+    elif kind == "sweetgum":
+        L = [(0, 0.48), (1.0, 0.46), (-1.0, 0.46), (2.0, 0.38), (-2.0, 0.38)]
+
+        def o():
+            return palmate_outline(L, 0.75, 0.03, lobe_w=0.33)
+        alternate_spray(None, 7, 0.5, (0.18, 0.33, 0.10), 1.0, outline=o,
+                        veins=[[(0, 0.42), (math.sin(a) * l * 0.9, 0.42 + math.cos(a) * l * 0.9)] for a, l in L])
+    elif kind == "wateroak":
+        alternate_spray("obovate", 14, 0.26, (0.18, 0.32, 0.10), 1.0)
+    elif kind == "baldcypress":
+        # flat feathery sprays, soft light green
+        sp.twig([(0, 0), (0.0, 0.95)], 0.006, (0.38, 0.26, 0.17))
+        for i in range(12):
+            t = 0.1 + 0.8 * i / 11
+            for side in (-1, 1):
+                a = side * 1.2
+                ln = 0.32 * (1 - 0.5 * t)
+                at = (0, t + side * 0.01)
+                end = (at[0] - math.sin(a) * ln, at[1] + math.cos(a) * ln)
+                sp.twig([at, end], 0.003, (0.30, 0.40, 0.18))
+                for j in range(16):
+                    u = j / 15
+                    q = (at[0] + (end[0] - at[0]) * u, at[1] + (end[1] - at[1]) * u)
+                    for s2 in (-1, 1):
+                        sp.needles(q, a + s2 * 1.45, 0.03, 1, 0.08, jitter_color((0.33, 0.47, 0.17), r, 0.02, 0.1, 0.15), 5)
+    elif kind == "blackgum":
+        alternate_spray("obovate", 12, 0.3, (0.14, 0.27, 0.08), 1.0)
+    elif kind == "redbay":
+        alternate_spray("lance", 12, 0.34, (0.16, 0.28, 0.10), 0.9)
+    elif kind == "waxmyrtle":
+        alternate_spray("lance", 18, 0.22, (0.26, 0.36, 0.14), 0.9, serr=0.08)
+    elif kind == "yaupon":
+        alternate_spray("ellipse", 26, 0.09, (0.16, 0.28, 0.10), 1.2, curve=0.1)
+        alternate_spray("ellipse", 20, 0.09, (0.18, 0.30, 0.10), 1.1, curve=0.15)
+    elif kind in ("spartina", "needlerush", "beachgrass", "meadowgrass"):
+        cols = {"spartina": (0.42, 0.48, 0.20), "needlerush": (0.22, 0.27, 0.18),
+                "beachgrass": (0.55, 0.52, 0.32), "meadowgrass": (0.30, 0.40, 0.14)}
+        n = {"spartina": 70, "needlerush": 110, "beachgrass": 50, "meadowgrass": 120}[kind]
+        for i in range(n):
+            x0 = r.gauss(0, 0.06)
+            lean = r.gauss(0, 0.35)
+            ln = r.uniform(0.55, 0.98)
+            bend = r.uniform(-0.15, 0.15) if kind != "needlerush" else r.uniform(-0.03, 0.03)
+            pts = [(x0 + (math.sin(lean) * ln * t) + bend * t * t, t * ln * math.cos(lean * 0.6)) for t in (0, 0.33, 0.66, 1.0)]
+            c = jitter_color(cols[kind], r, 0.03, 0.15, 0.25)
+            w = 5 if kind == "spartina" else (4 if kind != "needlerush" else 3)
+            # tapering blade: draw as two lines narrowing to the tip
+            for k in range(3):
+                sp.d.line([sp.px(*pts[k]), sp.px(*pts[k + 1])], fill=to255([cc * (0.85 + 0.1 * k) for cc in c]) + (255,), width=max(1, w - k))
+        if kind == "beachgrass":
+            for i in range(6):   # sea-oat seed heads
+                x = r.uniform(-0.2, 0.2)
+                y = r.uniform(0.75, 0.95)
+                for j in range(8):
+                    sp.leaf(leaf_outline("ellipse", 10, r), (x + r.uniform(-0.03, 0.03), y - j * 0.025), r.uniform(-1, 1), 0.04, (0.65, 0.58, 0.38), midrib=False)
     else:
         raise ValueError(kind)
     return sp.result(size)
@@ -531,10 +633,11 @@ def dilate_rgb(rgba):
     return out
 
 
-def build_leaves():
+def build_leaves(cells=None, out_name="T_TreeLeaf_D.png"):
+    cells = cells or LEAF_CELLS
     cell = ATLAS // 4
     atlas = Image.new("RGBA", (ATLAS, ATLAS), (0, 0, 0, 0))
-    for i, kind in enumerate(LEAF_CELLS):
+    for i, kind in enumerate(cells):
         im = draw_cell(kind, cell, 900 + i)
         cx, cy = i % 4, i // 4
         atlas.paste(im, (cx * cell, cy * cell))
@@ -548,7 +651,7 @@ def build_leaves():
     a = arr[..., 3].astype(np.float32) / 255.0
     arr[..., 3] = (np.clip((a - 0.5) * 3 + 0.5, 0, 1) * 255).astype(np.uint8)
     arr = dilate_rgb(arr)
-    Image.fromarray(arr).save(os.path.join(OUT, "T_TreeLeaf_D.png"))
+    Image.fromarray(arr).save(os.path.join(OUT, out_name))
 
 
 def write_layout():
@@ -560,13 +663,18 @@ def write_layout():
         # convention). gen_trees.py converts to Blender's bottom-up V.
         "leaf_cells": {k: [(i % 4) * cell, (i // 4) * cell, (i % 4 + 1) * cell, (i // 4 + 1) * cell]
                        for i, k in enumerate(LEAF_CELLS)},
+        "coast_cells": {k: [(i % 4) * cell, (i // 4) * cell, (i % 4 + 1) * cell, (i // 4 + 1) * cell]
+                        for i, k in enumerate(COAST_CELLS)},
     }
     with open(os.path.join(OUT, "atlas_layout.json"), "w") as f:
         json.dump(layout, f, indent=1)
 
 
 if __name__ == "__main__":
+    import sys as _sys
     write_layout()
-    build_leaves()
-    build_bark()
+    if "--coast-only" not in _sys.argv:
+        build_leaves()
+        build_bark()
+    build_leaves(COAST_CELLS, "T_CoastLeaf_D.png")
     print("wrote", OUT)

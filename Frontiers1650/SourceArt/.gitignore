@@ -1,3 +1,6 @@
 # Cycles outputs: keep only the JPG review renders
 Trees/Previews/*.png
 __pycache__/
+
+# Island intermediates
+Island/Masks/fields.npz

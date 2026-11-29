@@ -82,6 +82,50 @@ SPECIES = {
                         bark="smooth", leaf="sumac", sub=3),
     "Fern":        dict(form="fern", H=0.8, R=0.0, fronds=9, card=0.85, leaf="fern", bark="smooth", cards=9, sub=0),
 }
+# ---------------- coastal set: Roanoke Island's real maritime forest, swamp and marsh (all in the
+# carolinanature.com index). Trees stay real size even though the island is half scale.
+SPECIES_COAST = {
+    "LoblollyPine": dict(form="conifer", H=26, R=0.38, bole=0.55, limbs=20, angle=72, spread=4.6, droop=-0.05,
+                         upturn=0.35, irregular=0.55, cards=260, card=1.9, bark="pine", leaf="loblolly", sub=2),
+    "LongleafPine": dict(form="conifer", H=25, R=0.34, bole=0.62, limbs=13, angle=70, spread=4.2, droop=-0.1,
+                         upturn=0.5, irregular=0.7, cards=180, card=2.2, bark="pine", leaf="longleaf", sub=2),
+    "LiveOak":      dict(form="broad", H=14, R=0.62, bole=0.18, limbs=9, angle=74, spread=10.0, cards=620, card=2.1,
+                         bark="redoak", leaf="liveoak", sub=4, limb_bend=-0.02, trunk_frac=0.45, twigs=8),
+    "RedCedar":     dict(form="conifer", H=12, R=0.26, bole=0.06, limbs=40, angle=55, spread=2.6, droop=0.0,
+                         upturn=0.2, irregular=0.25, cards=300, card=1.25, bark="hemlock", leaf="redcedar", sub=3),
+    "Sweetgum":     dict(form="broad", H=24, R=0.36, bole=0.40, limbs=9, angle=48, spread=5.0, cards=440, card=1.8,
+                         bark="chestnut", leaf="sweetgum", sub=4),
+    "WaterOak":     dict(form="broad", H=20, R=0.40, bole=0.34, limbs=8, angle=52, spread=6.5, cards=470, card=1.8,
+                         bark="whiteoak", leaf="wateroak", sub=4),
+    "BaldCypress":  dict(form="conifer", H=22, R=0.45, bole=0.45, limbs=18, angle=82, spread=3.8, droop=0.1,
+                         upturn=0.1, irregular=0.5, cards=230, card=1.8, bark="hemlock", leaf="baldcypress", sub=2,
+                         flare=1.4),
+    "BlackGum":     dict(form="broad", H=18, R=0.32, bole=0.38, limbs=9, angle=78, spread=5.0, cards=380, card=1.7,
+                         bark="whiteoak", leaf="blackgum", sub=4, limb_bend=0.0),
+    "RedBay":       dict(form="shrub", H=7, R=0.09, stems=2, lean=10, limbs=4, angle=40, spread=2.4, cards=90, card=1.0,
+                         bark="smooth", leaf="redbay", sub=3),
+    "WaxMyrtle":    dict(form="shrub", H=4.0, R=0.05, stems=5, lean=20, limbs=3, angle=40, spread=1.8, cards=90, card=0.85,
+                         bark="smooth", leaf="waxmyrtle", sub=3),
+    "Yaupon":       dict(form="shrub", H=3.5, R=0.04, stems=6, lean=18, limbs=3, angle=45, spread=1.5, cards=90, card=0.7,
+                         bark="smooth", leaf="yaupon", sub=3),
+    "Fern":         dict(form="fern", H=0.8, R=0.0, fronds=9, card=0.85, leaf="fern", bark="smooth", cards=9, sub=0),
+    "Spartina":     dict(form="fern", H=1.2, R=0.0, fronds=7, card=1.15, leaf="spartina", bark="smooth", cards=7, sub=0,
+                         tilt=(76, 88), arch=25, w_ratio=0.85),
+    "Needlerush":   dict(form="fern", H=1.1, R=0.0, fronds=7, card=1.05, leaf="needlerush", bark="smooth", cards=7, sub=0,
+                         tilt=(80, 89), arch=10, w_ratio=0.8),
+    "SeaOats":      dict(form="fern", H=1.3, R=0.0, fronds=6, card=1.25, leaf="beachgrass", bark="smooth", cards=6, sub=0,
+                         tilt=(72, 86), arch=30, w_ratio=0.8),
+    "MeadowGrass":  dict(form="fern", H=0.6, R=0.0, fronds=6, card=0.6, leaf="meadowgrass", bark="smooth", cards=6, sub=0,
+                         tilt=(70, 85), arch=30, w_ratio=0.9),
+}
+
+COASTAL = "--coastal" in sys.argv
+if COASTAL:
+    SPECIES = SPECIES_COAST
+LEAF_KEY = "coast_cells" if COASTAL else "leaf_cells"
+LEAF_TEX = "T_CoastLeaf_D.png" if COASTAL else "T_TreeLeaf_D.png"
+IMP_TEX = "T_CoastImpostor_D.png" if COASTAL else "T_TreeImpostor_D.png"
+STATS_NAME = "tree_stats_coastal.json" if COASTAL else "tree_stats.json"
 ORDER = list(SPECIES.keys())
 
 # Impostor atlas: 8 x 4 cells of 256 x 512 px in a 2048 x 2048 texture, two views per species.
@@ -97,7 +141,7 @@ def impostor_cell(species, view):
 
 
 def leaf_cell(name):
-    u0, v0top, u1, v1top = LAYOUT["leaf_cells"][name]
+    u0, v0top, u1, v1top = LAYOUT[LEAF_KEY][name]
     return u0, 1 - v1top, u1, 1 - v0top
 
 
@@ -208,10 +252,10 @@ def build_skeleton(name, sp, seed):
         return branches
 
     if form == "broad":
-        trunk_len = H * 0.66
+        trunk_len = H * sp.get("trunk_frac", 0.66)
         trunk = add(grow(rng, Vector((0, 0, -0.3)), Vector((0, 0, 1)), trunk_len + 0.3, R * 1.05, R * 0.45, 8, 0,
                          rng.random(), 0.0, Vector((0, 0, 0)), 0.045))
-        bole = sp["bole"] / 0.66
+        bole = sp["bole"] / sp.get("trunk_frac", 0.66)
         n = sp["limbs"]
         crown_base = H * sp["bole"]
         crown_mid = (crown_base + H) * 0.5
@@ -230,8 +274,8 @@ def build_skeleton(name, sp, seed):
                 L = min(reach / horiz, (H - p.z) * 1.05)
             limb_r = max(0.02, r * (0.62 if top else 0.5))
             limb = add(grow(rng, p - ld * r * 0.3, ld, L, limb_r, limb_r * 0.2, 6, 1, rng.random(),
-                            0.25 + 0.2 * (p.z / H), Vector((0, 0, 0.05)), 0.09, parent=trunk))
-            twigs(limb, 6, 0.5, 0.15, 35, 65, 0.2)
+                            0.25 + 0.2 * (p.z / H), Vector((0, 0, sp.get("limb_bend", 0.05))), 0.09, parent=trunk))
+            twigs(limb, sp.get("twigs", 6), 0.5, 0.15, 35, 65, 0.2)
         return branches
 
     # shrub / understory: several leaning stems, a few limbs each
@@ -277,7 +321,7 @@ class MeshBuilder:
         return base
 
 
-def add_tube(mb, br, sides, strip, H, ring_skip=1, flare=False):
+def add_tube(mb, br, sides, strip, H, ring_skip=1, flare=0.0):
     u0, u1 = bark_strip(strip)
     idx = list(range(0, len(br.pts), ring_skip))
     if idx[-1] != len(br.pts) - 1:
@@ -308,10 +352,10 @@ def add_tube(mb, br, sides, strip, H, ring_skip=1, flare=False):
             th = 2 * math.pi * s / sides
             n = side * math.cos(th) + fwd * math.sin(th)
             rr = r
-            if flare and p.z < 1.2:
+            if flare > 0 and p.z < 1.2:
                 # root flare with buttress lobes
                 f = math.exp(-max(0.0, p.z + 0.3) / 0.45)
-                rr = r * (1 + 0.55 * f * (0.75 + 0.25 * math.cos(5 * th)))
+                rr = r * (1 + flare * f * (0.75 + 0.25 * math.cos(5 * th)))
             ring.append((p + n * rr, n, s / sides))
         rings.append((ring, dist))
     # texel density: strip width covers the circumference; strip is 8x taller than wide
@@ -440,12 +484,12 @@ def add_fern(mb, sp, rng, lod):
         out = Vector((math.cos(az), math.sin(az), 0))
         right = Vector((-out.y, out.x, 0))
         L = sp["card"] * rng.uniform(0.8, 1.1)
-        w = L * 0.55
-        tilt0 = math.radians(rng.uniform(55, 70))
+        w = L * sp.get("w_ratio", 0.55)
+        tilt0 = math.radians(rng.uniform(*sp.get("tilt", (55, 70))))
         pts = []
         for k in range(segs + 1):
             t = k / segs
-            ang = tilt0 - t * math.radians(60)
+            ang = tilt0 - t * math.radians(sp.get("arch", 60))
             pts.append(Vector((0, 0, 0.02)) + out * (L * t * math.cos(tilt0 * 0.6) * 0.9) +
                        Vector((0, 0, L * t * math.sin(ang) * 0.75)))
         for k in range(segs):
@@ -568,7 +612,7 @@ def make_materials():
         return m
 
     bark = mat("M_TreeBark", "T_TreeBark_D.png", normal="T_TreeBark_N.png")
-    leaf = mat("M_TreeLeaf", "T_TreeLeaf_D.png", alpha=True)
+    leaf = mat("M_TreeLeaf", LEAF_TEX, alpha=True)
     return bark, leaf
 
 
@@ -610,7 +654,7 @@ def build_lod(name, sp, lod, branches, cands, crown_c, crown_r, H, bark_m, leaf_
             if sp["form"] == "shrub":
                 sides = max(3, sides - 2)
             add_tube(mb, br, sides, sp["bark"], H, ring_skip=(st["skip"] if br.level > 0 else (1 if lod == 0 else 2)),
-                     flare=(br.level == 0 and sp["form"] != "shrub"))
+                     flare=(sp.get("flare", 0.55) if (br.level == 0 and sp["form"] != "shrub") else 0.0))
         count = max(4, int(sp["cards"] * st["frac"]))
         add_cards(mb, name, sp, cands, count, sp["card"] * st["scale"], crown_c, crown_r, rng, H)
     ob = make_object("SM_Tree_%s" % name if lod == 0 else "SM_Tree_%s_LOD%d" % (name, lod), mb, [bark_m, leaf_m])
@@ -814,7 +858,7 @@ def compose_impostor_atlas():
         _, (iy, ix) = ndimage.distance_transform_edt(mask, return_indices=True)
         arr[..., :3] = np.where(mask[..., None], arr[iy, ix, :3], arr[..., :3])
     arr[..., 3] = np.where(a > 127, 255, 0).astype(np.uint8)
-    Image.fromarray(arr).save(os.path.join(TEX, "T_TreeImpostor_D.png"))
+    Image.fromarray(arr).save(os.path.join(TEX, IMP_TEX))
 
 
 def main(names, preview=True):
@@ -822,7 +866,7 @@ def main(names, preview=True):
     bpy.context.scene.unit_settings.scale_length = 1.0
     bark_m, leaf_m = make_materials()
     imp_m = make_impostor_material()
-    stats_path = os.path.join(FBX, "tree_stats.json")
+    stats_path = os.path.join(FBX, STATS_NAME)
     all_stats = json.load(open(stats_path)) if os.path.exists(stats_path) else {}
     for n in names:
         st, _ = build_species(n, bark_m, leaf_m, imp_m, preview=preview)
