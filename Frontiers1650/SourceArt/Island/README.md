@@ -42,6 +42,10 @@ Generated from neb's reference images by `Tools/gen_island.py`, `gen_far.py` and
 - **Shrubs, ferns and grasses** are placed within 1.3 km of the camp for now (Quest memory). Extending them island-wide
   needs streamed foliage cells. See `KNOWN_ISSUES.md`.
 - **Camp clearing**: no canopy within 40 m, thinning out to 85 m. No ground cover within 22 m.
+- **Shadows**: lighting is fully dynamic (neb, 2026-11-29). The 8 canopy species cast real CSM shadows near the
+  player; shrubs, ferns and grasses never cast. Beyond the CSM range the terrain material multiplies in
+  `Masks/canopy_shadow.png` (2 m/px soft canopy occlusion from the scatter points, made by `Tools/gen_canopy_shadow.py`,
+  run after `gen_scatter.py`). Its world mapping is under `canopy_shadow` in `Masks/island_meta.json`.
 
 ## Not verified yet
 None of this has been imported into Unreal or run on a Quest. Triangle counts come from the generator. Draw calls,
