@@ -109,51 +109,51 @@
  },
  "RedBay": {
   "species": "RedBay",
-  "lod0_tris": 732,
-  "lod1_tris": 264,
-  "lod2_tris": 158,
+  "lod0_tris": 1012,
+  "lod1_tris": 376,
+  "lod2_tris": 200,
   "lod3_tris": 4,
   "billboard_size_m": [
-   5.49,
-   10.98
+   5.92,
+   11.84
   ],
   "height_m": 7
  },
  "WaxMyrtle": {
   "species": "WaxMyrtle",
-  "lod0_tris": 1290,
-  "lod1_tris": 462,
-  "lod2_tris": 296,
+  "lod0_tris": 1630,
+  "lod1_tris": 598,
+  "lod2_tris": 348,
   "lod3_tris": 4,
   "billboard_size_m": [
-   5.99,
-   11.97
+   6.52,
+   13.03
   ],
   "height_m": 4.0
  },
  "Yaupon": {
   "species": "Yaupon",
-  "lod0_tris": 1512,
-  "lod1_tris": 540,
-  "lod2_tris": 350,
+  "lod0_tris": 1852,
+  "lod1_tris": 676,
+  "lod2_tris": 402,
   "lod3_tris": 4,
   "billboard_size_m": [
-   4.47,
-   8.94
+   5.93,
+   11.86
   ],
   "height_m": 3.5
  },
  "Fern": {
   "species": "Fern",
-  "lod0_tris": 36,
+  "lod0_tris": 48,
   "lod1_tris": 24,
   "lod2_tris": 8,
   "lod3_tris": 4,
   "billboard_size_m": [
-   1.42,
-   2.85
+   1.69,
+   3.38
   ],
-  "height_m": 0.8
+  "height_m": 1.0
  },
  "Needlerush": {
   "species": "Needlerush",

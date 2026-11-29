@@ -102,13 +102,15 @@ SPECIES_COAST = {
                          flare=1.4),
     "BlackGum":     dict(form="broad", H=18, R=0.32, bole=0.38, limbs=9, angle=78, spread=5.0, cards=380, card=1.7,
                          bark="whiteoak", leaf="blackgum", sub=4, limb_bend=0.0),
-    "RedBay":       dict(form="shrub", H=7, R=0.09, stems=2, lean=10, limbs=4, angle=40, spread=2.4, cards=90, card=1.0,
+    "RedBay":       dict(form="shrub", H=7, R=0.09, stems=2, lean=10, limbs=4, angle=40, spread=2.4, cards=230, card=1.2,
                          bark="smooth", leaf="redbay", sub=3),
-    "WaxMyrtle":    dict(form="shrub", H=4.0, R=0.05, stems=5, lean=20, limbs=3, angle=40, spread=1.8, cards=90, card=0.85,
+    "WaxMyrtle":    dict(form="shrub", H=4.0, R=0.05, stems=5, lean=20, limbs=3, angle=40, spread=1.8, cards=260, card=1.0,
                          bark="smooth", leaf="waxmyrtle", sub=3),
-    "Yaupon":       dict(form="shrub", H=3.5, R=0.04, stems=6, lean=18, limbs=3, angle=45, spread=1.5, cards=90, card=0.7,
+    "Yaupon":       dict(form="shrub", H=3.5, R=0.04, stems=6, lean=18, limbs=3, angle=45, spread=1.5, cards=260, card=0.85,
                          bark="smooth", leaf="yaupon", sub=3),
-    "Fern":         dict(form="fern", H=0.8, R=0.0, fronds=9, card=0.85, leaf="fern", bark="smooth", cards=9, sub=0),
+    # cinnamon / royal fern: an upright vase of 12 fronds ~1 m long (was 9 low, arching fronds that read as flat)
+    "Fern":         dict(form="fern", H=1.0, R=0.0, fronds=12, card=1.05, leaf="fern", bark="smooth", cards=12, sub=0,
+                         tilt=(64, 80), arch=42, w_ratio=0.5),
     # grass=True: tussock of randomly facing blade cards (add_grass). lean: degrees from vertical at the base;
     # arch: extra bend toward the tip; tuft: root spread as a fraction of blade length.
     "Spartina":     dict(form="fern", grass=True, H=1.2, R=0.0, fronds=9, card=1.1, leaf="spartina", bark="smooth",
@@ -400,8 +402,8 @@ def leaf_candidates(name, sp, branches, rng):
             for k in range(per):
                 off = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.6, 1))) * jit
                 cands.append((rng.random(), p + off, d.copy(), br))
-    if form == "broad":
-        # Crown fill: sample the outer shell of the crown ellipsoid and hang a card from the nearest
+    if form in ("broad", "shrub"):
+        # Crown fill (shrubs too since 2026-11-29: with twig cards only they read as bare stems): sample the outer shell of the crown ellipsoid and hang a card from the nearest
         # twig within reach, so the silhouette is full without adding branches.
         pts = [(p, br) for br in branches if br.level >= 1 for p in br.pts[1:]]
         lo = Vector((min(p.x for p, _ in pts), min(p.y for p, _ in pts), min(p.z for p, _ in pts)))
@@ -889,13 +891,18 @@ def build_species(name, bark_m, leaf_m, imp_m, preview=True, export=True):
 
 def compose_impostor_atlas():
     from PIL import Image
-    atlas = Image.new("RGBA", (IMP_COLS * IMP_W, IMP_ROWS * IMP_H), (0, 0, 0, 0))
+    # Start from the existing atlas so species not rebuilt in this run keep their cells (the per-view renders are
+    # scratch files and are not kept in the repo).
+    old = os.path.join(TEX, IMP_TEX)
+    atlas = Image.open(old).convert("RGBA") if os.path.exists(old) else \
+        Image.new("RGBA", (IMP_COLS * IMP_W, IMP_ROWS * IMP_H), (0, 0, 0, 0))
     for name in ORDER:
         for view in (0, 1):
             p = os.path.join(PREV, "_imp_%s_%d.png" % (name, view))
             if not os.path.exists(p):
                 continue
             i = ORDER.index(name) * 2 + view
+            atlas.paste((0, 0, 0, 0), ((i % IMP_COLS) * IMP_W, (i // IMP_COLS) * IMP_H, (i % IMP_COLS + 1) * IMP_W, (i // IMP_COLS + 1) * IMP_H))
             atlas.paste(Image.open(p).convert("RGBA"), ((i % IMP_COLS) * IMP_W, (i // IMP_COLS) * IMP_H))
     import numpy as np
     from scipy import ndimage

@@ -310,3 +310,18 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
   - adds the `Creek_*` vegetation sets.
 - Not imported or seen in the engine yet.
 
+## 0.3.8-dev — 2026-11-29 — leafier shrubs, upright fern, leaf-litter patches (cloud, not yet imported)
+- **Bare-stem shrubs (PC report):**
+  - The red bay, wax myrtle and yaupon atlas cells had ~9 % leaf cover. They are now dense sprays: red bay 23 %, wax myrtle 22 %, yaupon 18 % (darker green).
+  - The meshes have ~2x the leaf cards (230-260) and a crown-shell fill, which broadleaf trees already had.
+  - LOD0 tris: red bay 732 → 1,012, wax myrtle 1,290 → 1,630, yaupon 1,512 → 1,852.
+  - Blender previews of the old and new shrubs: `SourceArt/Trees/Previews/<Species>.png`.
+  - `reimport_shrubs.py` re-imports them and keeps each slot's material. It also turns on alpha-coverage mips on T_CoastLeaf_D so small leaves survive the lower mips.
+- **Fern:** 12 upright fronds ~1 m long in a vase shape (was 9 low arching fronds that read as flat). 48 tris.
+- The far billboards of those four species were re-rendered. `gen_trees.compose_impostor_atlas` now starts from the existing atlas, so species that weren't rebuilt keep their cells.
+- **Leaf litter (neb's ground "decals"):** `SourceArt/Island/Tools/gen_litter.py`.
+  - Quest forward has no deferred decals, so these are 1.6 m ground-hugging masked patches (128 tris, 8 at LOD1) with drooped edges.
+  - Atlas `T_Litter_D/_N` 4096² has four cells built from the CC0 leaf scans recoloured to dry browns: oak leaves, pine straw, sweetgum leaves with gumballs, and mixed.
+  - ~22,500 patches within 350 m of the camp on forest floor, typed by the nearest tree, kept off the camp, the creek and slopes.
+  - `import_litter.py` adds them to Island_Vegetation, culled at 22-30 m with no shadows.
+

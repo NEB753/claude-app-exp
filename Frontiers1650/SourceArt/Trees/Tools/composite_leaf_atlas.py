@@ -276,6 +276,8 @@ def main():
     for k, v in S.items():
         print("%s: %d sprites" % (k, len(v)))
     dark = (0.62, 0.78, 0.62)  # live oak / red bay: dark glossy evergreens
+    # Shrub cells (red bay, wax myrtle, yaupon) are dense sprays: these are thick evergreen shrubs, and with sparse
+    # cells (9 % leaf cover) they read as bare stems in game (PC screenshots 2026-11-29).
     recipe = {
         "loblolly": lambda: needles(S["Foliage006"], rng),
         "longleaf": lambda: needles(S["Foliage006"], rng, tint=(0.85, 1.0, 0.72)),
@@ -285,9 +287,9 @@ def main():
         "wateroak": lambda: spray(S["LeafSet005"], rng, n_leaves=20, scale=(0.08, 0.12), tint=(0.85, 0.95, 0.8), spread=55, branches=4),
         "baldcypress": lambda: spray(S["LeafSet019"], rng, n_leaves=10, scale=(0.14, 0.2), tint=(1.0, 1.08, 0.85), spread=45, branches=4),
         "blackgum": lambda: spray(S["LeafSet009"], rng, n_leaves=20, scale=(0.08, 0.12), tint=(0.8, 0.92, 0.78), spread=60, branches=4),
-        "redbay": lambda: spray(S["LeafSet005"], rng, n_leaves=16, scale=(0.09, 0.13), tint=dark, spread=50, branches=3),
-        "waxmyrtle": lambda: spray(S["LeafSet005"], rng, n_leaves=24, scale=(0.06, 0.09), tint=(0.78, 0.9, 0.7), spread=50, branches=4),
-        "yaupon": lambda: spray(S["LeafSet009"], rng, n_leaves=36, scale=(0.04, 0.06), tint=dark, spread=70, branches=6),
+        "redbay": lambda: spray(S["LeafSet005"], rng, n_leaves=48, scale=(0.08, 0.12), tint=dark, spread=55, branches=6),
+        "waxmyrtle": lambda: spray(S["LeafSet005"], rng, n_leaves=96, scale=(0.055, 0.085), tint=(0.78, 0.9, 0.7), spread=60, branches=7),
+        "yaupon": lambda: spray(S["LeafSet009"], rng, n_leaves=128, scale=(0.04, 0.06), tint=(0.5, 0.66, 0.48), spread=75, branches=8),
         "spartina": lambda: tuft(S["Foliage008"], rng, -90, n=30, tint=(0.9, 1.0, 0.75)),
         "needlerush": lambda: tuft(S["Foliage006"], rng, 0, n=40, scale=(0.3, 0.4), tint=(0.62, 0.72, 0.6), fan=12),
         "beachgrass": lambda: tuft(S["Foliage008"], rng, -90, n=22, tint=(1.15, 1.1, 0.8)),
