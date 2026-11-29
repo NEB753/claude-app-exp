@@ -13,3 +13,7 @@ Added
 
 ## 0.1.1-dev — 2026-11-28 — retarget to UE 5.7.4
 - `EngineAssociation` 5.7; targets use `BuildSettingsVersion.Latest` and `EngineIncludeOrderVersion.Latest`. Still uncompiled at this commit.
+
+## 0.1.4-dev — 2026-11-29 — swinging doors (uncompiled)
+- `AFrontiersHingedDoor`: a door, gate leaf or lid that swings with momentum. Grab the pull ring or latch and the leaf follows the hand through a critically damped spring; let go mid-swing and it keeps the hand's angular speed, slows with hinge friction, bounces off the stops and catches on the latch when closed slowly (a slam bounces). Two hands hand over cleanly; a blocked leaf slips out of the hand past 45 cm. Ticks only while held or moving (120 Hz sub-steps). Events for latch/unlatch/bump/creak sounds. `Angle` and `bLocked` saved.
+- `Tools/static_check.py`: 66 files, 0 errors, 0 warnings (not a compile).

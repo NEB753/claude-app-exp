@@ -15,6 +15,7 @@ As of 2026-11-28 **nothing has been compiled or run**: the scaffolding environme
 | 7 | Holsters (hips, back) | Written | `UHolsterComponent` | |
 | 8 | Physical inventory (satchel, bandolier, shot bag, chest) | Written | `Inventory/` | No visual satchel mesh |
 | 9 | Doors, drawers, levers | Written | `AConstrainedInteractable` | Door placed by level script |
+| 9b | Momentum hinged doors (grab-follow spring, throw on release, friction, stop bounce, latch catch, haptics, events, save) | Written | `Interaction/FrontiersHingedDoor` | Needs compile + BP_Door_<House> children on SM_Bld_*_Door at the DoorHinge sockets; tune OpenSign/feel in VR |
 | 10 | Matchlock musket with physical reload | Written | `Weapons/FrontiersFirearm` | Placeholder geometry, no FX/sound assets |
 | 11 | Flintlock variant | Written | same (`Lock = Flintlock`) | Not placed in level |
 | 12 | Ballistics, damage, impulse | Written | `Weapons/BallisticsSubsystem` | `f1650.DebugBallistics 1` to draw |
