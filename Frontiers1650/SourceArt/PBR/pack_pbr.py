@@ -30,7 +30,9 @@ def one(folder, key):
     hits = glob.glob(os.path.join(HERE, folder, "%s_%s_*" % (folder, key)))
     if not hits:
         raise FileNotFoundError("%s %s" % (folder, key))
-    return hits[0]
+    # highest resolution present (4k > 2k > 1k): the terrain layers are fetched at 4k for PC/Link (Quest caps at 2048)
+    rank = lambda p: next((i for i, r in enumerate(("_8k", "_4k", "_2k", "_1k")) if r in os.path.basename(p)), 9)
+    return sorted(hits, key=rank)[0]
 
 
 def pack(aid):

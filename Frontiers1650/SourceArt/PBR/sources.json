@@ -5,27 +5,27 @@
   "page": "https://polyhaven.com/a/forest_leaves_04",
   "license": "CC0 1.0",
   "role": "forest floor: pine needles + leaf litter (terrain base layer)",
-  "resolution": "2k",
+  "resolution": "4k",
   "maps": {
    "diff": {
-    "file": "forest_leaves_04/forest_leaves_04_diff_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_diff_2k.jpg",
-    "bytes": 1539210
+    "file": "forest_leaves_04/forest_leaves_04_diff_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_04/forest_leaves_04_diff_4k.jpg",
+    "bytes": 4971662
    },
    "nor_gl": {
-    "file": "forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg",
-    "bytes": 2187173
+    "file": "forest_leaves_04/forest_leaves_04_nor_gl_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_04/forest_leaves_04_nor_gl_4k.jpg",
+    "bytes": 7464092
    },
    "rough": {
-    "file": "forest_leaves_04/forest_leaves_04_rough_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_rough_2k.jpg",
-    "bytes": 1227328
+    "file": "forest_leaves_04/forest_leaves_04_rough_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_04/forest_leaves_04_rough_4k.jpg",
+    "bytes": 3951624
    },
    "disp": {
-    "file": "forest_leaves_04/forest_leaves_04_disp_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_disp_2k.jpg",
-    "bytes": 416672
+    "file": "forest_leaves_04/forest_leaves_04_disp_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_04/forest_leaves_04_disp_4k.jpg",
+    "bytes": 1110120
    }
   }
  },
@@ -35,27 +35,27 @@
   "page": "https://polyhaven.com/a/coast_sand_01",
   "license": "CC0 1.0",
   "role": "beach sand (terrain R layer)",
-  "resolution": "2k",
+  "resolution": "4k",
   "maps": {
    "diff": {
-    "file": "coast_sand_01/coast_sand_01_diff_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_diff_2k.jpg",
-    "bytes": 3552676
+    "file": "coast_sand_01/coast_sand_01_diff_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/coast_sand_01/coast_sand_01_diff_4k.jpg",
+    "bytes": 10814554
    },
    "nor_gl": {
-    "file": "coast_sand_01/coast_sand_01_nor_gl_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_nor_gl_2k.jpg",
-    "bytes": 4630126
+    "file": "coast_sand_01/coast_sand_01_nor_gl_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/coast_sand_01/coast_sand_01_nor_gl_4k.jpg",
+    "bytes": 17348986
    },
    "rough": {
-    "file": "coast_sand_01/coast_sand_01_rough_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_rough_2k.jpg",
-    "bytes": 1389332
+    "file": "coast_sand_01/coast_sand_01_rough_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/coast_sand_01/coast_sand_01_rough_4k.jpg",
+    "bytes": 4217770
    },
    "disp": {
-    "file": "coast_sand_01/coast_sand_01_disp_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_disp_2k.jpg",
-    "bytes": 1042031
+    "file": "coast_sand_01/coast_sand_01_disp_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/coast_sand_01/coast_sand_01_disp_4k.jpg",
+    "bytes": 3365631
    }
   }
  },
@@ -65,27 +65,27 @@
   "page": "https://polyhaven.com/a/brown_mud_02",
   "license": "CC0 1.0",
   "role": "marsh mud (terrain G layer)",
-  "resolution": "2k",
+  "resolution": "4k",
   "maps": {
    "diff": {
-    "file": "brown_mud_02/brown_mud_02_diff_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_diff_2k.jpg",
-    "bytes": 2163682
+    "file": "brown_mud_02/brown_mud_02_diff_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_diff_4k.jpg",
+    "bytes": 8266671
    },
    "nor_gl": {
-    "file": "brown_mud_02/brown_mud_02_nor_gl_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_nor_gl_2k.jpg",
-    "bytes": 4234657
+    "file": "brown_mud_02/brown_mud_02_nor_gl_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_nor_gl_4k.jpg",
+    "bytes": 12041635
    },
    "rough": {
-    "file": "brown_mud_02/brown_mud_02_rough_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_rough_2k.jpg",
-    "bytes": 1662813
+    "file": "brown_mud_02/brown_mud_02_rough_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_rough_4k.jpg",
+    "bytes": 6019577
    },
    "disp": {
-    "file": "brown_mud_02/brown_mud_02_disp_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_disp_2k.jpg",
-    "bytes": 585864
+    "file": "brown_mud_02/brown_mud_02_disp_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_mud_02/brown_mud_02_disp_4k.jpg",
+    "bytes": 1777513
    }
   }
  },
@@ -95,27 +95,27 @@
   "page": "https://polyhaven.com/a/sparse_grass",
   "license": "CC0 1.0",
   "role": "short grass over dirt (terrain A layer)",
-  "resolution": "2k",
+  "resolution": "4k",
   "maps": {
    "diff": {
-    "file": "sparse_grass/sparse_grass_diff_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg",
-    "bytes": 3733797
+    "file": "sparse_grass/sparse_grass_diff_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sparse_grass/sparse_grass_diff_4k.jpg",
+    "bytes": 13803613
    },
    "nor_gl": {
-    "file": "sparse_grass/sparse_grass_nor_gl_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_nor_gl_2k.jpg",
-    "bytes": 5892473
+    "file": "sparse_grass/sparse_grass_nor_gl_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sparse_grass/sparse_grass_nor_gl_4k.jpg",
+    "bytes": 21700368
    },
    "rough": {
-    "file": "sparse_grass/sparse_grass_rough_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_rough_2k.jpg",
-    "bytes": 1729786
+    "file": "sparse_grass/sparse_grass_rough_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sparse_grass/sparse_grass_rough_4k.jpg",
+    "bytes": 6181831
    },
    "disp": {
-    "file": "sparse_grass/sparse_grass_disp_2k.jpg",
-    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_disp_2k.jpg",
-    "bytes": 2312240
+    "file": "sparse_grass/sparse_grass_disp_4k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sparse_grass/sparse_grass_disp_4k.jpg",
+    "bytes": 7042665
    }
   }
  },

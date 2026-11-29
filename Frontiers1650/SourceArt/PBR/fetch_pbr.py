@@ -14,10 +14,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "Frontiers1650-asset-fetch/1.0"}
 # asset id -> (role, resolution)
 ASSETS = {
-    "forest_leaves_04": ("forest floor: pine needles + leaf litter (terrain base layer)", "2k"),
-    "coast_sand_01": ("beach sand (terrain R layer)", "2k"),
-    "brown_mud_02": ("marsh mud (terrain G layer)", "2k"),
-    "sparse_grass": ("short grass over dirt (terrain A layer)", "2k"),
+    "forest_leaves_04": ("forest floor: pine needles + leaf litter (terrain base layer)", "4k"),
+    "coast_sand_01": ("beach sand (terrain R layer)", "4k"),
+    "brown_mud_02": ("marsh mud (terrain G layer)", "4k"),
+    "sparse_grass": ("short grass over dirt (terrain A layer)", "4k"),
     "forest_leaves_02": ("broadleaf leaf litter (alternative forest floor)", "1k"),
     "damp_beach_sand": ("wet sand (shoreline variant)", "1k"),
     "mud_forest": ("trodden mud path", "1k"),

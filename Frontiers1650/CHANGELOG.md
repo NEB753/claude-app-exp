@@ -205,3 +205,11 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
   - All 33 option clicks across the 8 Graphics rows applied without a crash: MSAA 1/2/4/8, r.ShadowQuality 0/2/3/4/5, view distance 0.6/0.8/1.0/1.4, foliage density 0.5/0.75/1, sg.TextureQuality 0-3, FPS counter on/off.
   - The Quality row's preset changes no watched cvar, because the other rows set those at code priority. It only moves the scalability groups that no row overrides.
   - Screenshot: `Saved/Screenshots/menu/menu_graphics.png`.
+- **Menu pages after cloud 390e39f (compact rows):** Graphics (8 rows + Back) and World & Sound (4 rows, 4 waypoints, Return to camp, Back) both fit the board (`Saved/Screenshots/pcvr/menu_*2.png`).
+- **PCVR ground upgrade** (`pcvr_materials.py`, PC only):
+  - The four terrain layers (forest floor, sand, marsh mud, grass/dirt) were re-fetched from Poly Haven at 4K and re-imported (4096; the Quest profile caps them at 2048).
+  - `M_Terrain_VertexBlend` (Island) got a Feature Level Switch on BaseColor and Normal. The ES3_1 path (Quest, mobile preview) is the old graph unchanged.
+  - The SM5/SM6 path adds a close-range detail normal (sand micro relief at 0.37 m; full within 6 m, gone by 22 m) and a 17 m tiling break-up (±12 % brightness drift). Still fully rough.
+  - SM5 PS instructions 856 → 878, samplers 6 → 8.
+  - **Cost at the spawn** (desktop SM5, 72.9 %): frame 6.3 → 6.6 ms, GPU 5.4 → 5.6 ms; texture memory 154 → 242 MB.
+  - Not done: parallax occlusion (see KNOWN_ISSUES), 4K bark and leaf atlases.

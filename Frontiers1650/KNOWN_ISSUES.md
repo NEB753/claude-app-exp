@@ -93,3 +93,7 @@
 - Daub on the photo atlas still reads cool/blue-grey under the sky light.
 - Menu Graphics page: the ninth button (Back) is partly cut off by the bottom of the panel in the desktop screenshot.
 - The Quality row barely changes anything visible on its own. The other rows override its cvars; consider making it set the other rows.
+- PCVR materials, still open:
+  - **Parallax occlusion isn't added.** The ground blends 4 layers per pixel, so POM would multiply the 6–8 samplers by the step count. A one-step bump offset needs the layer UV plumbing reworked. The stone in the building atlas shares one material with everything else, so it needs its own material ID first.
+  - **Bark and leaf atlases are still at their old resolution.** They are composited from photos (`composite_bark_atlas.py`, `composite_leaf_atlas.py`) and need a 4K re-composite and re-import.
+- `/Game/Materials/Terrain/M_Terrain_VertexBlend` (the old flat-ground material, not the island's `/Game/Materials/Island/...` one) fails to compile on SM5: "vector swizzle 'a' is out of bounds" on `float3(VC.r, VC.g, VC.a)`. It showed up when its textures were re-imported. Check whether anything still uses it; delete it or fix the Custom node.

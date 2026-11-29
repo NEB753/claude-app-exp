@@ -71,3 +71,5 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 51 | VR hands (template meshes, skin, curl axes) | **Set in BP, not seen in VR** | `setup_hands.py` | Check curl and wrist offset in VR |
 | 52 | Island ambience recordings | **Imported, partly checked** | `SourceArt/Audio`, `import_ambience.py` | Waves play only near the shore (seen); indoor muffle and marsh bed open |
 | 53 | Menu waypoints (Go to) | **Placed** | `build_settlement.py` | Menu buttons not clicked yet |
+| 54 | PCVR ground (4K layers, detail normal, tiling break-up; PC only) | **Seen (desktop), measured** | `pcvr_materials.py`, `SourceArt/PBR` | +0.3 ms at the spawn; no POM yet; bark/leaf still at old resolution |
+| 55 | Graphics menu test commands | **Run** | `f1650.Menu.Open`, `f1650.Settings.TestGraphics` | 33 clicks, no crash; both pages fit |
