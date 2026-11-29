@@ -33,7 +33,7 @@ LOD_SCREEN = [1.0, 0.35, 0.12]
 
 BUILDINGS = ["SmallHouse", "WattleDaubCottage", "Farmhouse", "GovernorsHouse", "MeetingHouse", "FieldBarn",
              "PalisadeLog", "PalisadeWall", "PalisadeGate", "WatchTower", "Tent", "CookTripod", "Wharf", "BoatShed",
-             "DeadfallLog", "DeadfallLogSmall", "DeadfallBranch", "DeadfallTwigs", "Stump"]
+             "DeadfallLog", "DeadfallLogSmall", "DeadfallBranch", "DeadfallTwigs", "Stump", "Ladder"]
 DOORS = ["SmallHouse", "WattleDaubCottage", "Farmhouse", "GovernorsHouse", "MeetingHouse"]
 
 eal = unreal.EditorAssetLibrary

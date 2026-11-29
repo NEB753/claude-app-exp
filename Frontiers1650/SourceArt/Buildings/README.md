@@ -23,11 +23,11 @@ UE: `Content/Python/import_buildings.py`.
 
 | Mesh | Sheet # | LOD0 / LOD1 / LOD2 tris | Size (m) | Door leaf tris |
 |---|---|---|---|---|
-| `SM_Bld_SmallHouse` | 11 | 724 / 608 / 140 | 7.2×5.8×6.4 | door 84 |
-| `SM_Bld_WattleDaubCottage` | 13 | 928 / 760 / 132 | 6.8×5.5×6.1 | door 84 |
-| `SM_Bld_Farmhouse` | 19 | 926 / 764 / 144 | 9.7×12.3×6.8 | door 84 |
-| `SM_Bld_GovernorsHouse` | 5 | 1286 / 1018 / 100 | 10.1×6.9×8.8 | door 84 |
-| `SM_Bld_MeetingHouse` | 8 | 1044 / 850 / 80 | 11.5×8.1×7.5 | door 84 |
+| `SM_Bld_SmallHouse` | 11 | 1504 / 1030 / 140 | 7.2×5.8×6.4 | door 84 |
+| `SM_Bld_WattleDaubCottage` | 13 | 1728 / 1198 / 132 | 6.8×5.5×6.1 | door 84 |
+| `SM_Bld_Farmhouse` | 19 | 1926 / 1344 / 144 | 9.7×12.3×6.8 | door 84 |
+| `SM_Bld_GovernorsHouse` | 5 | 2632 / 1930 / 100 | 10.1×6.9×8.8 | door 84 |
+| `SM_Bld_MeetingHouse` | 8 | 1532 / 1322 / 80 | 11.5×8.1×7.5 | door 84 |
 | `SM_Bld_FieldBarn` | 20 | 448 / 424 / 68 | 9.7×7.2×7.3 |  |
 | `SM_Bld_PalisadeLog` | 15 | 30 / 22 / 12 | 0.3×0.3×3.2 |  |
 | `SM_Bld_PalisadeWall` | 15 | 350 / 260 / 180 | 4.0×0.4×3.3 |  |
@@ -41,10 +41,25 @@ UE: `Content/Python/import_buildings.py`.
 | `SM_Bld_DeadfallLogSmall` | – | 28 / 20 / 8 | 2.8×0.4×0.3 |  |
 | `SM_Bld_DeadfallBranch` | – | 172 / 48 / 6 | 2.9×2.1×0.1 |  |
 | `SM_Bld_DeadfallTwigs` | – | 56 / 24 / 24 | 0.5×0.7×0.1 |  |
+| `SM_Bld_Ladder` | – | 120 / 88 / 80 | 0.5×1.0×2.6 |  |
 | `SM_Bld_Stump` | – | 62 / 56 / 8 | 1.4×1.4×0.8 |  |
 
 Deadfall (logs, branches, twigs, stumps) is placed on the island by `Island/Tools/gen_deadfall.py` and added to the
 `Island_Vegetation` instance field by `import_buildings.py`.
+
+## Interiors
+The five houses are furnished inside the same mesh (LOD0 and LOD1; LOD2 is the far shell), so a furnished house is
+still one draw call. Layouts follow small English household inventories of c. 1630-60:
+- End-chimney houses (SmallHouse, WattleDaubCottage, Farmhouse): an open firebox in the chimney wall (sooty fireback,
+  cobbled hearth, oak lintel, logs, trammel bar), firewood stack, stool, trestle table with two forms, post bedstead with
+  tick, bolster and coverlet, six-board chest with iron straps, cask, wall shelf with treen bowls. Farmhouse adds a
+  second bed and cask.
+- GovernorsHouse: central stack with back-to-back fireboxes (hall and parlour), lobby entry, boarded loft at 2.4 m on
+  joists with a hatch; `SM_Bld_Ladder` is separate so it can carry the `Climbable` tag (placed at `SOCKET_Ladder`).
+- MeetingHouse: forms in rows either side of a central aisle, communion table, raised pulpit.
+Furniture has box collision (one hull per piece). The door swing and hearth are kept clear; `gen_buildings.py`
+prints `!!` if a piece is in the swing, through a wall or overlapping another.
+Previews: `Previews/<Name>_Interior.png` (roof, gables and loft removed for the render only).
 
 ## Historical choices
 English 1650s building only: earthfast timber frames with clapboard or wattle-and-daub, thatch or riven shingles,
