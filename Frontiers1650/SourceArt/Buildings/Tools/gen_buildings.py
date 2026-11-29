@@ -1282,7 +1282,7 @@ def material():
     t.image = image("T_Buildings_D.png")
     t.image.alpha_mode = "CHANNEL_PACKED"
     nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(t.outputs["Alpha"], bsdf.inputs["Roughness"])
+    bsdf.inputs["Roughness"].default_value = 1.0       # fully rough (atlas alpha now holds height, not roughness)
     n = nt.nodes.new("ShaderNodeTexImage")
     n.image = image("T_Buildings_N.png", True)
     nm = nt.nodes.new("ShaderNodeNormalMap")

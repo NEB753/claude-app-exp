@@ -130,6 +130,13 @@ def tint_match(src, ref, lum=None, con=1.0, keep=0.3):
     return np.clip(L_[..., None] * (hue * (1 - keep) + own * keep), 0, 1)
 
 
+def normalise_height(h):
+    """Centre on 0.5 (the surface plane) using robust percentiles: joints sink, stone faces stand proud."""
+    lo, hi = np.percentile(h, 2), np.percentile(h, 98)
+    hn = np.clip((h - lo) / max(hi - lo, 1e-5), 0, 1)
+    return (0.5 + (hn - np.median(hn)) * 0.9).clip(0, 1).astype(np.float32)
+
+
 def find(folder, keys):
     for f in sorted(os.listdir(folder)):
         lf = f.lower()
@@ -143,6 +150,9 @@ def find(folder, keys):
 def build(size, photos=None, match=True):
     D = np.zeros((size, size, 3), np.float32)
     R = np.full((size, size), 0.9, np.float32)
+    H = np.full((size, size), 0.5, np.float32)      # height for PC parallax: 0.5 = surface plane, flat everywhere ...
+    HEIGHT_STRIPS = ("fieldstone",)                  # ... except these strips
+    HEIGHT_CELLS = ("hearth",)
     N = np.zeros((size, size, 3), np.float32)
     N[...] = (0.5, 0.5, 1.0)
     sheet = Image.open(REF).convert("RGB")
@@ -168,6 +178,7 @@ def build(size, photos=None, match=True):
             dif = find(fd, ["diff", "color", "colour", "albedo", "basecolor"])
             nor = find(fd, ["nor_gl", "normalgl", "normal_gl", "nor"])
             rgh = find(fd, ["rough"])
+            hgt = find(fd, ["height", "disp"])
             if dif:
                 # world_m of photo -> pixels at this atlas density; crop a tile_w x sh window (2 m x 1.5 m)
                 px_per_m = size / L.ATLAS_WORLD_M
@@ -195,6 +206,14 @@ def build(size, photos=None, match=True):
                         gim = gim.rotate(ps["rot"], expand=True)
                     gim = gim.resize(im.size, Image.LANCZOS)
                     rough = seamless(np.asarray(gim.crop((0, 0, tile_w, sh)), np.float32)[..., None] / 255.0, 0.12)[..., 0]
+                if hgt and name in HEIGHT_STRIPS:
+                    him = Image.open(hgt).convert("L")
+                    if ps["rot"]:
+                        him = him.rotate(ps["rot"], expand=True)
+                    him = him.resize(im.size, Image.LANCZOS)
+                    ht = np.asarray(him.crop((0, 0, tile_w, sh)), np.float32) / 255.0
+                    ht = seamless(np.repeat(ht[..., None], 3, 2), 0.12)[..., 0]
+                    H[r0:r1] = np.tile(normalise_height(ht), (1, size // tile_w))
                 notes[name] = "photo:" + os.path.basename(dif)
         if name not in notes:
             # crop the swatch to the tile's aspect (2 m x 1.5 m) so it is scaled uniformly, not stretched
@@ -239,10 +258,14 @@ def build(size, photos=None, match=True):
         N[y0:y1, x0:x1] = height_to_normal(tile, 0.4 * spec["nstr"] * size / 2048.0)
         lum = tile.mean(2)
         R[y0:y1, x0:x1] = np.clip(spec["rough"] + (lum.mean() - lum) * 0.15, 0.3, 1.0)
+        if name in HEIGHT_CELLS:     # no height scan: cobbles from luminance (stones lighter and raised than the joints)
+            H[y0:y1, x0:x1] = normalise_height(gaussian_filter(lum - gaussian_filter(lum, 10, mode="wrap"), 1.0, mode="wrap"))
         notes.setdefault(name, "sheet")
 
     os.makedirs(OUT, exist_ok=True)
-    d8 = np.clip(np.dstack([D, R[..., None]]) * 255 + 0.5, 0, 255).astype(np.uint8)
+    # Alpha = height (PC parallax in M_Buildings_Trim; Quest ignores it). Roughness is no longer stored: the material is
+    # fully rough by neb's direction.
+    d8 = np.clip(np.dstack([D, H[..., None]]) * 255 + 0.5, 0, 255).astype(np.uint8)
     Image.fromarray(d8, "RGBA").save(os.path.join(OUT, "T_Buildings_D.png"), optimize=True)
     n8 = np.clip(N * 255 + 0.5, 0, 255).astype(np.uint8)
     Image.fromarray(n8, "RGB").save(os.path.join(OUT, "T_Buildings_N.png"), optimize=True)
