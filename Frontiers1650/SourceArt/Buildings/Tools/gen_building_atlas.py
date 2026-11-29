@@ -57,16 +57,18 @@ SHEET_CELLS = {
 # Photo sets (folder names under --photos). Each folder holds *_diff*, *_nor_gl* or *_nor*, *_rough* images
 # (Poly Haven names) or *_Color, *_NormalGL, *_Roughness (ambientCG names). world_m = real width of the photo.
 PHOTO_SETS = {   # folder names as downloaded on neb's PC (SourceArt/Buildings/Photo/<folder>, see sources.json there)
-    "clapboard":  dict(folder="clapboard_siding", world_m=2.0, rot=0),      # ambientCG WoodSiding007
-    "vplanks":    dict(folder="vertical_planks", world_m=2.0, rot=0),       # Poly Haven raw_plank_wall
-    "timber":     dict(folder="hewn_timber", world_m=2.0, rot=90),          # Poly Haven rough_wood
-    "bark":       dict(folder="rough_bark", world_m=2.0, rot=90),           # Poly Haven bark_brown_02
-    "fieldstone": dict(folder="fieldstone_wall", world_m=3.0, rot=0),       # Poly Haven rustic_stone_wall
-    "daub":       dict(folder="lime_daub", world_m=2.0, rot=0),             # Poly Haven clay_plaster
-    "thatch":     dict(folder="thatch", world_m=2.0, rot=0),                # ambientCG ThatchedRoof001A
-    "shingles":   dict(folder="wood_shakes", world_m=2.0, rot=0),           # Poly Haven roof_planks (stand-in)
-    "canvas":     dict(folder="linen_canvas", world_m=1.0, rot=0),          # Poly Haven rough_linen
-    "wattle":     dict(folder="wattle", world_m=1.5, rot=0),                # none yet: sheet swatch
+    # world_m: metres the photo's width covers. Colour: the photo's luminance detail (contrast `con`) tinted with the
+    # swatch's hue, keeping `keep` of the photo's own colour, at sRGB luminance `lum` (weathered, Quest-safe albedo).
+    "clapboard":  dict(folder="clapboard_siding", world_m=3.0, rot=0, lum=0.30, con=1.4, keep=0.15),   # ambientCG WoodSiding007 (painted: hue dropped)
+    "vplanks":    dict(folder="vertical_planks", world_m=2.5, rot=90, lum=0.30, con=1.0, keep=0.35),  # Poly Haven raw_plank_wall
+    "timber":     dict(folder="hewn_timber", world_m=2.0, rot=90, lum=0.33, con=1.0, keep=0.35),      # Poly Haven rough_wood
+    "bark":       dict(folder="rough_bark", world_m=2.0, rot=90, lum=0.27, con=1.0, keep=0.4),        # Poly Haven bark_brown_02
+    "fieldstone": dict(folder="fieldstone_wall", world_m=3.0, rot=0, lum=0.38, con=0.9, keep=0.2),    # Poly Haven rustic_stone_wall (blue/red: hue dropped)
+    "daub":       dict(folder="lime_daub", world_m=2.0, rot=0, lum=0.58, con=1.4, keep=0.3),          # Poly Haven clay_plaster
+    "thatch":     dict(folder="thatch", world_m=2.0, rot=0, lum=0.34, con=1.3, keep=0.5),             # ambientCG ThatchedRoof001A
+    "shingles":   dict(folder="wood_shakes", world_m=4.0, rot=0, lum=0.30, con=1.0, keep=0.3),        # Poly Haven roof_planks (riven boards down the slope)
+    "canvas":     dict(folder="linen_canvas", world_m=1.0, rot=0, lum=0.52, con=1.6, keep=0.4),       # Poly Haven rough_linen
+    "wattle":     dict(folder="wattle", world_m=1.5, rot=0),                                          # none yet: sheet swatch
 }
 PHOTO_CELLS = {"endgrain": "log_end_grain", "iron": "wrought_iron", "rust": "wrought_iron", "earth": "packed_earth"}
 
@@ -111,6 +113,21 @@ def match_colour(src, ref):
         s, r = src[..., c], ref[..., c]
         out[..., c] = (s - s.mean()) / (s.std() + 1e-5) * r.std() + r.mean()
     return np.clip(out, 0, 1)
+
+
+def tint_match(src, ref, lum=None, con=1.0, keep=0.3):
+    """Photo luminance detail at the swatch's hue: robust to painted or oddly coloured photos, unlike per-channel
+    transfer. lum: target mean sRGB luminance (default the swatch's); con scales the photo's own contrast."""
+    w = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    sl, rl = src @ w, ref @ w
+    target = rl.mean() if lum is None else lum
+    detail = np.clip((sl - sl.mean()) / (sl.std() + 1e-5), -2.0, 2.5)    # no black gaps
+    std = min(sl.std(), 0.16) * con
+    L_ = np.clip(target + detail * std, target * 0.4, 0.95)            # gaps stay dark brown, not black
+    hue = ref.reshape(-1, 3).mean(0) / (rl.mean() + 1e-5)
+    own = src / (sl[..., None] + 1e-4)
+    own = own / (own.reshape(-1, 3).mean(0) + 1e-5) * hue      # photo hue variation around the swatch hue
+    return np.clip(L_[..., None] * (hue * (1 - keep) + own * keep), 0, 1)
 
 
 def find(folder, keys):
@@ -162,7 +179,7 @@ def build(size, photos=None, match=True):
                 tile = to_f(im.crop((0, 0, tile_w, sh)))
                 tile = seamless(tile, 0.12)
                 if match:
-                    tile = match_colour(tile, ref)
+                    tile = tint_match(tile, ref, ps.get("lum"), ps.get("con", 1.0), ps.get("keep", 0.3))
                 if nor:
                     nim = Image.open(nor).convert("RGB")
                     if ps["rot"]:

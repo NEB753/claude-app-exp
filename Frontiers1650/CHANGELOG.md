@@ -151,3 +151,6 @@ Environment: creator's PC, UE 5.7.4. `Build.bat Frontiers1650Editor Win64 Develo
 - Houses are seated on the highest ground under their inner footprint, so the plank floor (2 cm above the origin) is no longer buried by terrain. `house_interior` shows the floor and the cobbled hearthstone.
 - `M_Buildings_Trim` is saved with *used with instanced static meshes*: the deadfall HISMs use it, and cooked builds need the flag.
 - **Not tested:** swinging a door or gate leaf by hand (needs VR or PIE with motion controllers), climbing the ladder, Quest.
+
+## 0.1.6-dev — 2026-11-29 — photo building atlas
+- `T_Buildings_D/N` rebuilt at 4096 from the CC0 photo sets in `SourceArt/Buildings/Photo` (listed in ASSET_ATTRIBUTION.md). Colour now keeps each photo's light/dark detail but takes its hue from neb's swatch at weathered, darker values (thatch and canvas were over-bright; the painted siding and blue/red stone photos no longer show their paint). Checked in Cycles previews only; needs re-import in Unreal.
