@@ -43,6 +43,10 @@ public:
 	/** Stand the board upright Distance in front of the head, facing it, a little below eye level. */
 	void PlaceInFrontOf(const FVector& HeadLocation, float HeadYaw);
 
+	/** Keep re-placing in front of Head every frame (also while paused) until Head is 1 m above Origin, i.e. the
+	 *  headset reports a real pose; then stop. The start menu opens before that (0.3.34). */
+	void FollowHeadUntilTracked(USceneComponent* Head, USceneComponent* Origin);
+
 	/** Laser the menu uses; the actor sizes the beam to the pointer's current hit each frame. */
 	void SetPointer(UWidgetInteractionComponent* InPointer, UStaticMeshComponent* InBeam);
 
@@ -52,6 +56,9 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	TWeakObjectPtr<USceneComponent> FollowHead;
+	TWeakObjectPtr<USceneComponent> FollowOrigin;
+	int32 FollowFrames = 0;
 	TWeakObjectPtr<UWidgetInteractionComponent> Pointer;
 	TWeakObjectPtr<UStaticMeshComponent> Beam;
 	bool bMenuVisible = true;

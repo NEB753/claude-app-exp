@@ -75,9 +75,26 @@ void AFrontiersMenuActor::SetPointer(UWidgetInteractionComponent* InPointer, USt
 	Beam = InBeam;
 }
 
+void AFrontiersMenuActor::FollowHeadUntilTracked(USceneComponent* Head, USceneComponent* Origin)
+{
+	FollowHead = Head;
+	FollowOrigin = Origin;
+	FollowFrames = 900;   // ~10 s at 90 Hz
+}
+
 void AFrontiersMenuActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (FollowFrames > 0 && FollowHead.IsValid() && FollowOrigin.IsValid())
+	{
+		--FollowFrames;
+		const FVector H = FollowHead->GetComponentLocation();
+		PlaceInFrontOf(H, FollowHead->GetComponentRotation().Yaw);
+		if (H.Z - FollowOrigin->GetComponentLocation().Z > 100.f)
+		{
+			FollowFrames = 0;
+		}
+	}
 
 	UWidgetInteractionComponent* P = Pointer.Get();
 	UStaticMeshComponent* B = Beam.Get();

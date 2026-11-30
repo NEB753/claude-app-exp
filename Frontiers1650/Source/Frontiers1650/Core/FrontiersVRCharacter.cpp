@@ -853,24 +853,12 @@ void AFrontiersVRCharacter::OpenMenu(EFrontiersMenuPage Page)
 	GetWorldTimerManager().ClearTimer(MessageTimer);
 	MenuActor->SetMenuVisible(true);
 	MenuActor->PlaceInFrontOf(Camera->GetComponentLocation(), Camera->GetComponentRotation().Yaw);
-	// 0.3.30 (neb's PCVR test: the start menu sat at knee height): the start menu opens before the headset reports a
-	// pose, when the camera is still at the floor-level VR origin. While the head is less than 1 m above the origin,
-	// keep re-placing the menu (5 Hz, up to 10 s) until a real head height arrives.
+	// 0.3.34: the start menu opens (and pauses the game) before the headset reports a pose, with the camera still at
+	// the floor-level origin; a timer can't fix that because timers stop while paused, so the menu actor itself follows
+	// the head each frame until it is 1 m up.
 	if (UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
 	{
-		MenuPlaceTries = 0;
-		GetWorldTimerManager().SetTimer(MenuPlaceTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
-		{
-			const float HeadAboveFloor = Camera->GetComponentLocation().Z - VROrigin->GetComponentLocation().Z;
-			if (MenuActor && MenuActor->IsHidden() == false)
-			{
-				MenuActor->PlaceInFrontOf(Camera->GetComponentLocation(), Camera->GetComponentRotation().Yaw);
-			}
-			if (HeadAboveFloor > 100.f || ++MenuPlaceTries > 50)
-			{
-				GetWorldTimerManager().ClearTimer(MenuPlaceTimer);
-			}
-		}), 0.2f, true);
+		MenuActor->FollowHeadUntilTracked(Camera, VROrigin);
 	}
 
 	if (UFrontiersMenuWidget* Menu = MenuActor->GetMenu())

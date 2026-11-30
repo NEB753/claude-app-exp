@@ -59,6 +59,10 @@ def build():
     for name, vt in ACTIONS:
         a = asset(name, unreal.InputAction, unreal.InputAction_Factory())
         a.set_editor_property("value_type", vt)
+        try:   # OpenXR wants a unique localized description per action (all empty -> warnings, falls back to FName)
+            a.set_editor_property("action_description", unreal.Text(name[3:]))
+        except Exception as e:  # noqa: BLE001
+            log("%s description not set: %s" % (name, e))
         if name in ("IA_TriggerLeft", "IA_TriggerRight", "IA_Menu"):
             try:
                 a.set_editor_property("trigger_when_paused", True)
