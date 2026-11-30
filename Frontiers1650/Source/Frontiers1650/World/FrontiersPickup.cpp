@@ -21,8 +21,8 @@ AFrontiersPickup::AFrontiersPickup()
 	// Never simulating when loaded or spawned: BeginPlay's guard turns physics on once the ground has collision.
 	Mesh->BodyInstance.bSimulatePhysics = false;
 	Mesh->BodyInstance.bUseCCD = true;
-	Mesh->BodyInstance.bOverrideMaxDepenetrationVelocity = true;
-	Mesh->BodyInstance.MaxDepenetrationVelocity = MaxDepenetrationSpeed;
+	Mesh->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);   // 5.7: the fields are protected; use the setters
+	Mesh->BodyInstance.SetMaxDepenetrationVelocity(MaxDepenetrationSpeed);
 	SetRootComponent(Mesh);
 
 	Grip = CreateDefaultSubobject<UGrabbableComponent>(TEXT("Grip"));
@@ -178,8 +178,8 @@ void AFrontiersPickup::ApplyMesh()
 		Mesh->SetMassOverrideInKg(NAME_None, MassKg, true);
 	}
 	Mesh->BodyInstance.bUseCCD = true;
-	Mesh->BodyInstance.bOverrideMaxDepenetrationVelocity = true;
-	Mesh->BodyInstance.MaxDepenetrationVelocity = MaxDepenetrationSpeed;
+	Mesh->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);   // 5.7: the fields are protected; use the setters
+	Mesh->BodyInstance.SetMaxDepenetrationVelocity(MaxDepenetrationSpeed);
 	// Grip point at the middle of the mesh; with surface distance on, reach is measured to the collision, not here.
 	Grip->SetRelativeLocation(PickupMesh->GetBounds().Origin);
 }

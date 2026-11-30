@@ -503,6 +503,122 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650Fly(TEXT("f1650.Fly"), TEXT("Pl
 		C->SetActorRotation(FRotator(0.f, Yaw, 0.f));
 		UE_LOG(LogTemp, Log, TEXT("f1650.Fly %s yaw %.0f pitch %.0f"), *L.ToCompactString(), Yaw, Pitch);
 	}));
+
+// f1650.Chop.Test [Hits=14] [Damage=25]   the code path an axe swing takes (ApplyPointDamage with an Axe-tagged causer):
+// the nearest choppable tree instance to the player becomes an AFrontiersTree, then one hit every 0.5 s at 80 cm up the
+// trunk until it falls; logs every step and where the tree lies 10 s after the last hit.
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Core/FrontiersTypes.h"
+#include "World/FrontiersInstanceField.h"
+#include "World/FrontiersTree.h"
+#include "Engine/DamageEvents.h"
+static FAutoConsoleCommandWithWorldAndArgs GF1650ChopTest(TEXT("f1650.Chop.Test"), TEXT("Axe-hit the nearest choppable tree until it falls"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APawn* P = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+		if (!P) return;
+		const int32 Hits = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 14;
+		const float Damage = Args.Num() > 1 ? FCString::Atof(*Args[1]) : 25.f;
+		const FVector L = P->GetActorLocation();
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AActor* Axe = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(L), SP);
+		if (!Axe) return;
+		Axe->Tags.Add(FrontiersTags::Axe);
+		// candidates: every instance within 60 m, nearest first
+		struct FCand { AFrontiersInstanceField* F; UHierarchicalInstancedStaticMeshComponent* C; int32 I; FVector At; float D; };
+		TArray<FCand> Cands;
+		for (TActorIterator<AFrontiersInstanceField> It(World); It; ++It)
+		{
+			TArray<UHierarchicalInstancedStaticMeshComponent*> Comps;
+			It->GetComponents(Comps);
+			for (UHierarchicalInstancedStaticMeshComponent* C : Comps)
+			{
+				for (const int32 I : C->GetInstancesOverlappingSphere(L, 6000.f, true))
+				{
+					FTransform T;
+					if (C->GetInstanceTransform(I, T, true))
+					{
+						Cands.Add({*It, C, I, T.GetLocation(), static_cast<float>(FVector::Dist2D(T.GetLocation(), L))});
+					}
+				}
+			}
+		}
+		Cands.Sort([](const FCand& A, const FCand& B) { return A.D < B.D; });
+		FVector Base = FVector::ZeroVector;
+		float Got = 0.f;
+		int32 Tried = 0;
+		for (const FCand& K : Cands)
+		{
+			if (++Tried > 400) break;
+			FHitResult H;
+			H.Component = K.C;
+			H.Item = K.I;
+			H.ImpactPoint = K.At + FVector(0.f, 0.f, 80.f);
+			H.Location = H.ImpactPoint;
+			H.ImpactNormal = (L - K.At).GetSafeNormal2D();
+			H.HitObjectHandle = FActorInstanceHandle(K.F);
+			Got = UGameplayStatics::ApplyPointDamage(K.F, Damage, -H.ImpactNormal, H, nullptr, Axe, UDamageType::StaticClass());
+			if (Got > 0.f)
+			{
+				Base = K.At;
+				UE_LOG(LogTemp, Log, TEXT("f1650.Chop.Test: instance %d of %s (%s) at %.0f m became a tree; first hit %.1f"),
+					K.I, *K.F->GetName(), *K.C->GetName(), K.D / 100.f, Got);
+				break;
+			}
+		}
+		if (Got <= 0.f)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("f1650.Chop.Test: no choppable instance answered (%d candidates within 60 m, %d tried)"), Cands.Num(), Tried);
+			Axe->Destroy();
+			return;
+		}
+		AFrontiersTree* Tree = nullptr;
+		float Best = 1e9f;
+		for (TActorIterator<AFrontiersTree> It(World); It; ++It)
+		{
+			const float D = FVector::Dist2D(It->GetActorLocation(), Base);
+			if (D < Best) { Best = D; Tree = *It; }
+		}
+		if (!Tree)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("f1650.Chop.Test: no AFrontiersTree near the hit"));
+			return;
+		}
+		TWeakObjectPtr<AFrontiersTree> WTree(Tree);
+		TWeakObjectPtr<AActor> WAxe(Axe);
+		TSharedRef<int32> N = MakeShared<int32>(1);
+		TSharedRef<FTimerHandle> Hd = MakeShared<FTimerHandle>();
+		World->GetTimerManager().SetTimer(*Hd, FTimerDelegate::CreateLambda([WTree, WAxe, N, Hd, Hits, Damage, Base, L, World]()
+		{
+			AFrontiersTree* T = WTree.Get();
+			if (!T || !WAxe.IsValid() || T->IsFelled() || *N >= Hits)
+			{
+				World->GetTimerManager().ClearTimer(*Hd);
+				UE_LOG(LogTemp, Log, TEXT("f1650.Chop.Test: %d hits, felled %d, progress %.2f"), *N, T ? T->IsFelled() : 0, T ? T->GetChopProgress() : -1.f);
+				FTimerHandle After;
+				World->GetTimerManager().SetTimer(After, FTimerDelegate::CreateLambda([WTree]()
+				{
+					if (AFrontiersTree* T2 = WTree.Get())
+					{
+						FVector O, E;
+						T2->GetActorBounds(false, O, E);
+						UE_LOG(LogTemp, Log, TEXT("f1650.Chop.Test: 10 s later: felled %d, bounds centre %s extent %s"), T2->IsFelled(), *O.ToCompactString(), *E.ToCompactString());
+					}
+				}), 10.f, false);
+				if (WAxe.IsValid()) WAxe->Destroy();
+				return;
+			}
+			FHitResult H;
+			H.ImpactPoint = Base + FVector(0.f, 0.f, 80.f) + (L - Base).GetSafeNormal2D() * 10.f;
+			H.Location = H.ImpactPoint;
+			H.ImpactNormal = (L - Base).GetSafeNormal2D();
+			H.HitObjectHandle = FActorInstanceHandle(T);
+			const float D = UGameplayStatics::ApplyPointDamage(T, Damage, -H.ImpactNormal, H, nullptr, WAxe.Get(), UDamageType::StaticClass());
+			++*N;
+			UE_LOG(LogTemp, Log, TEXT("f1650.Chop.Test: hit %d dealt %.1f, progress %.2f"), *N, D, T->GetChopProgress());
+		}), 0.5f, true);
+	}));
 #endif
 
 #undef LOCTEXT_NAMESPACE
