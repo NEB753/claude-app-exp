@@ -828,3 +828,11 @@ effects"; "seamless tileable textures ... so it doesn't look like I'm looking at
 - **Foliage Types:** `make_foliage_types.build()` made 47 Foliage Types and linked 910 sets across 2 fields; level saved (map 1.05 MB).
 - Before/after: `Docs/Screenshots/update1_camp_roofs_ground.jpg`. The ground shots are at eye height and 10 m; a 50 m top-down view needs camera pitch, which `f1650.Fly` doesn't apply to the VR pawn.
 
+## Update 1 packaged — 2026-11-30
+- `Tools/package_win64.ps1`: "BUILD SUCCESSFUL", 5.3 min (iterative), cook 973 packages with 0 errors and the 3 known harmless warnings; 1.20 GB.
+- **Packaged smoke test** (-nohmd, `?NewGame`): RTX 4050, map loads in 3.4 s, island instances from cache in 2.4 s. "Startup hold: 0.00 s (ground ready, 0 PSOs still to compile; pawn Z 94, ground Z 4)". 0 errors. The fire pit is visible and the greybox cone is gone.
+- **Fixed in the same update:** the menu's paper, fonts and sounds weren't cooked, because nothing references them except by path, so the packaged title screen fell back to a plain font. DefaultGame.ini now always cooks /Game/UI and /Game/Audio/UI.
+  - Repackaged in 1.3 min. The packaged title screen shows the paper leaf with IM FELL type.
+  - Only "/Game/UI/Fonts/Font_Fell" is still reported missing, which is expected: the widget falls back to the runtime composite font.
+- The desktop shortcut "Frontiers 1650" still points at `Builds\Windows\Frontiers1650.exe`.
+
