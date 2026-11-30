@@ -121,4 +121,7 @@
 - **Water flow:** the water uses M_Water's world-space ripples, so it doesn't visibly flow downstream yet. The ribbon's UV V runs downstream and vertex G holds flow speed, ready for a flow-panning material.
 - **Far LODs:** beyond ~1 km a terrain tile LOD1+ may cover parts of the channel. The tile LOD0 range is ~1.25 km, so this is not expected to be visible.
 - **Drink volumes:** `AWaterSource` boxes are 6 m long and follow the course in straight pieces, so tight bends leave small gaps at the bank.
-
+- Creek water (MI_Creek_Water) reads grey-silver with bright ripple blobs instead of dark tea-coloured blackwater (desktop, 2026-11-29).
+- The creek ground chunks' forest-floor texture looks stretched and smeared on the steep banks.
+- The leaf-litter patches look somewhat regular (soft ovals) at a distance.
+- The editor crashed on quit after a long Python session ("Object is not packaged: ModeManagerInteractiveToolsContext"). The save had already finished, so no data was lost.

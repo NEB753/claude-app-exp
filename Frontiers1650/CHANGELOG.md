@@ -325,3 +325,34 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
   - ~22,500 patches within 350 m of the camp on forest floor, typed by the nearest tree, kept off the camp, the creek and slopes.
   - `import_litter.py` adds them to Island_Vegetation, culled at 22-30 m with no shadows.
 
+## 0.3.7 / 0.3.8 (imported on the PC) — 2026-11-29 — creek, leafy shrubs, litter
+- **Ran** (via `run_creek_shrubs_litter.py`, VerticalSlice open): `import_creek.build()`, `reimport_shrubs.build()`, `import_litter.build()`. All three completed without script changes.
+  - **Creek:** SM_Isl_02_12 re-imported (4 LODs); 10 creek chunks + SM_Creek_Water; 63 drink volumes; Waypoint_Creek; Creek_* vegetation sets added. Island_Vegetation 171,847 instances. Creek 380 m; water 6,072 tris; chunk LOD0 5.3k–9.1k tris.
+  - **Shrubs:** leaf atlas re-imported with alpha-coverage mips. RedBay, WaxMyrtle, Yaupon and Fern re-imported with their existing materials.
+  - **Litter:** 4 sets (Mixed, Oak, Pine, Sweetgum) added; Island_Vegetation 194,295 instances.
+  - The editor crashed on quit, *after* the level was saved (level-editor mode-manager ensure, then "Object is not packaged: ModeManagerInteractiveToolsContext"). The assets and map were saved before it.
+- **Seen** (desktop `-game`; `Docs/Screenshots/creek_*`, `shrubs_*`, `litter_*`):
+  - **Creek:** no cracks or seams between the creek mesh and the terrain in the bank and log views.
+    - The water reads grey-silver with bright ripple blobs, not dark tea-coloured blackwater.
+    - The banks are dark mud with forest-floor litter on top.
+    - The ground on the creek chunks looks smeared and stretched on the slopes.
+    - The log crossings are present. I didn't walk across: the desktop pawn can't be driven from these scripted runs.
+  - **Shrubs:** wax myrtle, yaupon and red bay are leafy close up and at ~30 m (bare-stem issue fixed). The fern stands upright.
+  - **Litter:** soft, pale oval patches on the forest floor. No floating edges or z-fighting seen; at a distance the patches look slightly regular.
+  - **DebugSpawn note:** in dense forest the default high trace lands on the tree canopy, so the creek shots use the trace-height option (`X_Y_Yaw_300`).
+- **Measured** (desktop SM5, 72.9 %):
+
+  | Where | Frame | GPU | Draws | Tris | Texture 2D |
+  |---|---|---|---|---|---|
+  | Spawn, before (0.3.6) | 6.5 ms | 5.67 | 580 | 254k | 309 MB |
+  | Spawn, after | 6.5 ms | 5.62 | 620 | 260k | 351 MB |
+  | Creek | 8.1 ms | 7.24 | 502 | 320k | 348 MB |
+
+- **Quest ES3.1 preview** (Quest 2 profile; GPU = PC iGPU):
+
+  | Where | Draws | Prepass / base / shadow | Tris | GPU |
+  |---|---|---|---|---|
+  | Spawn | 282 (was 280) | 113 / 117 / 43 | 251k | 4.3 ms |
+  | Creek | 323 | 129 / 129 / 55 | 238k | 6.1 ms |
+
+  No material compile errors in the ES3.1 warm-up or profile logs.
