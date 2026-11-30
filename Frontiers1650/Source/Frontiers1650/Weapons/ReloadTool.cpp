@@ -3,6 +3,7 @@
 #include "Interaction/GrabbableComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 
 AReloadTool::AReloadTool()
@@ -14,6 +15,33 @@ AReloadTool::AReloadTool()
 	Tip->SetCollisionProfileName(TEXT("OverlapAllDynamic"));
 	Tip->SetGenerateOverlapEvents(true);
 	Tip->SetCanEverAffectNavigation(false);
+}
+
+void AReloadTool::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	ApplyArt();
+}
+
+void AReloadTool::BeginPlay()
+{
+	Super::BeginPlay();
+	ApplyArt();
+}
+
+void AReloadTool::ApplyArt()
+{
+	if (!ArtMesh)
+	{
+		return;
+	}
+	bUseRegistryMesh = false;
+	if (Mesh->GetStaticMesh() != ArtMesh)
+	{
+		Mesh->SetStaticMesh(ArtMesh);
+	}
+	Mesh->SetRelativeScale3D(FVector::OneVector);
+	Tip->SetRelativeLocation(ArtTipLocal);
 }
 
 FString AReloadTool::GetInteractionHint_Implementation() const
