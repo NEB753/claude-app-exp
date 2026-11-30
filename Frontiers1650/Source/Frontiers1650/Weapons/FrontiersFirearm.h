@@ -128,6 +128,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Firearm")
 	FString DescribeState() const;
 
+	/** Test path (f1650.Gun.Test): 0 rest, 1 pan cover open, 2 serpentine down / cocked (held, no reset),
+	 *  3 loaded + primed (+ match lit) and the trigger pulled without a hand. Logs the lock pose. */
+	void DebugLockStage(int32 Stage);
+
 	/** Called by fires / match sources. */
 	UFUNCTION(BlueprintCallable, Category = "Firearm")
 	void LightMatch();
@@ -166,6 +170,8 @@ private:
 	void SetPanCover(bool bOpen);
 	void IgnitePan();
 	void Discharge();
+	/** The trigger's work once the wrist hand is known to be on it. */
+	void PullTrigger();
 	void SlowTick();
 	void UpdateLockVisuals();
 	void UpdateSlowTimer();

@@ -122,6 +122,7 @@ def set_props(bp_path, props):
 
 
 def build():
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
     mat = material()
     m = import_meshes(mat)
     meta = json.load(open(os.path.join(FBX, "guns_meta.json")))
@@ -163,7 +164,8 @@ def build():
                     a.set_editor_property("serpentine_fire_pitch", -45.0)
                     a.set_editor_property("pan_cover_hinge", unreal.Vector(2.2, 0.0, -0.6))
                     a.set_editor_property("pan_cover_open_rotation", unreal.Rotator(0.0, -70.0, 0.0))
-            a.rerun_construction_scripts()
+            if hasattr(a, "rerun_construction_scripts"):   # not exposed on Actor in 5.7 Python
+                a.rerun_construction_scripts()
             n += 1
         elif isinstance(a, unreal.ReloadTool):
             art = {unreal.RamrodTool: ("SM_Kit_Ramrod", unreal.Vector(0, 0, 55.0)),
@@ -173,7 +175,8 @@ def build():
                 if a.get_class() == cls.static_class() and mesh_name in m:
                     a.set_editor_property("art_mesh", m[mesh_name])
                     a.set_editor_property("art_tip_local", tip_v)
-            a.rerun_construction_scripts()
+            if hasattr(a, "rerun_construction_scripts"):   # not exposed on Actor in 5.7 Python
+                a.rerun_construction_scripts()
             n += 1
     log("%d placed guns/tools refreshed; save the level to keep it" % n)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()

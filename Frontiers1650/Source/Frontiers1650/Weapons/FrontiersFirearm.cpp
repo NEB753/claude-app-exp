@@ -191,6 +191,11 @@ void AFrontiersFirearm::Step(EReloadStep S, bool bHaptic)
 {
 	OnReloadStep.Broadcast(this, S);
 	ReceiveReloadStep(S);
+	UE_LOG(LogTemp, Verbose, TEXT("%s step %s"), *GetName(), *StaticEnum<EReloadStep>()->GetNameStringByValue(static_cast<int64>(S)));
+	if (S == EReloadStep::Fired || S == EReloadStep::Click)
+	{
+		UE_LOG(LogTemp, Log, TEXT("%s: %s"), *GetName(), S == EReloadStep::Fired ? TEXT("FIRED") : TEXT("click (no shot)"));
+	}
 	if (bHaptic) PulseHeldHands(0.25f, 0.03f);
 	if (LoadStepSound && S != EReloadStep::Fired)
 	{
@@ -434,7 +439,12 @@ void AFrontiersFirearm::OnTriggerPressed_Implementation(UFrontiersHandComponent*
 {
 	// Only the hand on the wrist works the trigger.
 	if (!Hand || WristGrip->GetHoldingHand() != Hand || bIgnitionPending) return;
+	PullTrigger();
+}
 
+void AFrontiersFirearm::PullTrigger()
+{
+	if (bIgnitionPending) return;
 	if (LockClickSound) UGameplayStatics::PlaySoundAtLocation(this, LockClickSound, PanZone->GetComponentLocation(), 0.5f);
 
 	if (State.Condition <= 0.f)
@@ -610,4 +620,53 @@ void AFrontiersFirearm::PostRestoreFromSave()
 FString AFrontiersFirearm::GetInteractionHint_Implementation() const
 {
 	return DescribeState();
+}
+
+void AFrontiersFirearm::DebugLockStage(int32 Stage)
+{
+	GetWorldTimerManager().ClearTimer(SerpentineResetTimer);
+	bSerpentineDown = false;
+	if (Stage == 0)
+	{
+		State.bPanCoverOpen = false;
+		State.bCocked = false;
+	}
+	else if (Stage == 1)
+	{
+		State.bPanCoverOpen = true;
+	}
+	else if (Stage == 2)
+	{
+		if (Lock == EFirearmLock::Matchlock) bSerpentineDown = true;
+		else State.bCocked = true;
+	}
+	else
+	{
+		State.bPowder = true;
+		State.bBall = true;
+		State.RamStrokes = 3;
+		State.bPanPrimed = true;
+		State.Condition = 1.f;
+		if (Lock == EFirearmLock::Matchlock)
+		{
+			State.bMatchLit = true;
+			State.MatchSecondsLeft = 600.f;
+			State.bPanCoverOpen = true;
+		}
+		else
+		{
+			State.bCocked = true;
+			State.bPanCoverOpen = false;
+		}
+		UpdateLockVisuals();
+		PullTrigger();
+		GetWorldTimerManager().ClearTimer(SerpentineResetTimer);   // hold the fired pose for the shot
+		if (Lock == EFirearmLock::Matchlock) bSerpentineDown = true;
+	}
+	UpdateLockVisuals();
+	const FVector Tip = SerpentineMesh->GetComponentTransform().TransformPosition(MatchTipLocal);
+	UE_LOG(LogTemp, Log, TEXT("f1650.Gun.Test %s stage %d: serpentine/cock pitch %.0f, pan cover %s, match tip to pan %.1f cm, cover open %d, cocked %d, %s"),
+		Lock == EFirearmLock::Matchlock ? TEXT("matchlock") : TEXT("flintlock"), Stage,
+		SerpentineMesh->GetRelativeRotation().Pitch, *PanCoverMesh->GetRelativeRotation().ToCompactString(),
+		FVector::Dist(Tip, PanZone->GetComponentLocation()), State.bPanCoverOpen, State.bCocked, *DescribeState());
 }

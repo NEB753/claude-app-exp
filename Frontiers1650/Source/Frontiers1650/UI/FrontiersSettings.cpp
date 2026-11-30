@@ -619,6 +619,58 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650ChopTest(TEXT("f1650.Chop.Test"
 			UE_LOG(LogTemp, Log, TEXT("f1650.Chop.Test: hit %d dealt %.1f, progress %.2f"), *N, D, T->GetChopProgress());
 		}), 0.5f, true);
 	}));
+// f1650.Gun.Test <matchlock|flintlock> <stage 0..3>   put the nearest gun of that lock 70 cm in front of the camera,
+// side-on, and set its lock pose (AFrontiersFirearm::DebugLockStage); stage 3 loads, primes and pulls the trigger.
+#include "Weapons/FrontiersFirearm.h"
+static FAutoConsoleCommandWithWorldAndArgs GF1650GunTest(TEXT("f1650.Gun.Test"), TEXT("Pose / fire the nearest matchlock or flintlock"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APawn* P = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+		if (!P || Args.Num() < 2) return;
+		const bool bFlint = Args[0].StartsWith(TEXT("f"));
+		const int32 Stage = FCString::Atoi(*Args[1]);
+		UCameraComponent* Cam = P->FindComponentByClass<UCameraComponent>();
+		const FVector Eye = Cam ? Cam->GetComponentLocation() : P->GetActorLocation();
+		const FRotator View = Cam ? Cam->GetComponentRotation() : P->GetActorRotation();
+		AFrontiersFirearm* Best = nullptr;
+		float BestD = 1e12f;
+		for (TActorIterator<AFrontiersFirearm> It(World); It; ++It)
+		{
+			if ((It->Lock == EFirearmLock::Flintlock) != bFlint) continue;
+			const float D = FVector::DistSquared(It->GetActorLocation(), Eye);
+			if (D < BestD) { BestD = D; Best = *It; }
+		}
+		if (!Best)
+		{
+			// none placed (the slice has no flintlock): spawn the Blueprint
+			const TCHAR* Path = bFlint ? TEXT("/Game/Blueprints/Weapons/BP_Firearm_Flintlock.BP_Firearm_Flintlock_C")
+			                           : TEXT("/Game/Blueprints/Weapons/BP_Firearm_Matchlock.BP_Firearm_Matchlock_C");
+			if (UClass* Cls = LoadClass<AFrontiersFirearm>(nullptr, Path))
+			{
+				FActorSpawnParameters SP;
+				SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				Best = World->SpawnActor<AFrontiersFirearm>(Cls, FTransform(Eye + FVector(0.f, 0.f, 200.f)), SP);
+			}
+			if (!Best)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("f1650.Gun.Test: no %s in the level and none could be spawned"), bFlint ? TEXT("flintlock") : TEXT("matchlock"));
+				return;
+			}
+			UE_LOG(LogTemp, Log, TEXT("f1650.Gun.Test: spawned %s"), *Best->GetName());
+		}
+		if (Stage == 0)
+		{
+			TArray<UPrimitiveComponent*> Prims;
+			Best->GetComponents(Prims);
+			for (UPrimitiveComponent* C : Prims) C->SetSimulatePhysics(false);
+			// side-on: the barrel across the view, lock (right side of the gun) toward the camera
+			const FVector Fwd = View.Vector().GetSafeNormal2D();
+			const FRotator Yaw(0.f, View.Yaw + 90.f, 0.f);
+			Best->SetActorLocationAndRotation(Eye + Fwd * 70.f + FVector(0.f, 0.f, -15.f), Yaw, false, nullptr, ETeleportType::TeleportPhysics);
+			UE_LOG(LogTemp, Log, TEXT("f1650.Gun.Test: %s placed in front of the camera"), *Best->GetName());
+		}
+		Best->DebugLockStage(Stage);
+	}));
 #endif
 
 #undef LOCTEXT_NAMESPACE
