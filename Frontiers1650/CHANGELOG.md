@@ -864,3 +864,29 @@ effects"; "seamless tileable textures ... so it doesn't look like I'm looking at
 - **Settings page:** "Run: click left stick to toggle" became "Run: stick click toggles", now on one line. The page title "Of Comfort & Controls" still wraps onto two lines.
 - Shots: `update2_details_before_after.jpg` and `update2_settings_page.jpg`.
 
+## Update 2 (PC), part 2 — 2026-11-30 — period props placed
+- **Props:** 12 CC0 Poly Haven models, fetched by `SourceArt/Props/fetch_props.py` (raw files in the gitignored `_raw/`):
+  - buckets: wooden_bucket_02 and _01;
+  - stool: wooden_stool_02 (a low 27 x 18 x 18 cm stool);
+  - crocks: planter_pot_clay and ceramic_pot;
+  - wooden_bowl_02, carved_wooden_plate, wooden_spoon, wicker_basket_01;
+  - cask: wine_barrel_01;
+  - candlestick: wooden_candlestick;
+  - plank chest: wooden_crate_01.
+  - billet uses the game's SM_Bld_DeadfallLogSmall; chopping_block uses SM_Bld_Stump.
+  - Left out as wrong for 1585-1650: jug_01 (floral china), the steel drums, a turned-leg stool and the 100k-triangle treasure chest.
+- **`import_props.py`:**
+  - The legacy FBX importer with Combine Meshes is needed: Interchange split the hoops, handles and lids into separate meshes, so only one part of each got placed.
+  - LOD0 is reduced toward 5k triangles and 2 more LODs added. The candlestick came in at 199,492 triangles; LOD0 is now 9,974.
+  - NDOP26 hulls added; props_manifest.json filled.
+- **`place_props.build()`:** 84 props: cook 19, houses 40, yard 15, tents 6, wharf 4. Three bugs in it, fixed:
+  1. Every ground trace started inside SkyDome, a huge Engine sphere with simple collision, so every prop floated at its trace start, 1.5-4 m up. It now ignores the sky dome and traces complex.
+  2. Outdoor traces started 2.5 m up and landed on the cook tripod and barn eaves. They now start 60 cm up; houses and the wharf keep the higher start.
+  3. "Lying" billets were pitched 90 degrees, which stood this already-horizontal log mesh on end. The script now keeps the longest axis horizontal.
+  - It runs after the terrain collision answers (`import_props.place_deferred`).
+  - Heights checked afterwards: tents 4-8 cm; cook props 6-11 cm, with the billet heap up to 82; house floors and furniture 0-80; the yard woodpile heap 0-80.
+- **Not yet done:**
+  - Roles with no CC0 period model on Poly Haven: jug (salt-glazed / Bartmann), tankard, iron pot/cauldron, linen sack, square case bottle, clay pipe, rope coil. These need Fab/Sketchfab candidates for neb's OK.
+  - The billets use the full 2 m deadfall log, which is too big for split firewood.
+- Shots: `Docs/Screenshots/update2_props.jpg`. The camp-area framing doesn't show the small props well.
+

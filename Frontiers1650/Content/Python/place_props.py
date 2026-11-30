@@ -81,13 +81,22 @@ def ensure_collision(mesh, done):
     EAL.save_loaded_asset(mesh)
 
 
+_SKY = []
+
+
 def ground(x, y, z_from, ignore):
+    # Every trace used to start inside SkyDome (a huge Engine sphere with simple collision) and report an initial
+    # overlap at the start point, so every prop floated at the trace start (2026-11-30). Ignore it and trace complex.
+    if not _SKY:
+        _SKY.extend(a for a in actor_sub.get_all_level_actors() if a.get_actor_label() in ("SkyDome", "SkySphere"))
     hit = unreal.SystemLibrary.line_trace_single(
         unreal.EditorLevelLibrary.get_editor_world(), unreal.Vector(x, y, z_from), unreal.Vector(x, y, z_from - 2000.0),
-        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, ignore, unreal.DrawDebugTrace.NONE, True)
+        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, list(ignore) + _SKY, unreal.DrawDebugTrace.NONE, True)
     if not hit:
         return None
     t = hit.to_tuple()
+    if not t[0]:   # no blocking hit (e.g. the terrain collision isn't ready yet): the location is then the trace start
+        return None
     for v in t:
         if isinstance(v, unreal.Vector) and abs(v.x - x) < 1 and abs(v.y - y) < 1:
             return v.z
@@ -117,7 +126,9 @@ def place_group(area, anchor, entries, meshes, rng, done, placed, frac=None):
             # small piles: each extra item a little apart, billets in a loose heap
             ju, jv = (rng.uniform(-35, 35), rng.uniform(-35, 35)) if count > 1 else (rng.uniform(-8, 8), rng.uniform(-8, 8))
             p = unreal.MathLibrary.transform_location(xf, unreal.Vector(u + ju, v + jv, 0.0))
-            z_from = origin.z + (150.0 if frac else 250.0)
+            # outdoors start just above the ground so the trace can't land on the cook tripod's crossbar or a barn
+            # eave (cook / yard props sat 1.5-3 m up, 2026-11-30); the wharf deck and house floors need the higher start
+            z_from = origin.z + (150.0 if frac else (250.0 if area == "Wharf" else 60.0))
             gz = ground(p.x, p.y, z_from, [anchor] if not frac else [])
             if gz is None:
                 continue
@@ -126,8 +137,14 @@ def place_group(area, anchor, entries, meshes, rng, done, placed, frac=None):
             loc = unreal.Vector(p.x, p.y, gz - b.min.z + 0.5 + stack)
             rot = unreal.Rotator(0.0, 0.0, rng.uniform(0, 360))
             if role in ("billet",) or (role == "cask" and i == 3):
-                rot = unreal.Rotator(90.0, 0.0, rng.uniform(0, 360))     # lying down
-                loc.z = gz + (b.max.x - b.min.x) * 0.5 + 0.5 + stack
+                # lying down: keep the mesh's longest axis horizontal. Pitching a mesh that is already long along X
+                # stood the billets on end 1.3-1.6 m up (2026-11-30).
+                ex, ez = b.max.x - b.min.x, b.max.z - b.min.z
+                if ez > ex:          # modelled upright (cask): tip it over onto its side
+                    rot = unreal.Rotator(90.0, 0.0, rng.uniform(0, 360))
+                    loc.z = gz + ex * 0.5 + 0.5 + stack
+                else:                # modelled lying (split log): yaw only, resting on its own bottom
+                    loc.z = gz - b.min.z + 0.5 + stack
             a = actor_sub.spawn_actor_from_class(unreal.FrontiersPickup, loc, rot)
             mass, follow = ROLES.get(role, (1.0, 0.0))
             a.set_editor_property("pickup_mesh", mesh)
