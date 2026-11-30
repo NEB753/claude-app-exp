@@ -112,49 +112,127 @@ def clear():
     return n
 
 
-def place_group(area, anchor, entries, meshes, rng, done, placed, frac=None):
+def _settle(a, gz):
+    """Move a spawned prop so the bottom of its bounds sits 0.5 cm above the ground height gz."""
+    o, e = a.get_actor_bounds(False)
+    loc = a.get_actor_location()
+    a.set_actor_location(unreal.Vector(loc.x, loc.y, loc.z + (gz + 0.5) - (o.z - e.z)), False, False)
+
+
+def _spawn(mesh, loc, rot, role, area, placed):
+    a = actor_sub.spawn_actor_from_class(unreal.FrontiersPickup, loc, rot)
+    mass, follow = ROLES.get(role, (1.0, 0.0))
+    a.set_editor_property("pickup_mesh", mesh)
+    a.set_editor_property("mass_kg", mass)
+    grip = a.get_editor_property("grip")
+    if grip:
+        grip.set_editor_property("follow_speed", follow)
+    a.set_actor_label("Prop_%s_%s_%d" % (area, role, len(placed)))
+    a.set_folder_path("Props")
+    placed.append(a)
+    return a
+
+
+def _lying_rot(mesh, yaw):
+    """Rotation that lays the mesh's longest axis level, pointing along yaw (deg). Python Rotator is (roll, pitch, yaw)."""
+    b = mesh.get_bounding_box()
+    ext = (b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z)
+    axis = ext.index(max(ext))
+    if axis == 0:
+        return unreal.Rotator(0.0, 0.0, yaw)
+    if axis == 1:
+        return unreal.Rotator(0.0, 0.0, yaw - 90.0)
+    return unreal.Rotator(0.0, 90.0, yaw)
+
+
+def billet_pile(area, xf, origin, u, v, count, meshes, rng, done, placed, occupied, ignore):
+    """A stacked pile: rows of 5, 4, 3, 2 billets, all lying the same way, each row resting in the grooves of the one
+    below with a little clearance, so no two start inside each other (overlapping physics bodies kick each other through
+    the ground when they wake). 0.3.25: the old loose heap jittered 9-14 billets in a 70 cm square."""
+    mesh0 = rng.choice(meshes["billet"])
+    ensure_collision(mesh0, done)
+    b = mesh0.get_bounding_box()
+    ext = sorted((b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z))
+    D, L = ext[1] * 1.04, ext[2]                     # diameter (larger cross extent, a little clearance), length
+    yaw = rng.uniform(0, 360)
+    c = unreal.MathLibrary.transform_location(xf, unreal.Vector(u, v, 0.0))
+    du = (math.cos(math.radians(yaw)), math.sin(math.radians(yaw)))
+    dv = (-du[1], du[0])
+    rows, left = [], count
+    n = min(5, count)
+    while left > 0 and n > 0:
+        rows.append(min(n, left))
+        left -= rows[-1]
+        n -= 1
+    s = D * 1.08
+    under = {}
+    for r, nr in enumerate(rows):
+        for k in range(nr):
+            off = (k - (nr - 1) / 2.0) * s
+            along = rng.uniform(-4.0, 4.0)
+            x = c.x + du[0] * along + dv[0] * off
+            y = c.y + du[1] * along + dv[1] * off
+            if r == 0:
+                gz = ground(x, y, origin.z + 250.0, ignore)
+                if gz is None:
+                    continue
+                z = gz + D / 2.0 + 0.5
+            else:
+                below = [under.get((r - 1, k)), under.get((r - 1, k + 1))]
+                if None in below:
+                    continue
+                z = max(below) + D * 0.87
+            under[(r, k)] = z
+            mesh = rng.choice(meshes["billet"])
+            ensure_collision(mesh, done)
+            a = _spawn(mesh, unreal.Vector(x, y, z), _lying_rot(mesh, yaw + rng.uniform(-3, 3)), "billet", area, placed)
+            o, e = a.get_actor_bounds(False)
+            loc = a.get_actor_location()
+            a.set_actor_location(unreal.Vector(loc.x + x - o.x, loc.y + y - o.y, loc.z + z - o.z), False, False)
+    occupied.append((c.x, c.y, 0.5 * math.hypot(L, s * rows[0]) if rows else 0.0))
+
+
+def place_group(area, anchor, entries, meshes, rng, done, placed, frac=None, occupied=None):
+    """Each item gets its own footprint (circle round its bounds); a spot that would overlap an item already placed is
+    re-drawn, then dropped, so no two props start inside each other."""
+    occupied = [] if occupied is None else occupied
     xf = anchor.get_actor_transform()
     origin = anchor.get_actor_location()
+    ignore = [anchor] if not frac else []
     for role, u, v, count in entries:
         if role not in meshes:
             continue
         if frac:
             u, v = u * frac[0], v * frac[1]
+        if role == "billet" and count > 1:
+            billet_pile(area, xf, origin, u, v, count, meshes, rng, done, placed, occupied, ignore)
+            continue
         for i in range(count):
             mesh = rng.choice(meshes[role])
             ensure_collision(mesh, done)
-            # small piles: each extra item a little apart, billets in a loose heap
-            ju, jv = (rng.uniform(-35, 35), rng.uniform(-35, 35)) if count > 1 else (rng.uniform(-8, 8), rng.uniform(-8, 8))
-            p = unreal.MathLibrary.transform_location(xf, unreal.Vector(u + ju, v + jv, 0.0))
-            # outdoors start just above the ground so the trace can't land on the cook tripod's crossbar or a barn
-            # eave (cook / yard props sat 1.5-3 m up, 2026-11-30); the wharf deck and house floors need the higher start
-            z_from = origin.z + (150.0 if frac else (250.0 if area == "Wharf" else 60.0))
-            gz = ground(p.x, p.y, z_from, [anchor] if not frac else [])
+            b = mesh.get_bounding_box()
+            lying = role == "cask" and i == 3
+            rad = 0.5 * math.hypot(b.max.x - b.min.x, b.max.y - b.min.y)
+            if lying:
+                rad = 0.5 * max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z)
+            spot = None
+            for attempt in range(24):
+                spread = (35.0 if count > 1 else 8.0) * (1.0 + attempt / 6.0)
+                ju, jv = rng.uniform(-spread, spread), rng.uniform(-spread, spread)
+                p = unreal.MathLibrary.transform_location(xf, unreal.Vector(u + ju, v + jv, 0.0))
+                if all(math.hypot(p.x - ox, p.y - oy) > rad + orad + 2.0 for ox, oy, orad in occupied):
+                    spot = p
+                    break
+            if spot is None:
+                continue
+            # outdoors start just above the ground so the trace can't land on the tripod crossbar or a barn eave (2026-11-30)
+            gz = ground(spot.x, spot.y, origin.z + (150.0 if frac else (250.0 if area == "Wharf" else 60.0)), ignore)
             if gz is None:
                 continue
-            b = mesh.get_bounding_box()
-            stack = (i // 5) * 12.0 if role == "billet" else 0.0
-            loc = unreal.Vector(p.x, p.y, gz - b.min.z + 0.5 + stack)
-            rot = unreal.Rotator(0.0, 0.0, rng.uniform(0, 360))
-            if role in ("billet",) or (role == "cask" and i == 3):
-                # lying down: keep the mesh's longest axis horizontal. Pitching a mesh that is already long along X
-                # stood the billets on end 1.3-1.6 m up (2026-11-30).
-                ex, ez = b.max.x - b.min.x, b.max.z - b.min.z
-                if ez > ex:          # modelled upright (cask): tip it over onto its side
-                    rot = unreal.Rotator(90.0, 0.0, rng.uniform(0, 360))
-                    loc.z = gz + ex * 0.5 + 0.5 + stack
-                else:                # modelled lying (split log): yaw only, resting on its own bottom
-                    loc.z = gz - b.min.z + 0.5 + stack
-            a = actor_sub.spawn_actor_from_class(unreal.FrontiersPickup, loc, rot)
-            mass, follow = ROLES.get(role, (1.0, 0.0))
-            a.set_editor_property("pickup_mesh", mesh)
-            a.set_editor_property("mass_kg", mass)
-            grip = a.get_editor_property("grip")
-            if grip:
-                grip.set_editor_property("follow_speed", follow)
-            a.set_actor_label("Prop_%s_%s_%d" % (area, role, len(placed)))
-            a.set_folder_path("Props")
-            placed.append(a)
+            rot = _lying_rot(mesh, rng.uniform(0, 360)) if lying else unreal.Rotator(0.0, 0.0, rng.uniform(0, 360))
+            a = _spawn(mesh, unreal.Vector(spot.x, spot.y, gz - b.min.z + 0.5), rot, role, area, placed)
+            _settle(a, gz)
+            occupied.append((spot.x, spot.y, rad))
 
 
 def build(seed=1650):
@@ -164,17 +242,20 @@ def build(seed=1650):
         return 0
     rng = random.Random(seed)
     log("cleared %d old props" % clear())
-    done, placed = set(), []
+    done, placed, occupied = set(), [], []
     actors = {a.get_actor_label(): a for a in actor_sub.get_all_level_actors()}
     for label, a in sorted(actors.items()):
         if label == "Stl_CookTripod":
-            place_group("Cook", a, COOK, meshes, rng, done, placed)
+            # the tripod's collision is one 1.8 m box over the hearth: nothing may start inside it
+            c = a.get_actor_location()
+            occupied.append((c.x, c.y, 128.0))
+            place_group("Cook", a, COOK, meshes, rng, done, placed, occupied=occupied)
         elif label.startswith("Stl_Tent"):
-            place_group("Tent", a, TENT, meshes, rng, done, placed)
+            place_group("Tent", a, TENT, meshes, rng, done, placed, occupied=occupied)
         elif label == "Stl_FieldBarn":
-            place_group("Yard", a, YARD, meshes, rng, done, placed)
+            place_group("Yard", a, YARD, meshes, rng, done, placed, occupied=occupied)
         elif label.startswith("Stl_") and label[4:] in HOUSE_DIMS:
-            place_group("House", a, HOUSE, meshes, rng, done, placed, frac=HOUSE_DIMS[label[4:]])
+            place_group("House", a, HOUSE, meshes, rng, done, placed, frac=HOUSE_DIMS[label[4:]], occupied=occupied)
         elif label == "Stl_Wharf":
             # the landward end: from the wharf's centre toward the camp, past its half length
             c = a.get_actor_location()
@@ -183,7 +264,7 @@ def build(seed=1650):
             reach = max(ext.x, ext.y) + 250.0
             pos = unreal.Vector(c.x - c.x / d * reach, c.y - c.y / d * reach, c.z)
             tmp = actor_sub.spawn_actor_from_class(unreal.TargetPoint, pos, unreal.Rotator(0, 0, math.degrees(math.atan2(-c.y, -c.x))))
-            place_group("Wharf", tmp, WHARF, meshes, rng, done, placed)
+            place_group("Wharf", tmp, WHARF, meshes, rng, done, placed, occupied=occupied)
             actor_sub.destroy_actor(tmp)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     by_area = {}

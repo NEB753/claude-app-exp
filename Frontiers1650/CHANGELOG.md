@@ -941,3 +941,33 @@ neb: "if we're being realistic, you wouldn't even have a fire in the daytime. It
   - In daylight the embers' glow barely shows, so embers and cold look almost the same from 4 m.
   - No night shot: there is no time-of-day control.
 
+
+
+## 0.3.24-dev — 2026-11-30 — the island from survey data; the settlers' woodlot (cloud, not imported)
+neb: "I also see that the forest is still really dense, and I want you to look up real vegetation maps and elevation maps to fit the terrain better."
+- **Sources** (all US federal, public domain; fetch and cache in `SourceArt/Island/Tools/real_data.py`, data in `SourceArt/Island/Ref/real/`):
+  - USGS 3DEP lidar bare-earth DEM, resampled to 7 m;
+  - US Fish & Wildlife Service National Wetlands Inventory (NWI);
+  - LANDFIRE 2016 Biophysical Settings (the pre-European reference vegetation) and the USFS model description for BpS 13610, Central Atlantic Coastal Plain Maritime Forest.
+- **Island shape and heights** (`gen_island.py`, `F1650_TERRAIN=real`, the default; `=map` still builds the old traced island):
+  - Land = NWI wetland, or upland above 0.3 m in the lidar. Only the north end and the Wanchese end are upland; the middle and south are estuarine marsh cut by tidal guts, with freshwater swamp forest patches. Surface: mud/marsh 7.59 km², forest floor 5.21, grass 0.83, sand 0.39.
+  - Modern works removed: road embankments and ditches (morphological filter on the flats), causeways, the airport, spoil islets, the Pirate's Cove canals (returned to marsh). North shore grown ~100 m (real) for the erosion since 1650.
+  - The camp moved 300 m (real) south of the Fort Raleigh earthwork so the settlement has land before the sound. Camp ground is 3.68 m above sea (was 2.97), so sea level is ~-368 cm in UE. Shore from the camp: ~248 m north, ~100 m east.
+- **Forest structure** (`gen_scatter.py`): the upland is laid out in the five BpS 13610 classes by their reference shares (A shrub thicket 7 %, B young closed 22 %, C young open 7 %, D old open 13 %, E old closed 51 %). Closed stands have no herb layer and shrubs only at their edges; thickets and open stands carry the yaupon, wax myrtle and grass. Swamp forest from NWI forested/shrub wetland. Canopy cover measured on the result (target -> got): A 0.10 -> 0.07, B 0.70 -> 0.59, C 0.25 -> 0.28, D 0.50 -> 0.50, E 0.90 -> 0.85.
+- **The settlers' woodlot.** The data alone left the woods round the camp as dense as before (closed live-oak forest is what BpS 13610 says grew there). A camp with a palisade, framed houses and a fire going all day would have cut the nearest woods first, so within ~110 m of the camp 78 % of trees are felled, fading out by ~175 m with an irregular edge. Pine, cedar, cypress and oak are cut first; crooked live oaks are spared more often. Each felled tree leaves a stump. Deadwood is gathered for the fire (fallen logs and branches -85 %), and grazing keeps the cut-over ground in grass with scattered shrubs. Within 150 m of the camp: trees 1,060 -> 586, shrubs and ferns 1,390 -> 539, stumps 21 -> 418, grass clumps 618 -> 2,068.
+- **Creek** (`gen_creek.py`): re-routed down the real drainage gut the lidar shows south of the camp to the west-shore marsh. 497 m, 13 chunks, cuts tiles 01_11, 01_12 and 02_12.
+- **Instances:** 1,153,715 in all (was 992,815): the much larger marsh adds Spartina and needlerush; the outer marsh spacing went from 3.6 to 4.6 m to hold the count. Canopy trees 95.3k.
+- Previews: `SourceArt/Island/Previews/island_before_after_real_data.jpg`, `camp_crowns_before_after.jpg` (crowns from above, 500 m round the camp: before / real data / with the woodlot), `real_data_overview.jpg`.
+- **Not imported or seen in engine yet.** The PC needs `reimport_island_v2.build()`, then `build_settlement` and `place_props` again (the ground under the camp moved).
+
+## 0.3.25-dev — 2026-11-30 — fire in the hearth; props stop flying through the ground (cloud, uncompiled / not run)
+neb: "fix the position of the fire because it is not in the fire pit ... And the deadfall props or sticks, every time you start up ... they are spazzing out and flying underneath the ground, and only one of them usually stays."
+- **Fire position.** `build_vertical_slice.py` put the Campfire actor at (0, -300); `build_settlement.py` later put the cook tripod, whose mesh carries the hearth (stone ring, ash bed), at W(-250, 420) in the shore-facing frame, and never moved the fire. `build_settlement.py` now moves the Campfire to the tripod's centre, on the ground there, reruns its construction, and logs how far it moved. The tents face the hearth.
+- **Props flying through the ground.** Causes found in the code:
+  1. `AFrontiersPickup` turned physics on in `OnConstruction`, so placed props were saved simulating and started falling when the level registered, before the terrain tiles' collision existed (the same async build that dropped the player through the ground in 0.3.x).
+  2. `place_props.py` jittered 9 (cook fire) and 14 (yard) billets in a 70 cm square and stacked every fifth 12 cm higher, so most started inside each other. On waking, the engine pushes overlapping bodies apart at an unlimited speed, which fired them through the ground. The one that "stays" is the one nothing overlapped.
+  3. Other groups (4 casks, sacks, bowls) could overlap too, and props round the fire started inside the tripod's 1.8 m collision box.
+- **Fixes:**
+  - `AFrontiersPickup`: never simulating on load (`PostLoad` clears the saved flag) or spawn. A 4 Hz guard turns physics on (asleep) once a trace finds static ground under it, then checks at 1 Hz. It keeps the last resting place and puts the piece back if it ends up more than 2.5 m below it with ground above it (log line "fell through the ground"). Continuous collision (CCD) on. Depenetration capped at 40 cm/s (`MaxDepenetrationSpeed`), so touching pieces ease apart instead of kicking.
+  - `place_props.py`: billets are stacked woodpiles (rows of 5, 4, 3, 2, all lying the same way, each row in the grooves of the one below with clearance). Every other prop gets a footprint and is re-drawn up to 24 times, or left out, rather than overlap one already placed or the tripod's hearth box. Each prop is set by its bounds 0.5 cm above the ground.
+- `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled or run.** PC: compile, `build_settlement` + `place_props`, then a `-game` run with `f1650.Pickups.Report` after 60 s.

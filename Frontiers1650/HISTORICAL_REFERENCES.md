@@ -77,9 +77,34 @@ Context to keep straight (verify details before writing story content; mark unce
     black gum, red bay) and salt marsh (smooth cordgrass, black needlerush).
   - Water: the sounds are shallow and brackish.
   - New England species (sugar maple, hemlock, beech, birch, chestnut) do not belong here. The coastal tree set replaces them.
-  - Creek: no stream is recorded at the fort site, and the level's creek is invented. Small seep-fed "branches"
+  - Creek: no stream is recorded at the fort site. Since 0.3.24 the level's creek follows a real drainage gut (see below). Small seep-fed "branches"
     draining the flats into the marshes are typical of Outer Banks maritime forest, and their water is tea-coloured from tannins.
     The 1580s colonists are recorded digging wells for fresh water, so a nearby fresh creek is a game convenience.
+- **Terrain and vegetation from survey data (2026-11-30, level 0.3.24).** The island is no longer traced from a street
+  map. Shape and heights: USGS 3DEP lidar DEM (bare earth). Wetlands: US Fish & Wildlife Service National Wetlands
+  Inventory. Upland vegetation: LANDFIRE Biophysical Settings (the pre-European reference vegetation), which maps the
+  island's upland as Central Atlantic Coastal Plain Maritime Forest (BpS 13610). What that changes, with its sources in
+  `SourceArt/Island/Tools/real_data.py`:
+  - Only the north end and the Wanchese end (south) are upland. Most of the middle and south of the island is
+    estuarine marsh, cut by tidal guts, with patches of freshwater swamp forest. The old traced map had far too much
+    forest and too little marsh.
+  - The north shore carries a line of tall dunes (to ~20 m) east of the fort site: real, in the lidar.
+  - Maritime forest structure follows the BpS 13610 reference condition (USFS FEIS model description): about half the
+    upland in old closed live-oak forest (canopy 81-100 %, trees 5-10 m), a fifth in young closed stands, and the rest
+    open: old open stands (41-60 %), young open stands and shrub thickets of yaupon and wax myrtle, kept open by storms,
+    salt spray and the occasional fire. Closed stands have almost no herb layer; shrubs grow at their edges and in the
+    openings. Trees in the level run ~8-13 m in the old stands (a little above the model's 5-10 m: Roanoke is a
+    sheltered sound island, and Barlowe in 1584 wrote of tall cedars), with the odd taller loblolly pine.
+  - Modern works are removed: causeways, bridges, the airport and road embankments, ditches, dredge-spoil islets and the
+    Pirate's Cove canal estate.
+  - The camp sits 300 m south of the Fort Raleigh earthwork, so the settlement has room before the shore.
+  - The creek now follows a real drainage gut that the lidar shows south of the camp, from its head down to the
+    west-shore marsh. That the gut held a flowing branch in 1650 is still an assumption.
+  - The settlers' woodlot: within ~110 m (game) of the camp most trees are felled, fading out by ~175 m, with stumps
+    left, deadwood gathered and the ground grazed to grass. Settlers built palisades and frames from the nearest straight
+    timber and burned firewood by the cord, so a camp's surroundings were cut over fast; the extent is a game estimate.
+  - Not modelled: Algonquian clearings and old fields. The Roanoke town on the north end (1580s) and its fields would
+    have left openings. Their extent in 1650 is unknown.
 - **Sources to consult.** National Park Service, Fort Raleigh NHS histories; Kupperman, *Roanoke: The Abandoned Colony*;
   the John White watercolours (1585, British Museum) for Carolina Algonquian dress, towns and fishing weirs; NC Natural
   Heritage Program descriptions of maritime forest and tidal marsh communities.
