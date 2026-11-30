@@ -41,6 +41,7 @@ void AReloadTool::ApplyArt()
 		Mesh->SetStaticMesh(ArtMesh);
 	}
 	Mesh->SetRelativeScale3D(FVector::OneVector);
+	Mesh->EmptyOverrideMaterials(); // the art mesh carries the atlas material
 	Tip->SetRelativeLocation(ArtTipLocal);
 }
 
