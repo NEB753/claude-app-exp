@@ -478,3 +478,38 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
 - **Placement** is in `Masks/Scatter/Shore/`, in 800 m cells (17,673 instances).
 - **Preview:** a Cycles render, `SourceArt/Island/Previews/Shore_Props.png`.
 - `Content/Python/import_shore.py` imports the textures, MI_ShoreProps (M_Buildings_Trim) and MI_ShellHash (MI_Leaf_Base), the meshes with collision on middens and peat, and the cell sets. `remove()` undoes it.
+
+## 0.3.12 / 0.3.13 imported on the PC — 2026-11-30 — island-wide detail, Roanoke shore (before the 0.3.14 terrain)
+- **Compile:** 9ed0da6 changes FrontiersInstanceField.cpp: Result Succeeded, no changes needed. Also added a dev command `f1650.Fly X Y Z Yaw [Pitch]` for inspection shots.
+- **Ran:**
+  - `import_outer.build()`: 507 outer cell sets (417,517 instances), Island_Vegetation 611,812.
+  - `import_shore.build()`: 11 meshes, 295 shore cell sets (17,673 instances), Island_Vegetation **629,466** in 835 HISM components. 19 middens; ballast heap at (-1400, -36960).
+  - No sets skipped.
+- **Map file:** VerticalSlice.umap 34.5 MB → **100.0 MB**, because the instance data is saved in the map.
+- **Survey, before → after** (desktop SM5, 72.9 %, eye height; `Docs/Screenshots/survey_*_before.jpg`, `survey_*_outer.jpg`, sheet `island_before_after_outer.jpg`):
+
+  | Spot | Before: frame / draws / tris | After: frame / draws / tris |
+  |---|---|---|
+  | 1 Forest mid | 8.2 / 250 / 189k | 8.0 / 338 / 189k |
+  | 2 Forest south | 6.0 / 171 / 188k | 6.5 / 278 / 188k |
+  | 3 West shore | 3.8 / 104 / 125k | 4.1 / 129 / 125k |
+  | 4 East shore | 3.6 / 24 / 186k | 3.6 / 89 / 186k |
+  | 5 Marsh SW | 3.6 / 143 / 189k | 3.7 / 203 / 189k |
+  | 6 Marsh east | 3.8 / 59 / 188k | 3.8 / 102 / 188k |
+  | 7 Open | 8.0 / 213 / 162k | 7.8 / 405 / 163k |
+  | 8 South tip | 3.6 / 162 / 163k | 3.7 / 216 / 163k |
+  | 9 Forest near camp | 8.4 / 328 / 171k | 8.3 / 329 / 171k |
+
+  - Seen: the forest beyond 1.3 km now has shrubs and deadfall, the marshes have spartina and needlerush, and the south tip has plants.
+  - The shell midden, the peat block with a beached log, and the ballast cobbles by the boat shed are visible (`island_shore_features.jpg`).
+  - The oyster reef shot shows only water: that reef lies ~47 cm under the water plane, so it isn't visible from the shore.
+- **Spawn check:**
+  - ES3.1 / Quest 2 preview: 282 (unchanged).
+  - Desktop: 652 vs 620. The +32 is HZB occlusion queries (209 → 260, measured with ProfileGPU): 835 HISM cell components each get a query. Quest has occlusion queries off.
+  - Quest preview at survey spots: forest mid 221 draws / 161k / 6.3 ms; marsh SW 97 / 161k / 2.4 ms; open 243 / 161k / 5.6 ms.
+- **Process memory** (stat unit "Mem", desktop): 3.49–3.53 GB before, 3.78–3.89 GB after (about +0.35 GB).
+- **Z-fight hunt** (stills with a stepping camera; I couldn't reproduce a visible flicker):
+  - **SM_Isl_Far vs the tiles: ruled out** analytically. Far is never above tile LOD0–2, and above LOD3 on only 0.03 % of land.
+  - **Water plane vs flats:** about 1.0 km² of terrain lay within ±20 cm of the water plane (0.01 km² within ±2 cm). From 27 m over the east shore the waterline looked clean in 4 steps (`zfight_check_east_shore_30m.jpg`). 0.3.14 lifts the flats ≥0.2 m.
+  - **Overlapping litter and shell-hash patches** at the same z are coplanar, a classic z-fight. 0.3.14 puts them on separate 3 mm layers. Not caught on camera (a bush blocked the stepping sequence).
+  - Creek and house floors weren't re-checked this round. Neb's exact flicker location would settle it.
