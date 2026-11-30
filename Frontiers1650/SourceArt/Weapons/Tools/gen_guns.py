@@ -25,6 +25,7 @@ is, Z up; bore axis at Z = 3, muzzle at X = 128), so the stock imports with an i
   SM_Kit_ApostleCharge         one bandolier charger ("apostle"): turned wooden bottle with a cap on a cord, +Z up
   SM_Kit_Bandolier             the shoulder belt with twelve chargers (static prop)
   SM_Kit_ShotBag               leather ball bag (static prop)
+  SM_Prop_Billet               quarter-split firewood billet, 45 cm (the woodpiles; was a 2 m deadfall log)
 
 Every mesh has UCX convex hulls (the stock: butt, wrist, fore-end and barrel). Positions that the C++ needs are written
 to FBX/guns_meta.json.
@@ -473,6 +474,24 @@ def shot_bag(mb):
     return [[(x, y, z) for x in (-5.8, 5.8) for y in (-5.8, 5.8) for z in (0.0, 11.4)]]
 
 
+def billet(mb):
+    """Firewood billet: a quarter-split log 45 cm long, ~16 cm across the bark, lying along X. Bark on the round face
+    (dark rough board cell), riven wood on the two split faces, end grain on the ends."""
+    L, R = 45.0, 9.0
+    arc_pts = [(R * math.cos(math.radians(a)), R * math.sin(math.radians(a))) for a in range(0, 91, 10)]
+    for x0, x1 in ((-L / 2, L / 2),):
+        rows = []
+        for x in (x0, x1):
+            rows.append([(x, y, z) for y, z in arc_pts])
+        mb.grid(rows, "walnut_end", closed=False)                       # bark face
+        mb.grid([[(x0, 0.0, 0.0), (x0, R, 0.0)], [(x1, 0.0, 0.0), (x1, R, 0.0)]], "walnut", closed=False)  # split face
+        mb.grid([[(x0, 0.0, R), (x0, 0.0, 0.0)], [(x1, 0.0, R), (x1, 0.0, 0.0)]], "walnut", closed=False)  # split face
+        for x, flip in ((x0, True), (x1, False)):
+            ring = [(x, 0.0, 0.0)] + [(x, y, z) for y, z in arc_pts]
+            mb.cap(ring if not flip else list(reversed(ring)), "walnut_end", False)
+    return [[(x, y, z) for x in (-L / 2, L / 2) for y in (0.0, R) for z in (0.0, R)]]
+
+
 # ---------------------------------------------------------------------------------------------------- output
 def lightmap(mb, pad_cm=0.6):
     """Shelf-pack the islands (cm) into 0..1 with padding; returns per-face corner coords."""
@@ -584,6 +603,7 @@ def main():
     meta["SM_Kit_ApostleCharge"] = export("SM_Kit_ApostleCharge", lambda mb: apostle(mb))
     meta["SM_Kit_Bandolier"] = export("SM_Kit_Bandolier", bandolier)
     meta["SM_Kit_ShotBag"] = export("SM_Kit_ShotBag", shot_bag)
+    meta["SM_Prop_Billet"] = export("SM_Prop_Billet", billet)
     json.dump(meta, open(os.path.join(OUT, "guns_meta.json"), "w"), indent=1)
 
 

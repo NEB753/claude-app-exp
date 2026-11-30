@@ -52,16 +52,16 @@
   ]
  },
  "MeetingHouse": {
-  "lod0_tris": 1532,
-  "lod1_tris": 1322,
-  "lod2_tris": 80,
+  "lod0_tris": 1564,
+  "lod1_tris": 1344,
+  "lod2_tris": 88,
   "collision_hulls": 22,
   "door_lod0_tris": 84,
   "door_lod1_tris": 56,
   "size_m": [
-   11.5,
-   8.1,
-   7.49
+   11.7,
+   8.45,
+   8.4
   ]
  },
  "FieldBarn": {
@@ -131,12 +131,12 @@
   ]
  },
  "CookTripod": {
-  "lod0_tris": 300,
-  "lod1_tris": 276,
+  "lod0_tris": 228,
+  "lod1_tris": 204,
   "lod2_tris": 42,
   "collision_hulls": 1,
   "size_m": [
-   1.52,
+   1.53,
    1.53,
    1.76
   ]
