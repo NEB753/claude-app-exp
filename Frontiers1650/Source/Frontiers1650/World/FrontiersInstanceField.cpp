@@ -46,7 +46,13 @@ bool AFrontiersInstanceField::LoadCsv(const FString& InPath, TArray<FTransform>&
 		const FVector Loc(FCString::Atof(*Cells[0]), FCString::Atof(*Cells[1]), FCString::Atof(*Cells[2]));
 		const FRotator Rot(0.f, FCString::Atof(*Cells[3]), 0.f);
 		const float S = FCString::Atof(*Cells[4]);
-		Out.Emplace(Rot.Quaternion(), Loc, FVector(S));
+		FVector Scale(S);
+		if (Cells.Num() >= 7) // optional per-axis stretch (leaf litter: no two patches the same outline)
+		{
+			Scale.X *= FCString::Atof(*Cells[5]);
+			Scale.Y *= FCString::Atof(*Cells[6]);
+		}
+		Out.Emplace(Rot.Quaternion(), Loc, Scale);
 	}
 	return true;
 }

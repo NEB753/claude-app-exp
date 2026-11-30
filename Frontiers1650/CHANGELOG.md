@@ -377,3 +377,15 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
   - builds `M_HoverOutline`;
   - gives the branch and twig meshes convex collision;
   - marks the `DeadfallBranch` (trails the hand a little) and `DeadfallTwigs` (rigid) sets as pickups.
+
+## 0.3.10-dev — 2026-11-29 — fixes from the PC's creek/litter look (cloud, not imported)
+- **Creek water:** the PC saw grey-silver water with bright ripple blobs on the old M_Water. `M_CreekWater` now defaults to Specular 0.25, Roughness 0.14 and RippleStrength 0.45, so it should read as dark brown glass with soft movement.
+- **Creek banks:** the terrain material projects straight down, so forest litter and grass smeared on the steep cut banks. `gen_creek.steep_bank` now blends steep carved faces (normal z 0.88 to 0.62) to dark bank mud.
+  - The chunks were regenerated. Scatter and bank planting are byte-identical.
+  - On a re-run, `creek.json` keeps the first run's `scatter_removed` record.
+- **Leaf litter:**
+  - Palette 26 % darker (straw 20 %).
+  - Each patch outline is a union of 3–5 noisy lobes with feathered density and stray leaves beyond the rim.
+  - Patch scale ranges 0.6–1.45, up from 0.75–1.3.
+  - New optional CSV columns `sx, sy` give each instance its own stretch (±35 % aspect). `AFrontiersInstanceField::LoadCsv` reads them; 5-column CSVs work as before.
+  - Cell cover is now 28–35 %.

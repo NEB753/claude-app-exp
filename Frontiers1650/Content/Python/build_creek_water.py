@@ -16,6 +16,11 @@ stretching over time. Two layers (0.9 m and 2.6 m tiles, different periods) hide
 Cost: 4 normal samples + 2 small Custom nodes, translucent, on one 6k-tri ribbon. No scene-depth read, so the Quest
 path is the same as PC.
 
+Look (PC report 2026-11-29, creek on the old M_Water): grey-silver with bright ripple blobs instead of dark tea. A shaded
+forest creek mostly reflects canopy, but the reflection captures hold open sky, so specular is kept low (0.25), roughness
+a little higher (0.14) and the ripples gentle (0.45): the water reads as dark brown glass with soft movement. If it is
+still uniformly near-black, check SM_Creek_Water kept its vertex colours on import (R = depth drives the tea shallows).
+
 Parameters (group Creek): SlowSpeed / FastSpeed (m/s at flow 0 / 1), BankSpeed (fraction of speed at the banks),
 RippleStrength, ShallowColor, DeepColor, Roughness, Specular, ShoreOpacity, DeepOpacity.
 """
@@ -108,7 +113,7 @@ def material():
             link(s, "RGB", comb, ("NA%d" if j == 0 else "NB%d") % (k + 1))
     link(t, "", comb, "Time")
     link(vc, "", comb, "VC")
-    link(scalar(mat, "RippleStrength", 0.8, -1000, 700, "Creek"), "", comb, "Strength")
+    link(scalar(mat, "RippleStrength", 0.45, -1000, 700, "Creek"), "", comb, "Strength")
     MEL.connect_material_property(comb, "", unreal.MaterialProperty.MP_NORMAL)
 
     # Colour and opacity from depth (vertex R): amber-tea shallows, near-black pools; the shoreline fades out softly.
@@ -127,9 +132,9 @@ def material():
     op = tm.lerp(mat, scalar(mat, "ShoreOpacity", 0.12, -850, 1400, "Creek"),
                  scalar(mat, "DeepOpacity", 0.93, -850, 1480, "Creek"), sq, -600, 1400)
     MEL.connect_material_property(op, "", unreal.MaterialProperty.MP_OPACITY)
-    MEL.connect_material_property(scalar(mat, "Roughness", 0.07, -600, 1600, "Creek"), "",
+    MEL.connect_material_property(scalar(mat, "Roughness", 0.14, -600, 1600, "Creek"), "",
                                   unreal.MaterialProperty.MP_ROUGHNESS)
-    MEL.connect_material_property(scalar(mat, "Specular", 0.6, -600, 1680, "Creek"), "",
+    MEL.connect_material_property(scalar(mat, "Specular", 0.25, -600, 1680, "Creek"), "",
                                   unreal.MaterialProperty.MP_SPECULAR)
     MEL.recompile_material(mat)
     EAL.save_loaded_asset(mat)

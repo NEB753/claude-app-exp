@@ -121,9 +121,9 @@
 - **Water flow:** written in 0.3.9 (`M_CreekWater`, flow-map panning along the ribbon) but not run. The cycle can show as a faint pulse; if it does, raise the layer periods in `build_creek_water.LAYERS`.
 - **Far LODs:** beyond ~1 km a terrain tile LOD1+ may cover parts of the channel. The tile LOD0 range is ~1.25 km, so this is not expected to be visible.
 - **Drink volumes:** `AWaterSource` boxes are 6 m long and follow the course in straight pieces, so tight bends leave small gaps at the bank.
-- Creek water (MI_Creek_Water) reads grey-silver with bright ripple blobs instead of dark tea-coloured blackwater (desktop, 2026-11-29).
-- The creek ground chunks' forest-floor texture looks stretched and smeared on the steep banks.
-- The leaf-litter patches look somewhat regular (soft ovals) at a distance.
+- Creek water (MI_Creek_Water) reads grey-silver with bright ripple blobs instead of dark tea-coloured blackwater (desktop, 2026-11-29). **0.3.10:** M_CreekWater defaults are Specular 0.25, Roughness 0.14 and RippleStrength 0.45. Not seen yet. If it's still uniformly black, check that SM_Creek_Water kept its vertex colours.
+- The creek ground chunks' forest-floor texture looks stretched and smeared on the steep banks. **0.3.10:** steep carved faces are now bank mud (`gen_creek.steep_bank`), which has no direction to smear. Needs a re-import with `import_creek.build()`. Not seen yet.
+- The leaf-litter patches look somewhat regular (soft ovals) at a distance. **0.3.10:** they're darker, each is a union of 3–5 lobes with feathered edges and stray leaves, and every instance has its own stretch (CSV `sx, sy`) and a wider size range. Needs the C++ compiled and `import_litter.build()` run again. Not seen yet.
 - The editor crashed on quit after a long Python session ("Object is not packaged: ModeManagerInteractiveToolsContext"). The save had already finished, so no data was lost.
 
 ## Grabbable deadfall (0.3.9, uncompiled)

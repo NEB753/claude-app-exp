@@ -276,6 +276,18 @@ def creek_layers(z, zw, carve, gl):
     return out / out.sum(-1, keepdims=True)
 
 
+STEEP_MUD = np.array([0.08, 0.84, 0.08, 0.0])
+
+
+def steep_bank(lay, nn, carve):
+    """The terrain material projects its layers straight down, so leaf litter and grass smear on the cut banks
+    (PC report 2026-11-29). Where the carved surface is steep, swap them for dark bank mud, which has no direction a
+    stretch can show; real cut banks of a blackwater creek are bare wet mud and roots anyway."""
+    s = smoothstep(0.88, 0.62, nn[..., 2]) * smoothstep(0.0, 0.08, carve)
+    out = lay * (1 - s[..., None]) + STEEP_MUD * s[..., None]
+    return out / out.sum(-1, keepdims=True)
+
+
 def build_chunk_mesh(F, C, cells, n, name, lod, core=None):
     """Uncarved ring cells use a quarter of the subdivision (they are plain terrain); their shared edges with carved
     cells are straight lines, so the extra vertices there are exact T-junctions on a line."""
@@ -306,6 +318,7 @@ def build_chunk_mesh(F, C, cells, n, name, lod, core=None):
         k = smoothstep(0.0, 0.05, carve)[..., None]
         nn = nf * k + nc * (1 - k)
         nn /= np.linalg.norm(nn, axis=-1, keepdims=True)
+        lay = steep_bank(lay, nn, carve)
         ids = np.zeros((nc_ + 1, nc_ + 1), int)
         for a_ in range(nc_ + 1):
             for b_ in range(nc_ + 1):
@@ -667,6 +680,11 @@ def main(export=True):
     print("chunks %d, lowered terrain vertices %d, touched tiles %s" % (len(chunks), lowered, touched))
 
     removed = clear_scatter(F, C)
+    if not removed:   # a re-run finds nothing left to clear; keep the first run's record
+        try:
+            removed = json.load(open(os.path.join(gi.OUT_MASK, "creek.json"))).get("scatter_removed", {})
+        except (OSError, ValueError):
+            pass
     planted, log_spots = bank_planting(F, C)
     print("scatter removed", removed)
     print("bank planting", planted, "logs", log_spots)
