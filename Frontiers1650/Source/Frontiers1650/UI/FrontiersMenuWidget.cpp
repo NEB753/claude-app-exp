@@ -133,6 +133,7 @@ void UFrontiersMenuWidget::BuildTree()
 	AddButton(SettingsBox, FrontiersMenuCommands::SnapAngle, FText::GetEmpty());
 	AddButton(SettingsBox, FrontiersMenuCommands::MoveDirection, FText::GetEmpty());
 	AddButton(SettingsBox, FrontiersMenuCommands::Teleport, FText::GetEmpty());
+	AddButton(SettingsBox, FrontiersMenuCommands::RunMode, FText::GetEmpty());
 	AddButton(SettingsBox, FrontiersMenuCommands::Handedness, FText::GetEmpty());
 	USpacer* Gap = WidgetTree->ConstructWidget<USpacer>(USpacer::StaticClass());
 	Gap->SetSize(FVector2D(1.f, 18.f));
@@ -287,6 +288,7 @@ void UFrontiersMenuWidget::RefreshSettingsLabels()
 	SetButtonLabel(FrontiersMenuCommands::MoveDirection, P->MoveOrientation == EFrontiersMoveOrientation::Head
 		? LOCTEXT("MoveHead", "Walk where I look") : LOCTEXT("MoveHand", "Walk where I point"));
 	SetButtonLabel(FrontiersMenuCommands::Teleport, P->bTeleportEnabled ? LOCTEXT("TeleOn", "Teleport: On") : LOCTEXT("TeleOff", "Teleport: Off"));
+	SetButtonLabel(FrontiersMenuCommands::RunMode, P->bSprintToggle ? LOCTEXT("RunToggle", "Run: click left stick to toggle") : LOCTEXT("RunHold", "Run: hold left stick click"));
 	SetButtonLabel(FrontiersMenuCommands::Handedness, P->bLeftHanded ? LOCTEXT("LeftHanded", "Hand: Left-handed") : LOCTEXT("RightHanded", "Hand: Right-handed"));
 }
 

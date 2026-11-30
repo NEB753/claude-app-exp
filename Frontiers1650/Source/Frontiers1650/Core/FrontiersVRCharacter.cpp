@@ -11,6 +11,7 @@
 #include "Inventory/FrontiersItemTypes.h"
 #include "Survival/SurvivalComponent.h"
 #include "Construction/ConstructionComponent.h"
+#include "Audio/FrontiersFootstepComponent.h"
 #include "Save/FrontiersSaveSubsystem.h"
 #include "Core/FrontiersGameMode.h"
 #include "UI/FrontiersMenuActor.h"
@@ -219,6 +220,7 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 
 	Inventory = CreateDefaultSubobject<UInventoryComponent>(TEXT("Inventory"));
 	Survival = CreateDefaultSubobject<USurvivalComponent>(TEXT("Survival"));
+	Footsteps = CreateDefaultSubobject<UFrontiersFootstepComponent>(TEXT("Footsteps"));
 	Construction = CreateDefaultSubobject<UConstructionComponent>(TEXT("Construction"));
 
 	SatchelZone = CreateDefaultSubobject<UInventorySlotZone>(TEXT("SatchelZone"));
@@ -507,8 +509,19 @@ void AFrontiersVRCharacter::HandTrigger(UFrontiersHandComponent* Hand, bool bPre
 	if (bPressed) Hand->TriggerPressed(); else Hand->TriggerReleased();
 }
 
-void AFrontiersVRCharacter::SprintStarted(const FInputActionValue& V) { bSprintHeld = true; }
-void AFrontiersVRCharacter::SprintCompleted(const FInputActionValue& V) { bSprintHeld = false; }
+void AFrontiersVRCharacter::SprintStarted(const FInputActionValue& V)
+{
+	// Left thumbstick click (or Left Shift): toggles running, or runs while held when bSprintToggle is off.
+	bSprintHeld = bSprintToggle ? !bSprintHeld : true;
+	SprintIdleTime = 0.f;
+	bSprintMovedSinceToggle = false;
+	if (LeftHand) LeftHand->PlayHaptic(bSprintHeld ? 0.25f : 0.12f, 0.04f);
+}
+
+void AFrontiersVRCharacter::SprintCompleted(const FInputActionValue& V)
+{
+	if (!bSprintToggle) bSprintHeld = false;
+}
 
 void AFrontiersVRCharacter::ToggleBuildMode(const FInputActionValue& V)
 {
@@ -548,6 +561,19 @@ void AFrontiersVRCharacter::Tick(float DeltaSeconds)
 
 	// Sprint gating through stamina.
 	const bool bMoving = GetVelocity().Size2D() > 50.f;
+	if (bSprintToggle && bSprintHeld)
+	{
+		// A toggled run ends when the player stops (stick released) or runs out of stamina.
+		// Clicking the stick before pushing it is fine: the idle clock only starts once running has begun (or after 2 s).
+		bSprintMovedSinceToggle |= bMoving;
+		SprintIdleTime = bMoving ? 0.f : SprintIdleTime + DeltaSeconds;
+		const float Allowed = bSprintMovedSinceToggle ? SprintAutoStopSeconds : 2.f;
+		if (SprintIdleTime > Allowed || !Survival->CanSprint())
+		{
+			bSprintHeld = false;
+			SprintIdleTime = 0.f;
+		}
+	}
 	const bool bSprinting = bSprintHeld && bMoving && Survival->CanSprint();
 	Survival->SetSprinting(bSprinting);
 	GetCharacterMovement()->MaxWalkSpeed = bSprinting ? SprintSpeed : WalkSpeed;
@@ -1025,6 +1051,11 @@ void AFrontiersVRCharacter::HandleMenuCommand(FName Command)
 	else if (Command == C::Teleport)
 	{
 		bTeleportEnabled = !bTeleportEnabled;
+	}
+	else if (Command == C::RunMode)
+	{
+		bSprintToggle = !bSprintToggle;
+		bSprintHeld = false;
 	}
 	else if (Command == C::Handedness)
 	{

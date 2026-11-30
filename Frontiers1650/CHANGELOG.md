@@ -562,3 +562,23 @@ canopy plot, `Island_Coast_Trees_BeforeAfter.jpg` in the project files. Nothing 
   - `build_creek_water`, `import_pickups` and `pcvr_materials` import it for its constants, so `import_creek` rebuilt M_Terrain_VertexBlend and MI_Terrain_Island from scratch, deleted M_Water and re-imported the 19 PBR textures. The later PCVR and ground-layer passes were lost with it.
   - It now builds only under `if __name__ == "__main__"`.
   - The 22 damaged files are backed up in `Saved/Backup/clobbered_2026-11-30`. They will be restored from git, with neb's OK, before the re-import continues.
+
+## 0.3.15-dev — 2026-11-30 — footsteps by surface, run toggle (cloud, uncompiled)
+neb: "realistic footstep sounds and running to toggle ... left joystick on the Oculus controller".
+- **Run toggle:** clicking the left thumbstick now toggles running instead of running only while held. Running stops
+  when the player stops moving (0.4 s with the stick idle; 2 s grace if the stick was clicked before moving) or runs out
+  of stamina. A short haptic tick confirms on/off. Settings menu: "Run: click left stick to toggle / hold left stick
+  click" (`bSprintToggle`, saved with the other comfort options). Left Shift on desktop follows the same setting.
+- **Footsteps:** new `UFrontiersFootstepComponent` on the player. A step every stride of ground actually covered
+  (72 cm walking, up to 120 cm running), from stick movement or walking around the play space; teleports and snap
+  moves don't count. Feet alternate either side of the line of travel. Volume follows speed; pitch jitters slightly;
+  the same recording never plays twice in a row; a separate Run list for heavier footfalls.
+- **What's underfoot:** a short trace down. Terrain and creek have no physical material per layer, so they ask the new
+  `UFrontiersSurfaceSubsystem`, which reads a 2 m surface map baked offline (`SourceArt/Island/Tools/gen_surface_map.py`
+  → `Content/Data/SurfaceMap.f1sm`, 72 KB, staged as a non-asset file). Surfaces: forest litter, grass, sand, marsh mud,
+  wading water (below sea level and in the creek), muddy creek banks, trampled dirt in the camp, shell drifts and middens,
+  ballast cobbles. Anything else uses its physical material (new surface types Dirt..Shell in DefaultEngine.ini) and
+  defaults to wood (floors, wharf, logs).
+- `Content/Python/setup_footsteps.py` imports recordings from `SourceArt/Audio/Footsteps/<Surface>/`, makes
+  `ATT_Footstep` and `PM_<Surface>` physical materials, and fills the character Blueprint. The recordings themselves
+  are not in the repo yet (the PC is fetching CC0 ones).
