@@ -3,8 +3,9 @@ Grabbable deadfall: fallen branches and twig bundles the player can pick up, wit
 magnetic pull into the hand. Needs the C++ from 0.3.9 compiled (AFrontiersPickup, FFrontiersInstanceSet.bPickup,
 UFrontiersHandComponent hover/magnet). Full editor, island level open. build().
 
-1. M_HoverOutline (/Game/Materials/FX): unlit translucent rim, white, opacity from a soft fresnel with a slow breath,
-   the shell pushed out 0.35 cm along the normal. Used by the hands as a UMeshComponent overlay material, so it costs
+1. M_HoverOutline (/Game/Materials/FX): unlit translucent rim, soft white, opacity from a tight fresnel (exponent 4,
+   max 0.45) with a slow breath, the shell pushed out 0.25 cm along the normal. The first version (exponent 2.2, 0.75)
+   turned whole thin branches white on the PC, because almost all of a thin cylinder is seen at a grazing angle. Used by the hands as a UMeshComponent overlay material, so it costs
    one extra translucent draw of the hovered object only. No post-process or custom depth (Quest has neither here).
 2. Simple collision on SM_Bld_DeadfallBranch / SM_Bld_DeadfallTwigs (convex decomposition, a box if that is not
    available), so the spawned pickups can be found by the hand and simulate. The instances in the field stay
@@ -39,7 +40,7 @@ def outline_material():
     e, link, scalar = tm.e, tm.link, tm.scalar
 
     fres = e(mat, unreal.MaterialExpressionFresnel, -900, 0)
-    fres.set_editor_property("exponent", 2.2)
+    fres.set_editor_property("exponent", 4.0)
     fres.set_editor_property("base_reflect_fraction", 0.0)
     t = e(mat, unreal.MaterialExpressionTime, -1300, 250)
     speed = scalar(mat, "BreathSpeed", 2.4, -1300, 330, "Outline")
@@ -59,10 +60,10 @@ def outline_material():
 
     rim = e(mat, unreal.MaterialExpressionMultiply, -650, 0)
     link(fres, "", rim, "A")
-    link(scalar(mat, "RimOpacity", 0.75, -900, 120, "Outline"), "", rim, "B")
+    link(scalar(mat, "RimOpacity", 0.45, -900, 120, "Outline"), "", rim, "B")
     base = e(mat, unreal.MaterialExpressionAdd, -500, 0)
     link(rim, "", base, "A")
-    link(scalar(mat, "FillOpacity", 0.05, -650, 120, "Outline"), "", base, "B")
+    link(scalar(mat, "FillOpacity", 0.02, -650, 120, "Outline"), "", base, "B")
     op = e(mat, unreal.MaterialExpressionMultiply, -350, 0)
     link(base, "", op, "A")
     link(breath, "", op, "B")
@@ -73,13 +74,13 @@ def outline_material():
     col = e(mat, unreal.MaterialExpressionVectorParameter, -500, -200)
     col.set_editor_property("parameter_name", "Color")
     col.set_editor_property("group", "Outline")
-    col.set_editor_property("default_value", unreal.LinearColor(0.85, 0.85, 0.8, 1))   # soft white, not blue-white
+    col.set_editor_property("default_value", unreal.LinearColor(0.7, 0.7, 0.66, 1))   # soft white, not blue-white
     MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
     nrm = e(mat, unreal.MaterialExpressionVertexNormalWS, -650, 500)
     wpo = e(mat, unreal.MaterialExpressionMultiply, -450, 500)
     link(nrm, "", wpo, "A")
-    link(scalar(mat, "Inflate", 0.35, -650, 600, "Outline"), "", wpo, "B")
+    link(scalar(mat, "Inflate", 0.25, -650, 600, "Outline"), "", wpo, "B")
     MEL.connect_material_property(wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 
     MEL.recompile_material(mat)
@@ -133,6 +134,11 @@ def mark_sets():
         unreal.log_warning("[import_pickups] no DeadfallBranch/DeadfallTwigs sets found in the open level")
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     return n
+
+
+def outline_only():
+    """Rebuild just M_HoverOutline (after changing its look)."""
+    return outline_material()
 
 
 def build():

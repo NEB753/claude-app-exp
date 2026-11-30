@@ -133,6 +133,6 @@
 - **Saves after a field rebuild:** saved taken instances are matched by set name and position within 2 cm. If the scatter CSVs change after a save, unmatched entries are logged and skipped.
 - **Both hands, one object:** when the second hand still hovers the object the first hand grabbed, the outline stays until that hand moves away.
 - **Large logs** (`DeadfallLog`, `DeadfallLogSmall`) are not pickups. They'd need a drag or two-hand lift.
-- **Hover outline on thin meshes:** M_HoverOutline's 0.35 cm shell covers most of a thin branch, so the whole branch reads near-white instead of a faint rim. Consider a lower opacity, a fresnel-only rim with a stronger falloff, or scaling the shell push by the mesh's thickness.
+- **Hover outline on thin meshes:** M_HoverOutline's 0.35 cm shell covers most of a thin branch, so the whole branch reads near-white instead of a faint rim. Consider a lower opacity, a fresnel-only rim with a stronger falloff, or scaling the shell push by the mesh's thickness. **0.3.11 (cloud):** tighter rim (fresnel exponent 4, max opacity 0.45, fill 0.02, shell 0.25 cm, colour 0.7). Re-run `import_pickups.outline_only()` and compare.
 - **Creek flow direction** not confirmed from desktop stills: the ripples change but show no measurable translation. Check in the editor viewport or in VR.
 - The creek and litter water-quality notes from 0.3.7 are fixed by d89bf9d (tea-brown water, mud cut banks).

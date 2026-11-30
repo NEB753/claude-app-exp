@@ -417,3 +417,8 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
   - Magnetic grab and the hand's own hover were not tested: they need motion controllers, so neb has to try them in VR.
 - **Measured** (desktop SM5, 72.9 %), at the creek: before ba74416 8.1 ms / GPU 7.24 / 502 draws / 320k tris; after d89bf9d **8.1 ms / GPU 7.06 / 501 draws / 320k tris**, texture 348 MB.
 - **Litter after d89bf9d:** the patches show at the same spot. At this distance they still read as soft oval patches; no floating seen. The 20 m shot was blocked by a bush and isn't usable.
+
+## 0.3.11-dev — 2026-11-29 — softer hover outline (cloud)
+- On the PC, `M_HoverOutline` turned whole thin branches near-white, because almost all of a thin cylinder is seen at a grazing angle.
+- The rim is now tighter and fainter: fresnel exponent 2.2 → 4, rim opacity 0.75 → 0.45, fill 0.05 → 0.02, shell 0.35 → 0.25 cm, colour 0.85 → 0.7.
+- New `import_pickups.outline_only()` rebuilds just this material.
