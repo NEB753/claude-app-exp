@@ -28,7 +28,7 @@ gg.CELLS.update({
     "burlap": (0.6480, 0.7520, 0.8320, 0.8650),
     "ticking": (0.7080, 0.5720, 0.8480, 0.7420),    # blue-striped ticking
     "redcloth": (0.8620, 0.5780, 0.9950, 0.7420),
-    "staves": (0.2420, 0.0040, 0.4180, 0.3740),     # neb's upright planks: several boards side by side, grain up
+    "staves": (0.4300, 0.2380, 0.5820, 0.3640),     # neb's narrow upright boards (thin joints, nails cropped off), grain up
 })
 gg.GRAIN_U.add("oldboard")
 
@@ -61,7 +61,7 @@ def staved(mb, h, r0, rmid, r1, hoops, n=8, open_top=False, cell="staves"):
     zs = [h * i / (n - 1) for i in range(n)]
     rad = [r0 + (r1 - r0) * t + (rmid - (r0 + r1) / 2) * math.sin(math.pi * t) for t in (z / h for z in zs)]
     mb.tube([(0, 0, z) for z in zs], rad, 24, cell, cap0="walnut_end", cap1=None if open_top else "walnut_end",
-            along_u=False)  # perimeter across the upright planks, height up their grain
+            along_u=False)  # perimeter across the boards, height up their grain
     if open_top:
         inner = [(0, 0, z) for z in reversed(zs[1:])]
         mb.tube(inner, [x - 1.6 for x in reversed(rad[1:])], 24, cell, cap1="walnut_end", along_u=False)

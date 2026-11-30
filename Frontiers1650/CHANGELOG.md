@@ -1059,3 +1059,4 @@ neb chose to bring the props on their atlas up to the photoscanned props, rather
   - Prop beams are octagonal (hewn), staved barrels and tubs have 24 sides, logs 14, posts 10.
   - Regenerated all gun and prop FBX. The 23 props total 14,260 tris.
 - `preview_guns.py` and `preview_props.py` render with the same de-lit atlas and normal map, fully rough.
+- **Fix after the PC import (0c82c5c, `d33_matchlock.jpg`):** in engine the stock, sawhorse and tub showed zebra stripes. The cause was the `walnut` cell's height: it spanned the board's cracks, which then wrapped round each part. `walnut` is now a thin crack-free sliver of the same board (v 0.2427–0.2476), stretched along each part's length into long grain streaks. Staved items use neb's narrow upright boards with thin joints (`staves`, with the nails cropped off). Quick renders of the tub, sawhorse, workbench and stock were checked.

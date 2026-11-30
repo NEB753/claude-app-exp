@@ -51,7 +51,9 @@ OUT = os.path.join(ROOT, "FBX")
 # Normalised atlas rectangles (u0, v0, u1, v1), origin top-left, measured on neb's atlas (same layout at 2K and 4K).
 # Insets keep clear of the nails and seams round each cell.
 CELLS = {
-    "walnut": (0.0220, 0.2220, 0.2120, 0.2500),      # warm oiled board between the nails, grain running ACROSS the cell
+    "walnut": (0.0220, 0.2427, 0.2120, 0.2476),      # a thin crack-free sliver of the warm board, grain ACROSS the cell:
+                                                     # parts stretch it along their length into long streaks (a wide
+                                                     # slice put the board's cracks round the stock as zebra stripes)
     "walnut_end": (0.5926, 0.0052, 0.7039, 0.1967),  # dark rough board: end grain, butt, caps
     "iron": (0.8023, 0.9032, 0.9886, 0.9912),        # dark mottled iron: barrel, serpentine, bands
     "steel": (0.4348, 0.9058, 0.6315, 0.9912),       # greyer iron: lock plates, frizzen, trigger
