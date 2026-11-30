@@ -551,7 +551,7 @@ canopy plot, `Island_Coast_Trees_BeforeAfter.jpg` in the project files. Nothing 
   12 %), because the patches are placed level.
 - CSV z values now carry one decimal (mm), so the layer offsets survive.
 
-## 0.3.14 import on the PC — 2026-11-30 — in progress
+## 0.3.14 imported on the PC — 2026-11-30 — natural coastlines and spacing, in place with the tuning kept
 - **New `Content/Python/reimport_island_v2.py`:** re-imports the regenerated island in place and keeps the level's tuning. It does not run `import_island.main()`, which would delete and recreate the tile actors and Island_Vegetation with default settings.
   - Tiles are re-imported into the same assets; tiles with no actor get one that copies an existing tile actor's draw distance and shadow setting.
   - Then the distance meshes and both masks, then creek, litter, outer and shore, then the vegetation rebuild and the level save.
@@ -631,3 +631,48 @@ neb: "convert all the foliage to foliage assets. Same thing with the stones."
 - `Content/Python/make_foliage_types.py`: one `/Game/Foliage/Types/FT_<Name>` per set (cell copies share one), copied
   from the set's current values so linking changes nothing on screen; painting settings (random yaw, slope limit,
   align-to-normal for low things, density scaling on grass/ferns/litter). Re-runs keep tuning unless `reset=True`.
+
+## 0.3.14 imported on the PC, result — 2026-11-30
+- **Ran `reimport_island_v2.build()` to the end.** Every step logged OK:
+  - All 145 tiles, including 4 new ones with new actors (SM_Isl_04_05, 10_00, 11_01, 11_02).
+  - SM_Isl_Far, SM_Canopy, SM_FarLand and SM_WaterPlane.
+  - T_GroundLayers and T_CanopyShadow.
+  - Creek: SM_Isl_02_12 re-cut; 10 chunks, the water, 63 drink volumes. M_CreekWater was rebuilt by its own script, as designed.
+  - Litter: Mixed, Oak, Pine and Sweetgum.
+  - Outer: 559 cell sets, 457,252 instances in the CSVs.
+  - Shore: 317 cell sets, 14,536 instances.
+  - Island_Vegetation now has **657,610 instances in 909 sets**. The level is saved.
+- The 22 files the old `build_terrain_materials` import clobbered were restored from git first (neb ran the checkout); git shows them clean.
+- **Survey after 0.3.14** (desktop SM5, 72.9 %, eye height, `stat unit`; `Docs/Screenshots/island_before_after.jpg`, `survey_*_after.jpg`):
+
+  | Spot | Before: frame / draws / tris | After 0.3.12-13 detail | After 0.3.14 |
+  |---|---|---|---|
+  | 1 Forest mid | 8.2 / 250 / 189k | 8.0 / 338 / 189k | 7.9 / 345 / 201k |
+  | 2 Forest south | 6.0 / 171 / 188k | 6.5 / 278 / 188k | 6.9 / 281 / 200k |
+  | 3 West shore | 3.8 / 104 / 125k | 4.1 / 129 / 125k | 5.7 / 256 / 172k (this spot is now inside the forest edge: the shore moved) |
+  | 4 East shore | 3.6 / 24 / 186k | 3.6 / 89 / 186k | 4.1 / 290 / 199k |
+  | 5 Marsh SW | 3.6 / 143 / 189k | 3.7 / 203 / 189k | 3.8 / 201 / 201k |
+  | 6 Marsh east | 3.8 / 59 / 188k | 3.8 / 102 / 188k | 4.4 / 165 / 200k |
+  | 7 Open | 8.0 / 213 / 162k | 7.8 / 405 / 163k | 6.1 / 402 / 175k |
+  | 8 South tip | 3.6 / 162 / 163k | 3.7 / 216 / 163k | 5.6 / 253 / 175k |
+  | 9 Forest near camp | 8.4 / 328 / 171k | 8.3 / 329 / 171k | 9.7 / 330 / 182k |
+
+- **What I saw:**
+  - **Forest:** the grid rows are gone in the forest shots.
+  - **Shores:** curved and irregular, with grass and wax myrtle up to the water. No trees standing in water at the shore spots.
+  - **Plants:** no floating plants spotted.
+  - **Up close:** the water edge follows the 6.4 m terrain triangles, so a few metres of it look straight.
+- **Coast from 30 m** (`island_coast_30m.jpg`):
+  - The west shore is curved and natural.
+  - **Still wrong:**
+    - Past ~1.25 km, where the tiles hand over to SM_Isl_Far, the land silhouette is stair-stepped and plain green. This is the 1.3 km seam.
+    - North of Bodie, the SM_FarLand sand flat has a long straight edge.
+    - South of the south tip there are bare grey marsh islets.
+- **Z-fight:** 6-frame stepped sequences, desktop:
+  - east shore and SW marsh from 27 m;
+  - litter at eye height by camp and at 1.7 km;
+  - the creek bank.
+
+  No flicker seen. House floors weren't checked (the camera spot landed outside).
+- **Shot tooling:** `f1650.Fly` shots need about 45 s of settle now; the first coast run captured the camp before the fly command ran.
+
