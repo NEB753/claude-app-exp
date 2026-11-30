@@ -21,7 +21,7 @@ struct FFrontiersInstanceSet
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")
 	TObjectPtr<UStaticMesh> Mesh = nullptr;
 
-	/** CSV path, absolute or relative to the project directory. Columns: x_cm, y_cm, z_cm, yaw_deg, scale. */
+	/** CSV path, absolute or relative to the project directory. Columns: x_cm, y_cm, z_cm, yaw_deg, scale [, sx, sy] (optional local X/Y stretch on top of scale). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")
 	FString CsvPath;
 

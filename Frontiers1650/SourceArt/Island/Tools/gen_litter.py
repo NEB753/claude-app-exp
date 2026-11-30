@@ -52,9 +52,13 @@ CELLS = ["oak", "pine", "sweetgum", "mixed"]
 LITTER_RADIUS = 350.0
 SPACING = 3.4
 
-DRY = [(0.60, 0.46, 0.29), (0.52, 0.32, 0.17), (0.36, 0.25, 0.15), (0.47, 0.41, 0.32), (0.66, 0.52, 0.34),
-       (0.42, 0.37, 0.21)]
-STRAW = [(0.64, 0.42, 0.22), (0.58, 0.36, 0.18), (0.70, 0.52, 0.32), (0.48, 0.32, 0.18)]
+# Darker than the first pass: the PC saw pale ovals on the forest floor (2026-11-29). Shaded, damp litter under a
+# canopy sits close to the forest-floor ground texture in value, so patches blend in instead of standing out.
+_DIM = 0.74
+DRY = [tuple(c * _DIM for c in rgb) for rgb in
+       [(0.60, 0.46, 0.29), (0.52, 0.32, 0.17), (0.36, 0.25, 0.15), (0.47, 0.41, 0.32), (0.66, 0.52, 0.34),
+        (0.42, 0.37, 0.21)]]
+STRAW = [tuple(c * 0.8 for c in rgb) for rgb in [(0.64, 0.42, 0.22), (0.58, 0.36, 0.18), (0.70, 0.52, 0.32), (0.48, 0.32, 0.18)]]
 
 
 def dry(sprite, col, rng):
@@ -79,21 +83,28 @@ def shade(sprite, f):
 
 
 def disc_points(rng, n, cell):
-    """Points in the patch, densest in the middle, with a ragged noisy outline."""
-    lobes = [rng.uniform(0, 6.28) for _ in range(3)]
-    amps = [rng.uniform(0.06, 0.14) for _ in range(3)]
+    """Points in the patch: a union of 3-5 overlapping lobes of different size, each with a noisy rim, so the outline
+    is an irregular drift rather than an oval; density thins out over the outer half so edges feather away."""
+    blobs = []
+    for k in range(rng.randint(3, 5)):
+        r0 = rng.uniform(0.38, 0.6) if k else rng.uniform(0.6, 0.74)
+        a, d = rng.uniform(0, 6.28), (0.0 if k == 0 else rng.uniform(0.2, max(0.25, 0.97 - r0)))
+        blobs.append((d * math.cos(a), d * math.sin(a), r0, rng.uniform(0, 6.28), rng.uniform(0.08, 0.18), rng.randint(3, 6)))
     pts = []
     tries = 0
-    while len(pts) < n and tries < n * 20:
+    while len(pts) < n and tries < n * 30:
         tries += 1
         x, y = rng.uniform(-1, 1), rng.uniform(-1, 1)
-        r = math.hypot(x, y)
-        th = math.atan2(y, x)
-        edge = min(0.97, 0.8 + sum(a * math.sin((k + 2) * th + p) for k, (a, p) in enumerate(zip(amps, lobes))))
-        if r > edge:
+        best = -9.0     # 1 at a lobe centre, 0 at its rim, negative outside
+        for bx, by, r0, ph, amp, lob in blobs:
+            th = math.atan2(y - by, x - bx)
+            edge = r0 * (1 + amp * math.sin(lob * th + ph) + 0.5 * amp * math.sin((2 * lob + 1) * th + 2 * ph))
+            best = max(best, 1 - math.hypot(x - bx, y - by) / edge)
+        if best <= -0.5 or math.hypot(x, y) > 0.98:
             continue
-        keep = 1.0 if r < edge * 0.6 else (edge - r) / (edge * 0.4)
-        if rng.random() < keep ** 0.7:
+        # full density inside, thinning toward the rim, then a few strays beyond it so the edge never reads as a line
+        keep = min(1.0, best / 0.4) ** 1.3 if best > 0 else 0.22 * (1 + best / 0.5) ** 2
+        if rng.random() < keep:
             pts.append(((x * 0.44 + 0.5) * cell, (y * 0.44 + 0.5) * cell))   # sprites stay inside the cell
     return pts
 
@@ -307,16 +318,19 @@ def place():
     kind = np.array(["mixed" if mx else kinds[i] for i, mx in zip(idx, mixed)])
     Z = (samp(h, X, Y) - camp_h) * 100.0
     yaw = rng.uniform(0, 360, len(X))
-    sc = rng.uniform(0.75, 1.3, len(X))
+    sc = rng.uniform(0.6, 1.45, len(X))
+    # per-axis stretch (FrontiersInstanceField reads optional sx, sy): with the random yaw no two outlines repeat
+    asp = np.exp(rng.uniform(-0.35, 0.35, len(X)))
+    sx, sy = np.sqrt(asp), 1.0 / np.sqrt(asp)
     counts = {}
     for k in CELLS:
         m = kind == k
         counts[k] = int(m.sum())
         with open(os.path.join(OUT_CSV, "Litter_%s.csv" % k.capitalize()), "w", newline="") as fh:
             w = csv.writer(fh)
-            w.writerow(["x_cm", "y_cm", "z_cm", "yaw_deg", "scale"])
-            for x, y, z, a, s in zip(X[m], Y[m], Z[m], yaw[m], sc[m]):
-                w.writerow(["%.0f" % (x * 100), "%.0f" % (-y * 100), "%.0f" % z, "%.0f" % a, "%.2f" % s])
+            w.writerow(["x_cm", "y_cm", "z_cm", "yaw_deg", "scale", "sx", "sy"])
+            for x, y, z, a, s, u, v in zip(X[m], Y[m], Z[m], yaw[m], sc[m], sx[m], sy[m]):
+                w.writerow(["%.0f" % (x * 100), "%.0f" % (-y * 100), "%.0f" % z, "%.0f" % a, "%.2f" % s, "%.2f" % u, "%.2f" % v])
     print("litter patches", counts)
     return counts
 
