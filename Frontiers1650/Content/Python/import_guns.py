@@ -70,15 +70,16 @@ def material():
     return m
 
 
-def import_meshes(mat):
+def import_meshes(mat, names=None, fbx=None, dest=None):
+    names, fbx, dest = names or MESHES, fbx or FBX, dest or DEST
     out = {}
-    for name in MESHES:
-        f = os.path.join(FBX, name + ".fbx")
+    for name in names:
+        f = os.path.join(fbx, name + ".fbx")
         if not os.path.exists(f):
             warn("missing " + f)
             continue
-        AT.import_asset_tasks([it.fbx_task(f, DEST, name)])
-        mesh = EAL.load_asset(DEST + "/" + name)
+        AT.import_asset_tasks([it.fbx_task(f, dest, name)])
+        mesh = EAL.load_asset(dest + "/" + name)
         if not mesh:
             warn("import failed: " + name)
             continue
@@ -88,7 +89,8 @@ def import_meshes(mat):
         bs.set_editor_property("use_full_precision_u_vs", True)
         sm_sub.set_lod_build_settings(mesh, 0, bs)
         mesh.set_editor_property("light_map_coordinate_index", 1)
-        mesh.set_editor_property("light_map_resolution", 128 if "Stock" in name else 64)
+        big = any(k in name for k in ("Stock", "Well", "Cannon", "Handcart", "Workbench", "TanningRack", "LogStack"))
+        mesh.set_editor_property("light_map_resolution", 128 if big else 64)
         mesh.set_material(0, mat)
         hulls = sm_sub.get_convex_collision_count(mesh)
         if hulls == 0:

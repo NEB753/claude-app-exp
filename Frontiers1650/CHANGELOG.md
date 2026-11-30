@@ -1007,3 +1007,42 @@ In engine the matchlock stock looked grey and slab-sided: the `walnut` cell was 
 - `gen_guns.py`: **wheellock pistol** from neb's guns sheet (row 3). It has a ball pommel with a ring, a wheel with its hub, spindle and bridle outside the lock plate, the pan on the wheel, a belt hook, and a ramrod with a brass pipe. `SM_Gun_Wheellock_Stock` is 2362 tris with 3 hulls. `SM_Gun_Wheellock_Dog` is 280 tris and holds the pyrite; it is pivoted in front of the pan, and pitch 0 puts it down on the pan. `SM_Gun_Wheellock_PanCover` is 56 tris. All are on neb's atlas (UV0) with a lightmap (UV1), and `Previews/wheellock_preview.jpg` was checked by eye.
 - `import_guns.py` imports the three meshes and creates `BP_Firearm_Wheellock`. It uses the flintlock state machine, with spanning standing in for cocking: the dog is off the pan at rest (-60) and on the pan when spanned. It has 1.3 kg, no fore grip, and the pistol's layout. One pistol is placed beside the first long gun in the level. The wheel does not spin yet.
 - `python3 Tools/static_check.py`: 86 files checked: 0 errors, 0 warnings. **Not compiled or imported.**
+
+## 0.3.30-dev — 2026-11-30 — 23 props from neb's prop sheet on neb's atlas (cloud, not imported)
+neb: "model the things I sent you with their texture atlases and 2 UV channels".
+- `SourceArt/Props/Tools/gen_props.py` reuses the gun builder: UV0 is neb's atlas, UV1 an authored lightmap, plus UCX hulls. It adds atlas cells `oldboard`, `burlap`, `ticking` and `redcloth`. The 23 meshes, with LOD0 tris:
+
+  | Mesh | Tris |
+  |---|---|
+  | Workbench (vise, plane) | 196 |
+  | Sawhorse | 112 |
+  | WashTub | 636 |
+  | Crate and CrateSmall | 96 / 96 |
+  | PowderKeg | 462 |
+  | horn Lantern | 308 |
+  | TanningRack with a laced hide | 248 |
+  | ChoppingBlockAxe | 92 |
+  | HandTools (bow saw, hammer, auger, pincers) | 244 |
+  | Bedroll | 364 |
+  | Pike (16 ft) | 72 |
+  | Cannon (saker on a field carriage) | 2110 |
+  | Cannonballs | 1680 |
+  | Bales | 152 |
+  | FencePostRail (3 m bay) | 53 |
+  | FenceWattle (2.4 m hurdle) | 1062 |
+  | FenceSplitRail (worm-fence panel) | 60 |
+  | Signpost | 84 |
+  | Well (board-cribbed, windlass, bucket, roof) | 576 |
+  | Handcart | 1436 |
+  | BrushPile | 722 |
+  | LogStack | 396 |
+
+  `preview_props.py` writes `SourceArt/Props/Previews/props_preview.jpg`, which I checked by eye.
+- `gen_guns.py`: `MB.box` takes an optional yaw.
+- `Content/Python/import_neb_props.py` imports them to `/Game/Art/Props/Neb` on `M_NebAtlas` with lightmap index 1, then re-runs `place_props`. `import_guns.import_meshes` now takes a mesh list, an FBX dir and a destination.
+- `place_props.py` changes:
+  - Big props are static mesh actors (`STATIC`); the small ones are pickups.
+  - Fence `RUNS` are laid bay by bay along the anchor's axis.
+  - New vignettes: the barn yard (workbench, sawhorse, tub, tanning rack, handcart, log stack, brush pile, crates, bales, a wattle garden fence and a post-and-rail run), the gate (signpost, cannon, balls, powder keg), the camp (a well and a tub by the cook fire) and the tents (bedroll, lantern, pike).
+  - `chopping_block` is now the block with an axe in it.
+- Notes in `HISTORICAL_REFERENCES.md`. Not imported or seen in engine.

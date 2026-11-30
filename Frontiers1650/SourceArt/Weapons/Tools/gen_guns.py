@@ -171,15 +171,17 @@ class MB:
             island.append((fi, [(x + R, y + R) for x, y in loc]))
         self.islands.append(island)
 
-    def box(self, centre, size, cell, rot_y_deg=0.0):
-        """Axis box (UE cm), optional pitch about Y through its centre. Six faces, each its own UV fit."""
+    def box(self, centre, size, cell, rot_y_deg=0.0, rot_z_deg=0.0):
+        """Axis box (UE cm), optional pitch about Y then yaw about Z through its centre. Six faces, each its own UV fit."""
         cx, cy, cz = centre
         hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
         a = math.radians(rot_y_deg)
+        yw = math.radians(rot_z_deg)
 
         def P(x, y, z):
             xr, zr = x * math.cos(a) - z * math.sin(a), x * math.sin(a) + z * math.cos(a)
-            return (cx + xr, cy + y, cz + zr)
+            xr, yr = xr * math.cos(yw) - y * math.sin(yw), xr * math.sin(yw) + y * math.cos(yw)
+            return (cx + xr, cy + yr, cz + zr)
         faces = [
             [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, -hy, hz), (-hx, -hy, hz)],   # -Y
             [(hx, hy, -hz), (-hx, hy, -hz), (-hx, hy, hz), (hx, hy, hz)],       # +Y
