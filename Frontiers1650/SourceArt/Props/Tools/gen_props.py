@@ -28,13 +28,14 @@ gg.CELLS.update({
     "burlap": (0.6480, 0.7520, 0.8320, 0.8650),
     "ticking": (0.7080, 0.5720, 0.8480, 0.7420),    # blue-striped ticking
     "redcloth": (0.8620, 0.5780, 0.9950, 0.7420),
+    "staves": (0.2420, 0.0040, 0.4180, 0.3740),     # neb's upright planks: several boards side by side, grain up
 })
 gg.GRAIN_U.add("oldboard")
 
 
 def sq(mb, a, b, w, cell, caps=True):
-    """Square-section beam from a to b (a 4-sided tube turned 45 degrees so faces sit flat-ish)."""
-    mb.tube([a, b], w * 0.707, 4, cell, cap0=cell if caps else None, cap1=cell if caps else None)
+    """Hewn beam from a to b: an octagon, i.e. a square beam with its arrises taken off (reads as worked timber)."""
+    mb.tube([a, b], w * 0.56, 8, cell, cap0=cell if caps else None, cap1=cell if caps else None)
 
 
 def ball(mb, c, r, cell, n=10, sides=12):
@@ -55,23 +56,23 @@ def wheel(mb, c, r, cell="walnut_end", rim=2.2, spokes=8, hub_len=12.0):
     mb.tube(arc(c[0], c[2], r + rim * 0.9, 0, 360, 25, c[1]), 0.7, 5, "iron")   # iron tyre
 
 
-def staved(mb, h, r0, rmid, r1, hoops, n=8, open_top=False, cell="walnut"):
+def staved(mb, h, r0, rmid, r1, hoops, n=8, open_top=False, cell="staves"):
     """Barrel / tub / keg standing on Z = 0: bulged walls, iron hoops, end-grain heads."""
     zs = [h * i / (n - 1) for i in range(n)]
     rad = [r0 + (r1 - r0) * t + (rmid - (r0 + r1) / 2) * math.sin(math.pi * t) for t in (z / h for z in zs)]
-    mb.tube([(0, 0, z) for z in zs], rad, 18, cell, cap0="walnut_end", cap1=None if open_top else "walnut_end",
-            along_u=True)
+    mb.tube([(0, 0, z) for z in zs], rad, 24, cell, cap0="walnut_end", cap1=None if open_top else "walnut_end",
+            along_u=False)  # perimeter across the upright planks, height up their grain
     if open_top:
         inner = [(0, 0, z) for z in reversed(zs[1:])]
-        mb.tube(inner, [x - 1.6 for x in reversed(rad[1:])], 18, cell, cap1="walnut_end", along_u=True)
-        mb.grid([[(rad[-1] * math.cos(2 * math.pi * j / 18), rad[-1] * math.sin(2 * math.pi * j / 18), h) for j in range(18)],
-                 [((rad[-1] - 1.6) * math.cos(2 * math.pi * j / 18), (rad[-1] - 1.6) * math.sin(2 * math.pi * j / 18), h)
-                  for j in range(18)]], "walnut_end")
+        mb.tube(inner, [x - 1.6 for x in reversed(rad[1:])], 24, cell, cap1="walnut_end", along_u=False)
+        mb.grid([[(rad[-1] * math.cos(2 * math.pi * j / 24), rad[-1] * math.sin(2 * math.pi * j / 24), h) for j in range(24)],
+                 [((rad[-1] - 1.6) * math.cos(2 * math.pi * j / 24), (rad[-1] - 1.6) * math.sin(2 * math.pi * j / 24), h)
+                  for j in range(24)]], "walnut_end")
     for t in hoops:
         z = h * t
         i = min(range(n), key=lambda k: abs(zs[k] - z))
         rr = rad[i] + 0.35
-        mb.tube([(0, 0, z - 1.5), (0, 0, z + 1.5)], rr, 18, "iron")
+        mb.tube([(0, 0, z - 1.5), (0, 0, z + 1.5)], rr, 24, "iron")
     rm = max(rad)
     return [[(x, y, zz) for x in (-rm, rm) for y in (-rm, rm) for zz in (0.0, h)]]
 
@@ -277,7 +278,7 @@ def supply_bales(mb):
 # ---------------------------------------------------------------------------------------------------- settlement
 def fence_post_rail(mb):
     """One 3 m bay: a post at X = 0 and rails mortised to the next bay's post (chain them at 300 cm)."""
-    mb.tube([(0, 0, -20), (0, 0, 125)], 7.5, 7, "walnut_end", cap1="walnut_end")
+    mb.tube([(0, 0, -20), (0, 0, 125)], 7.5, 10, "walnut_end", cap1="walnut_end")
     for z in (45.0, 95.0):
         sq(mb, (-4, 0, z), (300 - 4, 0, z + 2.5 * math.sin(z)), 7.0, "oldboard")
     return [box_hull(-8, 300, -8, 8, 0, 125)]
@@ -307,7 +308,7 @@ def fence_split_rail(mb):
 
 
 def signpost(mb):
-    mb.tube([(0, 0, -30), (0, 0, 230)], 6.5, 8, "walnut_end", cap1="walnut_end")
+    mb.tube([(0, 0, -30), (0, 0, 230)], 6.5, 10, "walnut_end", cap1="walnut_end")
     mb.box((0, 0, 233), (16, 16, 6), "oldboard")
     for z, yaw, d in ((200.0, 0.0, 1), (172.0, 135.0, 1)):
         c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
@@ -331,7 +332,7 @@ def well(mb):
     mb.tube([(S / 2 + 6, 0, 150), (S / 2 + 18, 0, 150), (S / 2 + 18, 0, 125), (S / 2 + 30, 0, 125)], 1.3, 6, "iron")
     mb.tube([(-8 + 16 * k / 9, 0, 150 + 7.4 * math.sin(k)) for k in range(10)], 1.0, 5, "rope")   # wound rope
     mb.tube([(8, 0, 143), (8, 0, 105)], 0.8, 5, "rope")
-    mb.tube([(8, 0, 75), (8, 0, 103)], [13, 15], 12, "walnut", cap0="walnut_end", along_u=True)  # bucket
+    mb.tube([(8, 0, 75), (8, 0, 103)], [13, 15], 12, "staves", cap0="walnut_end")  # bucket
     mb.tube(arc(8, 103, 14, 0, 180, 9, 0.0), 0.5, 5, "iron")
     for sy in (-1, 1):                                                              # gable roof, boards down the slope
         mb.box((0, sy * 32, 240), (80, S + 50, 4), "oldboard", -sy * 35.0, 90.0)
@@ -382,7 +383,7 @@ def log_stack(mb):
             y = (i - (n - 1) / 2) * 2 * r
             z = r + row * r * 1.73
             rr = r * rng.uniform(0.88, 1.05)
-            mb.tube([(-L / 2 + rng.uniform(-5, 5), y, z), (L / 2 + rng.uniform(-5, 5), y, z)], rr, 10, "walnut_end",
+            mb.tube([(-L / 2 + rng.uniform(-5, 5), y, z), (L / 2 + rng.uniform(-5, 5), y, z)], rr, 14, "walnut_end",
                     cap0="walnut", cap1="walnut")
     for sy in (-1, 1):
         mb.tube([(0, sy * (4 * r + 3), -20), (0, sy * (4 * r + 6), 90)], 4.0, 6, "walnut_end", cap1="walnut_end")

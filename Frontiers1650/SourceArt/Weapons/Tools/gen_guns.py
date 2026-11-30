@@ -171,37 +171,79 @@ class MB:
             island.append((fi, [(x + R, y + R) for x, y in loc]))
         self.islands.append(island)
 
-    def box(self, centre, size, cell, rot_y_deg=0.0, rot_z_deg=0.0):
-        """Axis box (UE cm), optional pitch about Y then yaw about Z through its centre. Six faces, each its own UV fit."""
+    def box(self, centre, size, cell, rot_y_deg=0.0, rot_z_deg=0.0, bevel=None):
+        """Box (UE cm), optional pitch about Y then yaw about Z through its centre. Edges are chamfered (bevel cm; by
+        default 12% of the smallest side, at most 1.2 cm, none under 1.5 cm) so they catch light like worked wood and
+        iron instead of reading as cut cardboard. Every face is flat, with its own UV fit in the cell and lightmap island."""
         cx, cy, cz = centre
-        hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
+        h = (size[0] / 2.0, size[1] / 2.0, size[2] / 2.0)
+        m = min(size)
+        c = (min(0.12 * m, 1.2) if m >= 1.5 else 0.0) if bevel is None else min(bevel, 0.45 * m)
         a = math.radians(rot_y_deg)
         yw = math.radians(rot_z_deg)
 
-        def P(x, y, z):
+        def P(q):
+            x, y, z = q
             xr, zr = x * math.cos(a) - z * math.sin(a), x * math.sin(a) + z * math.cos(a)
             xr, yr = xr * math.cos(yw) - y * math.sin(yw), xr * math.sin(yw) + y * math.cos(yw)
             return (cx + xr, cy + yr, cz + zr)
-        faces = [
-            [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, -hy, hz), (-hx, -hy, hz)],   # -Y
-            [(hx, hy, -hz), (-hx, hy, -hz), (-hx, hy, hz), (hx, hy, hz)],       # +Y
-            [(-hx, hy, -hz), (-hx, -hy, -hz), (-hx, -hy, hz), (-hx, hy, hz)],   # -X
-            [(hx, -hy, -hz), (hx, hy, -hz), (hx, hy, hz), (hx, -hy, hz)],       # +X
-            [(-hx, -hy, hz), (hx, -hy, hz), (hx, hy, hz), (-hx, hy, hz)],       # +Z
-            [(-hx, hy, -hz), (hx, hy, -hz), (hx, -hy, -hz), (-hx, -hy, -hz)],   # -Z
-        ]
-        for f in faces:
-            pts = [P(*q) for q in f]
+
+        def emit(local, uvs):
+            # wind outward: the face normal must point away from the box centre
+            ctr = [sum(q[k] for q in local) / len(local) for k in range(3)]
+            e1 = [local[1][k] - local[0][k] for k in range(3)]
+            e2 = [local[2][k] - local[0][k] for k in range(3)]
+            nrm = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+            if sum(nrm[k] * ctr[k] for k in range(3)) < 0:
+                local, uvs = list(reversed(local)), list(reversed(uvs))
+            pts = [P(q) for q in local]
             base = len(self.verts)
-            for p in pts:
-                self.verts.append(v3(p))
+            for p_ in pts:
+                self.verts.append(v3(p_))
             fi = len(self.faces)
-            self.faces.append((base, base + 1, base + 2, base + 3))
+            self.faces.append(tuple(base + i for i in range(len(pts))))
+            self.uv0.append([self._cell_uv(cell, u, v) for u, v in uvs])
             w = math.dist(pts[0], pts[1])
-            h = math.dist(pts[1], pts[2])
-            self.uv0.append([self._cell_uv(cell, 0.1, 0.9), self._cell_uv(cell, 0.9, 0.9), self._cell_uv(cell, 0.9, 0.1),
-                             self._cell_uv(cell, 0.1, 0.1)])
-            self.islands.append([(fi, [(0, 0), (w, 0), (w, h), (0, h)])])
+            ht = math.dist(pts[1], pts[2])
+            if len(pts) == 4:
+                self.islands.append([(fi, [(0, 0), (w, 0), (w, ht), (0, ht)])])
+            else:
+                self.islands.append([(fi, [(0, 0), (w, 0), (w * 0.5, max(ht, 0.05))])])
+
+        def pt(axis_vals):
+            return tuple(axis_vals)
+        inner = [max(h[k] - c, 0.0) for k in range(3)]
+        # the six main faces
+        for ax in range(3):
+            o1, o2 = [k for k in range(3) if k != ax]
+            for sgn in (-1, 1):
+                quad = []
+                for s1, s2 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    q = [0.0, 0.0, 0.0]
+                    q[ax], q[o1], q[o2] = sgn * h[ax], s1 * inner[o1], s2 * inner[o2]
+                    quad.append(pt(q))
+                emit(quad, [(0.1, 0.9), (0.9, 0.9), (0.9, 0.1), (0.1, 0.1)])
+        if c <= 0.0:
+            return
+        # twelve chamfer strips and eight corner triangles
+        for ax_a, ax_b in ((0, 1), (0, 2), (1, 2)):
+            t = 3 - ax_a - ax_b
+            for sa in (-1, 1):
+                for sb in (-1, 1):
+                    quad = []
+                    for st, on_a in ((-1, True), (1, True), (1, False), (-1, False)):
+                        q = [0.0, 0.0, 0.0]
+                        q[t] = st * inner[t]
+                        q[ax_a] = sa * (h[ax_a] if on_a else inner[ax_a])
+                        q[ax_b] = sb * (inner[ax_b] if on_a else h[ax_b])
+                        quad.append(pt(q))
+                    emit(quad, [(0.1, 0.9), (0.9, 0.9), (0.9, 0.86), (0.1, 0.86)])
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    tri = [(sx * h[0], sy * inner[1], sz * inner[2]), (sx * inner[0], sy * h[1], sz * inner[2]),
+                           (sx * inner[0], sy * inner[1], sz * h[2])]
+                    emit(tri, [(0.1, 0.9), (0.14, 0.9), (0.12, 0.86)])
 
     def tube(self, path, radius, sides, cell, cap0=None, cap1=None, along_u=False):
         """Sweep a circle (radius float or per-point list) along a polyline (UE cm), parallel-transport frames."""

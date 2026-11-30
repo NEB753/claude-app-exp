@@ -1046,3 +1046,16 @@ neb: "model the things I sent you with their texture atlases and 2 UV channels".
   - New vignettes: the barn yard (workbench, sawhorse, tub, tanning rack, handcart, log stack, brush pile, crates, bales, a wattle garden fence and a post-and-rail run), the gate (signpost, cannon, balls, powder keg), the camp (a well and a tub by the cook fire) and the tents (bedroll, lantern, pike).
   - `chopping_block` is now the block with an axe in it.
 - Notes in `HISTORICAL_REFERENCES.md`. Not imported or seen in engine.
+
+## 0.3.31-dev — 2026-11-30 — atlas props raised toward the scanned props (cloud, not imported)
+neb chose to bring the props on their atlas up to the photoscanned props, rather than moving everything onto the atlas ("semi-realism, but still aiming for that realism"; "use the 2K and 4K ... atlases that I gave you").
+- `SourceArt/Weapons/Tools/make_atlas_maps.py` derives two maps from each of neb's atlases. The 4K maps come from neb's 4K file and the 2K maps from neb's 2K file:
+  - `T_NebAtlas_D_*`: the large-scale painted light divided out at 65%, keeping each region's mean brightness.
+  - `T_NebAtlas_N_*`: an OpenGL-convention normal map built from the luminance detail at two scales (grain, pitting, weave, rivets).
+  - Previews: `Textures/atlas_maps_preview.jpg` and `atlas_maps_crop.jpg`.
+- `M_NebAtlas` (`import_guns.material()`) now uses `T_NebAtlas_D_4K` plus the `T_NebAtlas_N_4K` normal map. It stays fully rough with specular 0.35. Quest's texture cap gives the 2K mip.
+- Shape changes (staved tub, keg and well bucket now map neb's upright-plank cell, so the grain runs up the staves):
+  - `MB.box` chamfers edges by default: 12% of the smallest side, at most 1.2 cm, and none for parts under 1.5 cm.
+  - Prop beams are octagonal (hewn), staved barrels and tubs have 24 sides, logs 14, posts 10.
+  - Regenerated all gun and prop FBX. The 23 props total 14,260 tris.
+- `preview_guns.py` and `preview_props.py` render with the same de-lit atlas and normal map, fully rough.

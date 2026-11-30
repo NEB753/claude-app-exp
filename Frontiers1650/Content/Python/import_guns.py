@@ -2,8 +2,9 @@
 Import the modelled long guns and musket kit (SourceArt/Weapons, gen_guns.py) and put them on the game's Blueprints.
 Full editor. build().
 
-  Textures  /Game/Art/Weapons/T_NebAtlas      neb's texture atlas (4K source; the Quest profile caps it at 2K)
-  Material  /Game/Art/Weapons/M_NebAtlas      atlas on UV0, fully rough, no metal (neb: all materials fully rough)
+  Textures  /Game/Art/Weapons/T_NebAtlas_D_4K + T_NebAtlas_N_4K   neb's atlas, painted light toned down, + normal map
+            (make_atlas_maps.py; the Quest profile caps them at 2K)
+  Material  /Game/Art/Weapons/M_NebAtlas      atlas + normal on UV0, fully rough, no metal (neb: all materials fully rough)
   Meshes    /Game/Art/Weapons/SM_Gun_* and SM_Kit_*: UV0 = atlas, UV1 = authored lightmap (no generated lightmap UVs,
             lightmap index 1), UCX convex hulls as simple collision.
   BPs       BP_Firearm_Matchlock / BP_Firearm_Flintlock get StockArt / SerpentineArt / PanCoverArt and their lock
@@ -46,10 +47,16 @@ def warn(m):
 
 
 def material():
-    tex = it.import_texture(os.path.join(SRC, "Textures", "T_NebAtlas_4K.png"), DEST)
+    # neb's atlas with its painted light toned down (T_NebAtlas_D_*) plus a normal map from its detail (T_NebAtlas_N_*),
+    # both made by SourceArt/Weapons/Tools/make_atlas_maps.py from neb's own 4K file; Quest's texture cap (2K) gives
+    # the 2K mip, which matches neb's 2K file (same picture at half size).
+    d4 = os.path.join(SRC, "Textures", "T_NebAtlas_D_4K.png")
+    tex = it.import_texture(d4 if os.path.exists(d4) else os.path.join(SRC, "Textures", "T_NebAtlas_4K.png"), DEST)
     if tex:
         tex.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SHARPEN4)
         EAL.save_loaded_asset(tex)
+    n4 = os.path.join(SRC, "Textures", "T_NebAtlas_N_4K.png")
+    ntex = it.import_texture(n4, DEST, normal=True) if os.path.exists(n4) else None
     path = DEST + "/M_NebAtlas"
     if EAL.does_asset_exist(path):
         EAL.delete_asset(path)
@@ -63,6 +70,12 @@ def material():
     spec = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 280)
     spec.set_editor_property("r", 0.35)
     MEL.connect_material_property(ts, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+    if ntex:
+        ns = MEL.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -500, 300)
+        ns.set_editor_property("parameter_name", "AtlasNormal")
+        ns.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        ns.set_editor_property("texture", ntex)
+        MEL.connect_material_property(ns, "RGB", unreal.MaterialProperty.MP_NORMAL)
     MEL.connect_material_property(one, "", unreal.MaterialProperty.MP_ROUGHNESS)
     MEL.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     MEL.recompile_material(m)

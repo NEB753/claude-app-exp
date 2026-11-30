@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 FBX = os.path.join(ROOT, "FBX")
 ATLAS = os.path.join(ROOT, "Textures", "T_NebAtlas_2K.png")
+ATLAS_D = os.path.join(ROOT, "Textures", "T_NebAtlas_D_2K.png")
+ATLAS_N = os.path.join(ROOT, "Textures", "T_NebAtlas_N_2K.png")
 META = json.load(open(os.path.join(FBX, "guns_meta.json")))
 
 
@@ -28,12 +30,23 @@ def material():
     nt = m.node_tree
     bsdf = nt.nodes["Principled BSDF"]
     tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = bpy.data.images.load(ATLAS)
+    tex.image = bpy.data.images.load(ATLAS_D if os.path.exists(ATLAS_D) else ATLAS)
+    if os.path.exists(ATLAS_N):                       # the engine's normal map, so previews show the same relief
+        ntex = nt.nodes.new("ShaderNodeTexImage")
+        ntex.image = bpy.data.images.load(ATLAS_N)
+        ntex.image.colorspace_settings.name = "Non-Color"
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nmap.uv_map = "UVMap"
+        nt.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+        uvn2 = nt.nodes.new("ShaderNodeUVMap")
+        uvn2.uv_map = "UVMap"
+        nt.links.new(uvn2.outputs["UV"], ntex.inputs["Vector"])
     uvn = nt.nodes.new("ShaderNodeUVMap")
     uvn.uv_map = "UVMap"
     nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.85
+    bsdf.inputs["Roughness"].default_value = 1.0       # neb: all materials fully rough (M_NebAtlas too)
     return m
 
 
