@@ -50,6 +50,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hand|Rig")
 	FString BoneSuffix;
 
+	/** Other rigs (0.3.30, PolyOne hands): a name format instead, with {Finger} = Thumb/Index/Middle/Ring/Pinky and
+	 *  {N} = 1..3, e.g. "J_Right_Hand{Finger}{N}". Empty: the <finger>_0<n><suffix> rule above. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hand|Rig")
+	FString BoneNameFormat;
+
+	/** A mesh that carries both hands: the bone (and its children) of the other hand to hide on this component. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hand|Rig")
+	FName HideBone;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hand|Rig")
 	FVector CurlAxis = FVector(0.f, 0.f, 1.f);
 

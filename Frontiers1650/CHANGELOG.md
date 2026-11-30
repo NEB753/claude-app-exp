@@ -1066,3 +1066,22 @@ neb chose to bring the props on their atlas up to the photoscanned props, rather
 ## 0.3.32 — inside-out faces on cloud-built props and guns (2026-11-30)
 - neb saw inside-out faces on the well and props in VR. The shared mesh builder (gen_guns.make_object) now welds a copy of each mesh, finds every closed part and turns any face pointing into it outward (`outward_flips`), keeping UVs. Open shells are left as authored.
 - Regenerated all 23 props, 3 guns, kit and billet FBX. Faces turned: e.g. crate 208/208, well 570, matchlock stock 816. Needs re-import on the PC; not yet seen in the headset.
+
+## 0.3.33 — PCVR fixes after neb's headset test (PC, 2026-11-30)
+neb played the packaged build over Quest Link. They couldn't move, the menu sat at knee height, there were flipped faces, no wind and no sound, and the hands were the old ones. I watched the session through ADB headset captures and the PC mirror; frames are in `SourceArt/Island/Previews/playtest_*.jpg`.
+- **No controller input:** the log said "No mapping context provided in the OpenXR Input project settings". OpenXR builds its actions from `EnhancedInputDeveloperSettings.DefaultMappingContexts` at session start, so it never saw the character's runtime-built context.
+  - `make_input_assets.py` makes `/Game/Frontiers/Input/IA_*` and `IMC_Frontiers_Default`: 20 Touch key mappings, a 0.15 stick dead zone, and thumb-rest touches.
+  - `DefaultInput.ini` lists that IMC.
+  - The character loads those assets (the runtime build stays as a fallback) and adds the desktop keys as a second runtime context.
+- **Menu at knee height:** the start menu opened before the HMD pose arrived. It is now re-placed at 5 Hz until the head is 1 m above the VR origin.
+- **Turning:** snap 15 / 22.5 / 30 / 45 / 60 / 90 deg; smooth 30-240 deg/s in 8 steps.
+- **Spawn inside the well:** `place_props` keeps 4.5 m round each PlayerStart clear (cloud 398be08); the well and wash tub moved to the far side of the tripod.
+- **Flipped faces:** the cloud regenerated the prop and gun FBX with outward faces (d24ff29); re-imported here.
+- **Sound:** the map had no `FrontiersAmbience` actor; `setup_ambience` re-run.
+- **Wind:** `MPC_Wind.WindStrength` was already 1.0, so the missing sway is not the global strength (see below).
+- **Hands:** PolyOne "Free Pack - VR Hands (Rigged)" (Fab, free) on both hand components (`setup_hands_poly1.py`).
+  - The pack is one skeletal mesh carrying both hands; each component hides the other hand's root (`UFrontiersHandVisualComponent.HideBone`).
+  - Finger bones are found by name format (`BoneNameFormat` "J_Right_Hand{Finger}{N}").
+  - The grip offset and curl axes come from the reference pose; it is scaled to an 18.5 cm hand.
+- **Not done:** cloud panning, the grass "mush" (only probed), the stutter (PSO caching was already on), and tree/grass wind (the island meshes' vertex colours or WPO still need checking).
+- **Not checked in the headset yet.**

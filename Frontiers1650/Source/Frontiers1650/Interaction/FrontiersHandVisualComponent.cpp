@@ -47,6 +47,10 @@ UFrontiersHandVisualComponent::UFrontiersHandVisualComponent()
 void UFrontiersHandVisualComponent::BeginPlay()
 {
 	Super::BeginPlay();
+	if (!HideBone.IsNone() && GetBoneIndex(HideBone) != INDEX_NONE)
+	{
+		HideBoneByName(HideBone, EPhysBodyOp::PBO_None);
+	}
 	if (!SourceHand)
 	{
 		for (USceneComponent* P = GetAttachParent(); P; P = P->GetAttachParent())
@@ -82,7 +86,10 @@ void UFrontiersHandVisualComponent::CacheBones()
 	{
 		for (int32 j = 0; j < 3; ++j)
 		{
-			const FName Bone(*FString::Printf(TEXT("%s_0%d%s"), FingerNames[f], j + 1, *BoneSuffix));
+			static const TCHAR* CapNames[5] = { TEXT("Thumb"), TEXT("Index"), TEXT("Middle"), TEXT("Ring"), TEXT("Pinky") };
+			const FName Bone = BoneNameFormat.IsEmpty()
+				? FName(*FString::Printf(TEXT("%s_0%d%s"), FingerNames[f], j + 1, *BoneSuffix))
+				: FName(*BoneNameFormat.Replace(TEXT("{Finger}"), CapNames[f]).Replace(TEXT("{N}"), *FString::FromInt(j + 1)));
 			const int32 Idx = Ref.FindBoneIndex(Bone);
 			BoneIdx[f][j] = Idx;
 			RefRot[f][j] = Idx != INDEX_NONE ? RefPose[Idx].GetRotation() : FQuat::Identity;

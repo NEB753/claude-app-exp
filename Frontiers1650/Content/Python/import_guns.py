@@ -144,7 +144,9 @@ def set_props(bp_path, props, parent=None):
 
 
 def build():
-    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
+    w = unreal.EditorLevelLibrary.get_editor_world()
+    if not w or "VerticalSlice" not in w.get_name():   # don't reload an open level (its collision would lag again)
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
     mat = material()
     m = import_meshes(mat)
     meta = json.load(open(os.path.join(FBX, "guns_meta.json")))

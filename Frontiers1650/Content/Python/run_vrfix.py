@@ -40,10 +40,13 @@ def _tick(dt):
         return
     _st["busy"] = True
     log("terrain collision ready after %d ticks" % _st["ticks"])
+    early()
     import place_props
     step("place_props", place_props.build)
     step("props near the spawn", near_spawn)
     step("ambience", ambience)
+    step("blank meshes", blank_meshes)
+    step("sky / grass probe", sky_grass_probe)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     log("done")
     unreal.unregister_slate_post_tick_callback(_st["handle"])
@@ -84,6 +87,36 @@ def two_sided_atlas():
     return "M_NebAtlas two-sided"
 
 
+def blank_meshes():
+    """Level actors still showing Engine basic shapes / placeholders (neb: 'blank meshes')."""
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    out = []
+    for a in sub.get_all_level_actors():
+        for c in a.get_components_by_class(unreal.StaticMeshComponent):
+            m = c.get_editor_property("static_mesh")
+            if m and ("/Engine/BasicShapes" in m.get_path_name() or "/Engine/EngineMeshes" in m.get_path_name()) and c.is_visible():
+                out.append("%s.%s=%s" % (a.get_actor_label(), c.get_name(), m.get_name()))
+        if "Placeholder" in a.get_class().get_name():
+            out.append("%s (%s)" % (a.get_actor_label(), a.get_class().get_name()))
+    return "%d: %s" % (len(out), out[:80])
+
+
+def sky_grass_probe():
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    out = []
+    for a in sub.get_all_level_actors():
+        lbl = a.get_actor_label()
+        if "Sky" in lbl or "Cloud" in lbl:
+            for c in a.get_components_by_class(unreal.StaticMeshComponent):
+                mat = c.get_material(0)
+                out.append("%s mat %s" % (lbl, mat.get_path_name() if mat else None))
+    for p in ("/Game/Art/PBR/T_sparse_grass_DR",):
+        t = unreal.EditorAssetLibrary.load_asset(p)
+        if t:
+            out.append("%s lod_group %s mip %s lod_bias %s" % (p, t.get_editor_property("lod_group"), t.get_editor_property("mip_gen_settings"), t.get_editor_property("lod_bias")))
+    return "; ".join(out)
+
+
 def near_spawn():
     sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     ps = [a for a in sub.get_all_level_actors() if isinstance(a, unreal.PlayerStart)]
@@ -105,9 +138,19 @@ def near_spawn():
     return "PlayerStart %s; within 12 m: %s" % (c, out)
 
 
-def run():
-    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
+def early():
     import make_input_assets
     step("input assets", make_input_assets.build)
     step("wind", wind)
-    step("two-sided atlas", two_sided_atlas)
+    import import_guns
+    step("import_guns (d24ff29 faces fixed)", import_guns.build)
+    import import_neb_props
+    step("import_neb_props", lambda: len(import_neb_props.build(place=False)))
+    import setup_hands_poly1
+    step("PolyOne hands", setup_hands_poly1.build)
+
+
+def run():
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
+    _st["handle"] = unreal.register_slate_post_tick_callback(_tick)
+    return "deferred"
