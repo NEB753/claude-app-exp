@@ -1109,13 +1109,21 @@ void AFrontiersVRCharacter::HandleMenuCommand(FName Command)
 	}
 	else if (Command == C::SnapAngle)
 	{
+		// 0.3.30 (neb): more snap angles, and a wider smooth-turn speed range in even steps (the menu's "slider")
+		static const float Snaps[] = { 15.f, 22.5f, 30.f, 45.f, 60.f, 90.f };
+		static const float Speeds[] = { 30.f, 45.f, 60.f, 90.f, 120.f, 150.f, 180.f, 240.f };
+		auto Next = [](const float* A, int32 N, float Cur)
+		{
+			for (int32 i = 0; i < N; ++i) { if (A[i] > Cur + 0.1f) return A[i]; }
+			return A[0];
+		};
 		if (TurnMode == EFrontiersTurnMode::Snap)
 		{
-			SnapTurnDegrees = SnapTurnDegrees < 20.f ? 30.f : (SnapTurnDegrees < 40.f ? 45.f : 15.f);
+			SnapTurnDegrees = Next(Snaps, UE_ARRAY_COUNT(Snaps), SnapTurnDegrees);
 		}
 		else
 		{
-			SmoothTurnDegreesPerSecond = SmoothTurnDegreesPerSecond < 75.f ? 90.f : (SmoothTurnDegreesPerSecond < 105.f ? 120.f : 60.f);
+			SmoothTurnDegreesPerSecond = Next(Speeds, UE_ARRAY_COUNT(Speeds), SmoothTurnDegreesPerSecond);
 		}
 	}
 	else if (Command == C::MoveDirection)
