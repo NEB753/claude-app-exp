@@ -250,8 +250,10 @@ def place_group(area, anchor, entries, meshes, rng, done, placed, frac=None, occ
             if lying:
                 rad = 0.5 * max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z)
             spot = None
-            for attempt in range(24):
+            for attempt in range(48):
                 spread = (35.0 if count > 1 else 8.0) * (1.0 + attempt / 6.0)
+                if attempt >= 24:          # blocked (spawn keep-out, another prop): look further out, up to ~10 m
+                    spread = 60.0 * (attempt - 23)
                 ju, jv = rng.uniform(-spread, spread), rng.uniform(-spread, spread)
                 p = unreal.MathLibrary.transform_location(xf, unreal.Vector(u + ju, v + jv, 0.0))
                 if all(math.hypot(p.x - ox, p.y - oy) > rad + orad + 2.0 for ox, oy, orad in occupied):
@@ -278,10 +280,11 @@ def build(seed=1650):
     log("cleared %d old props" % clear())
     done, placed, occupied = set(), [], []
     actors = {a.get_actor_label(): a for a in actor_sub.get_all_level_actors()}
+    # keep the player's spawn clear: neb spawned inside the new well (playtest 2026-11-30)
     for a in actor_sub.get_all_level_actors():
-        if isinstance(a, unreal.PlayerStart):   # keep 3 m clear round the spawn
-            p = a.get_actor_location()
-            occupied.append((p.x, p.y, 300.0))
+        if isinstance(a, unreal.PlayerStart):
+            c = a.get_actor_location()
+            occupied.append((c.x, c.y, 450.0))
     for label, a in sorted(actors.items()):
         if label == "Stl_CookTripod":
             # the tripod's collision is one 1.8 m box over the hearth: nothing may start inside it
