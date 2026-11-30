@@ -76,6 +76,29 @@ def mesh_from_grid(name, X, Y, Z, colors, keep, mat_name, uv_scale=1.0 / 64.0):
     return ob, len(faces) * 2
 
 
+FAR_TRIS = 40000        # SM_Isl_Far after decimation (one draw)
+FARLAND_STEP = 160.0    # SM_FarLand grid (m); was 250
+
+
+def decimate(ob, target_tris):
+    """Collapse-decimate to about target_tris, keeping the boundary (coast) and vertex colours."""
+    import bpy
+    n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if n <= target_tris:
+        return n
+    bpy.context.view_layer.objects.active = ob
+    mod = ob.modifiers.new("dec", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.ratio = target_tris / float(n)
+    mod.use_collapse_triangulate = True
+    try:
+        mod.use_symmetry = False
+    except AttributeError:
+        pass
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
 def main():
     d = np.load(os.path.join(gi.OUT_MASK, "fields.npz"))
     h = d["h"]
@@ -90,19 +113,28 @@ def main():
     X, Y = np.meshgrid(xs, ys)
     stats = {}
 
-    # ---------------- SM_Isl_Far: stride 8 (51.2 m); the near tiles cover the first ~1.2 km
-    s8 = 8
-    X8, Y8, H8, L8 = X[::s8, ::s8], Y[::s8, ::s8], h[::s8, ::s8], layers[::s8, ::s8]
-    keep = np.zeros((H8.shape[0] - 1, H8.shape[1] - 1), bool)
+    # ---------------- SM_Isl_Far: stride 4 (25.6 m, the near tiles' LOD2 grid), decimated where flat
+    # It shows wherever the near tiles are culled (~1.2 km from the camera). It used to sit a flat 1.5 m low, which
+    # moved its coast up to the 1.5 m contour: beyond 1.2 km the shore jumped inland at every culled tile's square edge
+    # (stair steps) and the 0.2 m marsh went under water. Now it sinks only as much as the near tiles' coarser LODs
+    # could need: 0.12 m on flat ground and the shore, more on slopes (relief of the above-water surface over ~32 m).
+    s4 = 4
+    X4, Y4, H4, L4 = X[::s4, ::s4], Y[::s4, ::s4], h[::s4, ::s4], layers[::s4, ::s4]
+    dry = np.maximum(h, 0.0)
+    relief = ndimage.maximum_filter(dry, 5) - ndimage.minimum_filter(dry, 5)
+    off = np.clip(0.12 + 0.5 * relief, 0.12, 1.5)[::s4, ::s4]
+    keep = np.zeros((H4.shape[0] - 1, H4.shape[1] - 1), bool)
     for dr in (0, 1):
         for dc in (0, 1):
-            keep |= H8[dr:H8.shape[0] - 1 + dr, dc:H8.shape[1] - 1 + dc] > gi.DEEP
+            keep |= H4[dr:H4.shape[0] - 1 + dr, dc:H4.shape[1] - 1 + dc] > gi.DEEP
     gi.clear()
-    ob, t = mesh_from_grid("SM_Isl_Far", X8, Y8, H8 - camp_h - 1.5, L8, keep, "M_Terrain", uv_scale=0.25)
+    ob, t_full = mesh_from_grid("SM_Isl_Far", X4, Y4, H4 - camp_h - off, L4, keep, "M_Terrain", uv_scale=0.25)
+    t = decimate(ob, FAR_TRIS)
     s = 4
     Xf, Yf, Hf = X[::s, ::s], Y[::s, ::s], h[::s, ::s]
     gi.export(os.path.join(gi.OUT_FBX, "SM_Isl_Far.fbx"), [ob])
     stats["SM_Isl_Far"] = t
+    print("SM_Isl_Far: %d tris before decimation, %d after; sink %.2f-%.2f m" % (t_full, t, off.min(), off.max()))
 
     # ---------------- SM_Canopy: forest areas at 25.6 m
     forest = layers[..., 2]
@@ -136,38 +168,68 @@ def main():
     land = (G > 45) & (R > 30) & ~((B > R + 12) & (B > G - 5))
     land |= (R > 150) & (G > 140) & (B > 120)                              # beaches/towns (light)
     land &= ~((R > 200) & (G < 60))                                       # red X marker
-    # the "Roanoke Island" label sits over the sound/Bodie Island: rebuild the barrier strip underneath
+    # the "Roanoke Island" label sits over the sound/Bodie Island: rebuild the barrier strip underneath. It used to be a
+    # ruler-straight band of constant width (the long straight sand edge seen north of Bodie): now a wandering
+    # centreline with a varying width, like the barrier above and below it.
     lab = (slice(238, 268), slice(409, 560))
     land[lab] = False
     land = ndimage.binary_opening(land, np.ones((2, 2)))
-    # barrier centreline across the label rows, interpolated from rows above/below
     def barrier_x(row):
         xs_ = np.where(land[row, 405:440])[0]
         return 405 + xs_.mean() if len(xs_) else None
+    def barrier_w(row):
+        return max(2.0, float(len(np.where(land[row, 405:440])[0])))
     xa, xb = barrier_x(236), barrier_x(270)
     if xa and xb:
+        wa, wb = barrier_w(236), barrier_w(270)
+        brng = np.random.default_rng(1650)
+        ph = brng.uniform(0, 2 * np.pi, 3)
         for row in range(237, 270):
-            xc = xa + (xb - xa) * (row - 236) / 34.0
-            land[row, int(xc - 1.5):int(xc + 2.0)] = True
+            u = (row - 236) / 34.0
+            xc = xa + (xb - xa) * u + 0.9 * math.sin(u * 5.1 + ph[0]) + 0.4 * math.sin(u * 13.0 + ph[1])
+            w = (wa + (wb - wa) * u) * (1.0 + 0.35 * math.sin(u * 7.3 + ph[2]))
+            land[row, int(round(xc - w / 2)):int(round(xc + w / 2)) + 1] = True
     land = ndimage.binary_closing(land, np.ones((3, 3)))
     d_in = ndimage.distance_transform_edt(land)
     marshy = (G > R * 1.05) & (B > R * 0.95) & land                          # wet greenish tones
+    # smooth signed distance (sat px, + inland) with noise, so the shore is a natural curve at any grid size instead of
+    # the 270 m pixel steps of the reference image
+    sdf = ndimage.gaussian_filter(d_in - ndimage.distance_transform_edt(~land), 1.2)
+    nrng = np.random.default_rng(31)
+    sdf = sdf + 0.45 * gi.fbm(sdf.shape, nrng, 4, 40) + 0.2 * gi.fbm(sdf.shape, nrng, 3, 160)
 
     km_world = SAT_KM_PER_PX_REAL * gi.SCALE * 1000.0                    # game metres per sat pixel (270 m)
     half = 16000.0
-    stepf = 250.0
+    stepf = FARLAND_STEP
     gx = np.arange(-half, half + 1, stepf)
     GX, GY = np.meshgrid(gx, gx)
     SX = CAMP_SAT_PX[0] + GX / km_world
     SY = CAMP_SAT_PX[1] - GY / km_world
     co = [SY.ravel(), SX.ravel()]
-    L = ndimage.map_coordinates(land.astype(np.float32), co, order=1).reshape(GX.shape)
-    D = ndimage.map_coordinates(d_in.astype(np.float32), co, order=1).reshape(GX.shape)
+    SD = ndimage.map_coordinates(sdf.astype(np.float32), co, order=3).reshape(GX.shape)
+    L = (SD > 0).astype(np.float32)
+    D = np.maximum(SD, 0.0)
     M = ndimage.map_coordinates(ndimage.gaussian_filter(marshy.astype(np.float32), 1), co, order=1).reshape(GX.shape)
-    inmap = (SX > MAP_RECT_SAT[0] + 0.5) & (SX < MAP_RECT_SAT[2] - 0.3) & (SY > MAP_RECT_SAT[1] + 0.3) & (SY < MAP_RECT_SAT[3] - 0.3)
+    # Where the island map has its own land (or shallows) the island meshes take over: the far land stops under them,
+    # following the island's coast instead of the map rectangle's straight edges.
+    ii = (GX - x0) / step
+    jj = (GY - y0) / step
+    inside = (ii >= 0) & (ii <= cols - 1) & (jj >= 0) & (jj <= rows - 1)
+    Hi = np.full(GX.shape, -99.0)
+    Hi[inside] = ndimage.map_coordinates(h, [jj[inside], ii[inside]], order=1)
+    # Inside the island map the satellite (270 m px, hand-registered) and the map disagree by a few hundred metres, so
+    # the far land is only allowed in a 500 m band along the map's border (to meet the island's land where it runs off
+    # the map, e.g. Bodie's north end) and never over or next to island land.
+    x1m, y1m = x0 + (cols - 1) * step, y0 + (rows - 1) * step
+    to_edge = np.minimum(np.minimum(GX - x0, x1m - GX), np.minimum(GY - y0, y1m - GY))
+    island = ndimage.binary_dilation(Hi > -1.0, iterations=1) | (inside & (to_edge > 500.0))
     canopy = np.clip((D - 0.4) / 0.8, 0, 1) * np.clip(1 - M * 1.5, 0, 1)
-    Hl = np.where(L > 0.5, 0.8 + 15.0 * canopy, -3.0)
-    keep = (L[:-1, :-1] + L[1:, :-1] + L[:-1, 1:] + L[1:, 1:] > 0.5) & ~(inmap[:-1, :-1] & inmap[1:, 1:])
+    # shore ramp: -3 m a third of a sat pixel out, 0.6 m just inland, then up into the tree line
+    ramp = np.clip((SD + 0.33) / 0.5, 0, 1)
+    Hl = -3.0 + 3.6 * ramp + 15.0 * canopy
+    near_land = (SD[:-1, :-1] > -0.6) | (SD[1:, :-1] > -0.6) | (SD[:-1, 1:] > -0.6) | (SD[1:, 1:] > -0.6)
+    keep = near_land & ~(island[:-1, :-1] | island[1:, :-1] | island[:-1, 1:] | island[1:, 1:])
+    inmap = island
     colf = np.zeros(GX.shape + (4,), np.float32)
     colf[..., 0] = np.clip(1 - canopy - M, 0, 1)
     colf[..., 1] = np.clip(M, 0, 1)

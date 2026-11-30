@@ -716,3 +716,18 @@ neb: "we need better ways of loading the game and shaders in on boot up".
   which could also land the player before the terrain collision existed. Logs the hold time and what it waited on.
 - Needs the bundled PSO cache from a recorded VR session to have anything to precompile (PC: package, play with
   `-logPSO`, expand into `Build/Windows/PipelineCaches`, repackage). Module deps `RenderCore`, `RHI`.
+
+## 0.3.21-dev — 2026-11-30 — far coastline: no stair steps, marsh above water, no straight sand edge (cloud, not imported)
+From the PC's 30 m coast shots (Docs/Screenshots/island_coast_30m.jpg).
+- `SM_Isl_Far` (shown beyond ~1.2 km where the near tiles cull) sat a flat 1.5 m low on a 51 m grid. Its coast was
+  the 1.5 m contour: 55 % of the south end's land (all the 0.2 m marsh) was under water in it, and the shore jumped
+  inland at every culled tile's square edge (the stair steps; the marsh islets looked bare). Now a 25.6 m grid
+  decimated to 40k tris, sunk 0.12 m on flat ground and shores and up to 1.5 m on slopes: land missing vs the near
+  tiles at the south end 55.2 % -> 6.9 % (`Previews/far_coast_before_after.png`).
+- `SM_FarLand`: the barrier strip rebuilt under the reference image's label was a ruler-straight band (the straight
+  sand edge north of Bodie): now a wandering centreline and width. The whole far shore comes from a smoothed signed
+  distance with noise on a 160 m grid (was 250 m pixel steps), and it stops at the island's own land instead of the
+  map rectangle (only in a 500 m border band inside the map, to avoid doubling the island). 9.8k -> 23.9k tris.
+- Still needs: PC re-import of SM_Isl_Far / SM_FarLand in place (actors untouched) and 30 m shots again. The marsh
+  floor's ground material looks grey-brown from afar once the Spartina instances cull: the terrain material's marsh
+  layer should blend to a cordgrass colour with distance (PC, material).

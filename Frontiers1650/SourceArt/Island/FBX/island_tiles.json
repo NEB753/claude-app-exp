@@ -882,8 +882,8 @@
  },
  "camp_ground_m": 2.973120934175474,
  "distance_meshes": {
-  "SM_Isl_Far": 24332,
+  "SM_Isl_Far": 40000,
   "SM_Canopy": 24068,
-  "SM_FarLand": 9840
+  "SM_FarLand": 23894
  }
 }
