@@ -501,16 +501,27 @@ def _layout():
     else:
         log("WARNING: no Ladder socket on SM_Bld_GovernorsHouse")
 
-    # tents (front = local -X) and the cook tripod by the fire
+    # the cook tripod (its mesh carries the hearth: stone ring, ash bed) and the fire in it, then the tents facing it.
+    # 0.3.25 (neb: "the fire ... is not in the fire pit, it is a bit away from it"): the Campfire actor stayed where
+    # build_vertical_slice put it while the tripod went to W(-250, 420); now the fire is moved to the tripod's centre.
+    fx, fy = W(-250.0, 420.0)
+    placed.append(spawn(cls["CookTripod"], "CookTripod", fx, fy, g.z(fx, fy) - 2.0, phi))
     fire = by_label.get("Campfire")
-    fx, fy = (fire.get_actor_location().x, fire.get_actor_location().y) if fire else (0.0, -300.0)
+    if fire:
+        old = fire.get_actor_location()
+        fire.set_actor_location(unreal.Vector(fx, fy, g.z(fx, fy)), False, False)
+        try:
+            fire.rerun_construction_scripts()
+        except Exception:  # noqa: BLE001
+            pass
+        log("Campfire moved %.0f cm into the tripod's hearth" % math.hypot(old.x - fx, old.y - fy))
+    else:
+        log("WARNING: no Campfire actor; the hearth is empty")
     for i, (u, v) in enumerate(((-450.0, 950.0), (950.0, -850.0))):
         x, y = W(u, v)
         face = math.degrees(math.atan2(fy - y, fx - x))
         yaw = yaw_for(180.0, face)
         placed.append(spawn(cls["Tent"], "Tent_%d" % i, x, y, footprint_z(g, bounds["Tent"], x, y, yaw, 2.0), yaw))
-    x, y = W(-250.0, 420.0)
-    placed.append(spawn(cls["CookTripod"], "CookTripod", x, y, g.z(x, y) - 2.0, phi))
 
     # the old settler's chest goes just inside the Small house door (front-right corner)
     chest = by_label.get("SettlerHouse_Chest")
