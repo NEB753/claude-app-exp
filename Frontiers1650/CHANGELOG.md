@@ -688,3 +688,22 @@ The island map reached 104,756,059 bytes after the 0.3.14 re-import (GitHub's ha
 - `WriteCacheFromComponents` (CallInEditor) moves an already-built field to the cache without re-reading CSVs;
   `Content/Python/cache_instances.py` does it for every field and saves the level.
 - Cost: one file read plus the HISM tree builds at load, every load (measure on the PC and on Quest).
+
+## 0.3.19 on the PC + spawn fix — 2026-11-30
+- **Compile** with 56b0a1e (instance caches): Result: Succeeded.
+- **`cache_instances.build()`:**
+  - Island_Vegetation: 657,610 instances in 909 components, written to `VerticalSlice_FrontiersInstanceField_0.f1si` (9.5 MB).
+  - Stl_PalisadeRing: 50 instances, written to `..._1.f1si` (939 bytes).
+  - **VerticalSlice.umap went from 99.9 MB to 1.0 MB.**
+  - Reopened in the editor and in -game: "657610 instances in 909 components from cache (0.24 s editor / 0.84 s -game)" and "50 instances in 1 components from cache".
+- **Fixed: the player fell through the ground on a New Game (neb, VR Preview).**
+  - Reproduced on the desktop with `?NewGame` and no DebugSpawn: Z went to -946 at 7 s, -23,064 at 14 s and -56,201 at 35 s, falling straight down at the PlayerStart (-300, -500, 104).
+  - **Cause:** the pawn is spawned at the PlayerStart and starts falling on the first frame. The 146 terrain tiles are still finishing their async mesh build then (the log shows "Waiting on static mesh ... being ready before playing"), so the tile under it has no collision yet.
+  - **Why it went unnoticed:** DebugSpawn runs re-trace and teleport a tick later, which hid the problem in every shot.
+  - **Not the cause:**
+    - The tile's collision: SM_Isl_01_13 is complex-as-simple, QueryAndPhysics, BlockAll, and so are all 145 tiles.
+    - The ground height: 4.4 cm at the PlayerStart, unchanged by 0.3.14.
+  - **Fix (`FrontiersGameMode.cpp`):** a New Game without DebugSpawn now traces down at the PlayerStart and stands the player on the hit. If nothing answers yet, it holds the pawn (MOVE_None) and re-traces each tick (up to 300 ticks).
+  - **Verified (desktop -game, `?NewGame`):** Z = 94.4 at 8, 14, 30 and 45 s (ground 4.4 + capsule). The title-menu path in VR Preview goes through the same New Game code; neb still needs to confirm it in VR.
+- **Desktop tests now need `XR_RUNTIME_JSON`** pointed at a missing file for the test process. With the Meta runtime in its current state, every UE launch hung at `OpenXRHMDModule::InitInstance`, and `-nohmd` doesn't skip it.
+

@@ -6,6 +6,7 @@
 #include "TimerManager.h"
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 AFrontiersGameMode::AFrontiersGameMode()
 {
@@ -76,6 +77,14 @@ void AFrontiersGameMode::BeginNewGame()
 			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, FVector(X, Y, Top), FVector(X, Y, -50000.f), ECC_WorldStatic, Q);
 			Player->TeleportPlayerTo(FVector(X, Y, bHit ? Hit.ImpactPoint.Z : 0.f), Yaw, true);
 		}
+		else
+		{
+			// Put the player on the ground at the PlayerStart. The pawn is spawned there before the terrain tiles finish
+			// their async mesh build, so for the first frame or two there is no collision under it and it falls
+			// through the world (seen 2026-11-30 after the island re-import: a plain New Game fell to Z -23000 in 14 s).
+			// Hold the pawn still and re-trace each tick until the ground answers (up to ~5 s), then stand it on it.
+			SnapToGroundAtStart(Player, 0);
+		}
 		for (const FResourceCost& C : StartingKit)
 		{
 			Player->Inventory->AddItem(C.ItemId, C.Count);
@@ -83,6 +92,42 @@ void AFrontiersGameMode::BeginNewGame()
 		Player->PlaySpawnSequence(true, SpawnFadeSeconds);
 	}
 	StartAutosave();
+}
+
+void AFrontiersGameMode::SnapToGroundAtStart(AFrontiersVRCharacter* Player, int32 Attempt)
+{
+	if (!IsValid(Player)) return;
+	UCharacterMovementComponent* Move = Player->GetCharacterMovement();
+	AController* PC = Player->GetController();
+	const AActor* Start = PC ? FindPlayerStart(PC) : nullptr;
+	const FVector At = Start ? Start->GetActorLocation() : Player->GetActorLocation();
+	const float Yaw = Start ? Start->GetActorRotation().Yaw : Player->GetActorRotation().Yaw;
+
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(NewGameSpawn), true, Player);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 300.f), At - FVector(0.f, 0.f, 3000.f),
+		ECC_WorldStatic, Q);
+	if (bHit)
+	{
+		if (Move) Move->SetMovementMode(MOVE_Walking);
+		Player->TeleportPlayerTo(Hit.ImpactPoint, Yaw, true);
+		if (Attempt > 0)
+		{
+			UE_LOG(LogTemp, Log, TEXT("New game: ground under the PlayerStart answered after %d tick(s)"), Attempt);
+		}
+		return;
+	}
+	if (Attempt == 0 && Move)
+	{
+		Move->DisableMovement();	// no gravity while the terrain collision is still being created
+	}
+	if (Attempt >= 300)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("New game: no ground under the PlayerStart after %d ticks; letting the player fall"), Attempt);
+		if (Move) Move->SetMovementMode(MOVE_Falling);
+		return;
+	}
+	GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &AFrontiersGameMode::SnapToGroundAtStart, Player, Attempt + 1));
 }
 
 void AFrontiersGameMode::ContinueGame()

@@ -58,6 +58,8 @@ protected:
 private:
 	void Autosave();
 	void StartFlow();
+	/** New game without DebugSpawn: stand the player on the ground under the PlayerStart once its collision exists. */
+	void SnapToGroundAtStart(class AFrontiersVRCharacter* Player, int32 Attempt);
 	void StartAutosave();
 	class AFrontiersVRCharacter* GetPlayer() const;
 	FTimerHandle AutosaveTimer;
