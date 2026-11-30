@@ -52,6 +52,49 @@
   "tris": 68,
   "extra": null
  },
+ "SM_Gun_Wheellock_Stock": {
+  "tris": 2362,
+  "extra": null
+ },
+ "SM_Gun_Wheellock_Dog": {
+  "tris": 280,
+  "extra": [
+   -6.5,
+   0.0,
+   3.0
+  ]
+ },
+ "SM_Gun_Wheellock_PanCover": {
+  "tris": 56,
+  "extra": null
+ },
+ "wheellock": {
+  "offset": [
+   -4.5,
+   0.0,
+   3.0
+  ],
+  "muzzle": [
+   25.5,
+   0.0,
+   5.5
+  ],
+  "pan": [
+   2.0,
+   2.2,
+   6.3
+  ],
+  "pivot": [
+   8.5,
+   2.4,
+   3.4
+  ],
+  "grip": [
+   -12.5,
+   0.0,
+   -1.0
+  ]
+ },
  "SM_Kit_Ramrod": {
   "tris": 48,
   "extra": [

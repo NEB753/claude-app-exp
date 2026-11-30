@@ -101,6 +101,24 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
 	FVector MatchTipLocal = FVector(1.65f, 0.f, 7.0f);
 
+	// ---------- Layout (0.3.29: one class carries the muskets and the wheellock pistol; defaults are the muskets') ----------
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	FVector MuzzleLocation = FVector(128.f, 0.f, 3.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	FVector PanLocation = FVector(14.5f, 2.7f, 3.4f);
+	/** Serpentine / cock / dog pivot on the lock plate. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	FVector LockPivotLocation = FVector(8.f, 2.7f, 0.6f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	FVector WristGripLocation = FVector(-2.f, 0.f, -3.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	FVector BodyExtent = FVector(84.f, 2.5f, 6.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	float MassKg = 4.8f;
+	/** Off-hand forestock grip (false for a pistol). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Layout")
+	bool bHasForeGrip = true;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|FX")
 	TObjectPtr<UNiagaraSystem> MuzzleSmokeFX;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|FX")

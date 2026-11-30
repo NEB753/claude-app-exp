@@ -7,10 +7,10 @@ Full editor. build().
   Meshes    /Game/Art/Weapons/SM_Gun_* and SM_Kit_*: UV0 = atlas, UV1 = authored lightmap (no generated lightmap UVs,
             lightmap index 1), UCX convex hulls as simple collision.
   BPs       BP_Firearm_Matchlock / BP_Firearm_Flintlock get StockArt / SerpentineArt / PanCoverArt and their lock
-            angles; BP_Ramrod, BP_PrimingFlask (powder horn) and BP_PowderCharge (apostle) get ArtMesh + tip.
+            angles; BP_Firearm_Wheellock (created here) is the pistol, with its own layout (muzzle, pan, grip, body); BP_Ramrod, BP_PrimingFlask (powder horn) and BP_PowderCharge (apostle) get ArtMesh + tip.
   Level     every FrontiersFirearm / ReloadTool in the open level reruns construction so placed guns pick the art up;
             the bandolier and shot bag are placed by the camp's gun rack spot if there is one (Prop_ pickups).
-Needs the 0.3.25 C++ (FrontiersFirearm StockArt..., ReloadTool ArtMesh).
+Needs the 0.3.29 C++ (FrontiersFirearm StockArt... and the Layout properties, ReloadTool ArtMesh).
 """
 import json
 import os
@@ -32,6 +32,7 @@ DEST = "/Game/Art/Weapons"
 BP = "/Game/Blueprints/Weapons"
 MESHES = ["SM_Gun_Matchlock_Stock", "SM_Gun_Matchlock_Serpentine", "SM_Gun_Matchlock_PanCover",
           "SM_Gun_Flintlock_Stock", "SM_Gun_Flintlock_Cock", "SM_Gun_Flintlock_Frizzen",
+          "SM_Gun_Wheellock_Stock", "SM_Gun_Wheellock_Dog", "SM_Gun_Wheellock_PanCover",
           "SM_Kit_Ramrod", "SM_Kit_PowderHorn", "SM_Kit_ApostleCharge", "SM_Kit_Bandolier", "SM_Kit_ShotBag",
           "SM_Prop_Billet"]
 
@@ -69,15 +70,16 @@ def material():
     return m
 
 
-def import_meshes(mat):
+def import_meshes(mat, names=None, fbx=None, dest=None):
+    names, fbx, dest = names or MESHES, fbx or FBX, dest or DEST
     out = {}
-    for name in MESHES:
-        f = os.path.join(FBX, name + ".fbx")
+    for name in names:
+        f = os.path.join(fbx, name + ".fbx")
         if not os.path.exists(f):
             warn("missing " + f)
             continue
-        AT.import_asset_tasks([it.fbx_task(f, DEST, name)])
-        mesh = EAL.load_asset(DEST + "/" + name)
+        AT.import_asset_tasks([it.fbx_task(f, dest, name)])
+        mesh = EAL.load_asset(dest + "/" + name)
         if not mesh:
             warn("import failed: " + name)
             continue
@@ -87,7 +89,8 @@ def import_meshes(mat):
         bs.set_editor_property("use_full_precision_u_vs", True)
         sm_sub.set_lod_build_settings(mesh, 0, bs)
         mesh.set_editor_property("light_map_coordinate_index", 1)
-        mesh.set_editor_property("light_map_resolution", 128 if "Stock" in name else 64)
+        big = any(k in name for k in ("Stock", "Well", "Cannon", "Handcart", "Workbench", "TanningRack", "LogStack"))
+        mesh.set_editor_property("light_map_resolution", 128 if big else 64)
         mesh.set_material(0, mat)
         hulls = sm_sub.get_convex_collision_count(mesh)
         if hulls == 0:
@@ -100,7 +103,12 @@ def import_meshes(mat):
     return out
 
 
-def cdo(bp_path):
+def cdo(bp_path, parent=None):
+    if parent is not None and not EAL.does_asset_exist(bp_path):
+        f = unreal.BlueprintFactory()
+        f.set_editor_property("parent_class", parent)
+        folder, name = bp_path.rsplit("/", 1)
+        AT.create_asset(name, folder, unreal.Blueprint, f)
     bp = EAL.load_asset(bp_path)
     if not bp:
         warn("no blueprint " + bp_path)
@@ -108,8 +116,8 @@ def cdo(bp_path):
     return bp, unreal.get_default_object(unreal.BlueprintEditorLibrary.generated_class(bp))
 
 
-def set_props(bp_path, props):
-    bp, d = cdo(bp_path)
+def set_props(bp_path, props, parent=None):
+    bp, d = cdo(bp_path, parent)
     if not d:
         return
     for k, v in props.items():
@@ -142,6 +150,20 @@ def build():
             "pan_cover_art": m.get("SM_Gun_Flintlock_Frizzen"),
             "serpentine_rest_pitch": -45.0, "serpentine_fire_pitch": -45.0, "serpentine_cocked_pitch": 0.0,
             "pan_cover_hinge": unreal.Vector(2.2, 0.0, -0.6), "pan_cover_open_rotation": unreal.Rotator(0.0, -70.0, 0.0)})
+    wl = meta.get("wheellock")
+    if "SM_Gun_Wheellock_Stock" in m and wl:
+        # horseman's wheellock pistol: runs the flintlock state machine (spanning = cocking); the dog lies on the pan
+        # at pitch 0 when spanned and ready, and is swung forward off it (-60) otherwise
+        V = lambda p: unreal.Vector(p[0], p[1], p[2])  # noqa: E731
+        set_props(BP + "/BP_Firearm_Wheellock", {
+            "lock": unreal.FirearmLock.FLINTLOCK,
+            "stock_art": m["SM_Gun_Wheellock_Stock"], "serpentine_art": m.get("SM_Gun_Wheellock_Dog"),
+            "pan_cover_art": m.get("SM_Gun_Wheellock_PanCover"),
+            "serpentine_rest_pitch": -60.0, "serpentine_fire_pitch": 0.0, "serpentine_cocked_pitch": 0.0,
+            "pan_cover_hinge": unreal.Vector(1.6, 0.0, 0.35), "pan_cover_open_rotation": unreal.Rotator(0.0, 0.0, -80.0),
+            "muzzle_location": V(wl["muzzle"]), "pan_location": V(wl["pan"]), "lock_pivot_location": V(wl["pivot"]),
+            "wrist_grip_location": V(wl["grip"]), "body_extent": unreal.Vector(26.0, 2.6, 8.0), "mass_kg": 1.3,
+            "has_fore_grip": False}, parent=unreal.FrontiersFirearm)
     if "SM_Kit_Ramrod" in m:
         set_props(BP + "/BP_Ramrod", {"art_mesh": m["SM_Kit_Ramrod"], "art_tip_local": unreal.Vector(0, 0, 55.0)})
     if "SM_Kit_PowderHorn" in m:
@@ -179,5 +201,18 @@ def build():
             if hasattr(a, "rerun_construction_scripts"):   # not exposed on Actor in 5.7 Python
                 a.rerun_construction_scripts()
             n += 1
+    # one wheellock pistol beside the first placed long gun, if the level has none yet
+    pist_bp = EAL.load_asset(BP + "/BP_Firearm_Wheellock")
+    actors = actor_sub.get_all_level_actors()
+    if pist_bp and not any(a.get_actor_label() == "Wheellock_Pistol" for a in actors):
+        guns = [a for a in actors if isinstance(a, unreal.FrontiersFirearm)]
+        if guns:
+            loc = guns[0].get_actor_location() + unreal.Vector(0.0, 45.0, 10.0)
+            p = actor_sub.spawn_actor_from_object(pist_bp, loc, guns[0].get_actor_rotation())
+            if p:
+                p.set_actor_label("Wheellock_Pistol")
+                log("placed the wheellock pistol by %s" % guns[0].get_actor_label())
+        else:
+            warn("no long gun in the level to place the pistol by")
     log("%d placed guns/tools refreshed; save the level to keep it" % n)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()

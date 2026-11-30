@@ -31,17 +31,33 @@ ROLES = {
     "plate": (0.6, 0.0), "tankard": (0.5, 0.0), "spoon": (0.1, 0.0), "pot": (9.0, 10.0), "basket": (1.0, 0.0),
     "sack": (25.0, 12.0), "cask": (35.0, 14.0), "billet": (2.5, 0.0), "chest": (12.0, 10.0), "bottle": (1.0, 0.0),
     "pipe": (0.05, 0.0), "candle": (0.3, 0.0), "chopping_block": (30.0, 14.0), "rope": (2.0, 0.0),
+    # neb's prop sheet (2026-11-30, SourceArt/Props): the small ones are pickups
+    "wash_tub": (8.0, 10.0), "crate_small": (9.0, 10.0), "powder_keg": (25.0, 14.0), "lantern": (1.2, 0.0),
+    "bedroll": (3.0, 8.0), "pike": (2.6, 8.0), "hand_tools": (4.0, 6.0),
 }
+# big or fixed things: plain static mesh actors, not pickups
+STATIC = {"workbench", "sawhorse", "crate", "tanning_rack", "cannon", "cannonballs", "bales", "signpost", "well",
+          "handcart", "brush_pile", "log_stack", "fence_post_rail", "fence_wattle", "fence_split_rail"}
+# straight runs: role -> bay length (cm); `count` bays laid end to end along the anchor's local X, no jitter
+RUNS = {"fence_post_rail": 300.0, "fence_wattle": 242.0}
 
 # vignettes: anchor label (prefix match), then (role, local x cm, local y cm, count)
 COOK = [("pot", 70, 40, 1), ("bucket", -150, 90, 1), ("stool", 130, -130, 1), ("stool", -130, -150, 1),
         ("bowl", 110, -60, 2), ("spoon", 95, -40, 1), ("basket", 180, 70, 1), ("billet", -210, -40, 9),
         ("crock", 90, 150, 1), ("jug", -70, 175, 1), ("plate", -40, -120, 2)]
-TENT = [("sack", 0, 230, 1), ("basket", 60, -230, 1), ("stool", -80, 240, 1), ("candle", 40, 250, 1), ("pipe", 70, 250, 1)]
+TENT = [("sack", 0, 230, 1), ("basket", 60, -230, 1), ("stool", -80, 240, 1), ("candle", 40, 250, 1), ("pipe", 70, 250, 1),
+        ("bedroll", -70, -210, 1), ("lantern", 110, 230, 1), ("pike", 160, -280, 1)]
 HOUSE = [("bucket", 0.30, 0.28, 1), ("stool", -0.25, 0.20, 2), ("crock", 0.32, -0.30, 1), ("sack", -0.32, -0.28, 1),
          ("chest", -0.05, -0.33, 1), ("basket", 0.10, 0.30, 1), ("candle", -0.05, -0.30, 1), ("jug", 0.28, -0.20, 1),
          ("tankard", 0.22, -0.25, 1), ("plate", 0.18, -0.15, 1)]
-YARD = [("chopping_block", 350, 0, 1), ("billet", 420, 60, 14), ("sack", 300, -160, 2), ("rope", 380, -90, 1)]
+YARD = [("chopping_block", 350, 0, 1), ("billet", 420, 60, 14), ("sack", 300, -160, 2), ("rope", 380, -90, 1),
+        # the work yard round the barn (all outside its 9 x 6 m footprint)
+        ("workbench", -150, 480, 1), ("sawhorse", 140, 520, 1), ("wash_tub", -400, 470, 1), ("tanning_rack", -640, 60, 1),
+        ("handcart", 620, -380, 1), ("log_stack", 680, 260, 1), ("brush_pile", 1150, 0, 1), ("crate", -660, -400, 1),
+        ("crate_small", -560, -440, 2), ("bales", -150, -500, 1), ("fence_wattle", -360, -760, 3),
+        ("fence_post_rail", -450, 800, 3)]
+GATE = [("signpost", 320, -420, 1), ("cannon", -460, -380, 1), ("cannonballs", -360, -470, 1), ("powder_keg", -560, -480, 1)]
+CAMP = [("well", 650, -520, 1), ("wash_tub", 560, -380, 1)]
 WHARF = [("cask", 0, 0, 4), ("sack", 120, 140, 4), ("rope", -80, 160, 1), ("bottle", 60, -120, 2), ("jug", 30, -160, 1)]
 HOUSE_DIMS = {"SmallHouse": (600, 450), "WattleDaubCottage": (560, 420), "Farmhouse": (840, 520),
               "GovernorsHouse": (960, 600), "MeetingHouse": (1100, 720)}
@@ -120,6 +136,13 @@ def _settle(a, gz):
 
 
 def _spawn(mesh, loc, rot, role, area, placed):
+    if role in STATIC:
+        a = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, loc, rot)
+        a.static_mesh_component.set_static_mesh(mesh)
+        a.set_actor_label("Prop_%s_%s_%d" % (area, role, len(placed)))
+        a.set_folder_path("Props")
+        placed.append(a)
+        return a
     a = actor_sub.spawn_actor_from_class(unreal.FrontiersPickup, loc, rot)
     mass, follow = ROLES.get(role, (1.0, 0.0))
     a.set_editor_property("pickup_mesh", mesh)
@@ -207,6 +230,16 @@ def place_group(area, anchor, entries, meshes, rng, done, placed, frac=None, occ
         if role == "billet" and count > 1:
             billet_pile(area, xf, origin, u, v, count, meshes, rng, done, placed, occupied, ignore)
             continue
+        if role in RUNS:
+            mesh = meshes[role][0]
+            ensure_collision(mesh, done)
+            yaw = anchor.get_actor_rotation().yaw
+            for i in range(count):
+                p = unreal.MathLibrary.transform_location(xf, unreal.Vector(u + i * RUNS[role], v, 0.0))
+                gz = ground(p.x, p.y, origin.z + 120.0, ignore)
+                if gz is not None:
+                    _spawn(mesh, unreal.Vector(p.x, p.y, gz - 12.0), unreal.Rotator(0.0, 0.0, yaw), role, area, placed)
+            continue
         for i in range(count):
             mesh = rng.choice(meshes[role])
             ensure_collision(mesh, done)
@@ -250,10 +283,13 @@ def build(seed=1650):
             c = a.get_actor_location()
             occupied.append((c.x, c.y, 128.0))
             place_group("Cook", a, COOK, meshes, rng, done, placed, occupied=occupied)
+            place_group("Camp", a, CAMP, meshes, rng, done, placed, occupied=occupied)
         elif label.startswith("Stl_Tent"):
             place_group("Tent", a, TENT, meshes, rng, done, placed, occupied=occupied)
         elif label == "Stl_FieldBarn":
             place_group("Yard", a, YARD, meshes, rng, done, placed, occupied=occupied)
+        elif label == "Stl_Gatehouse":
+            place_group("Gate", a, GATE, meshes, rng, done, placed, occupied=occupied)
         elif label.startswith("Stl_") and label[4:] in HOUSE_DIMS:
             place_group("House", a, HOUSE, meshes, rng, done, placed, frac=HOUSE_DIMS[label[4:]], occupied=occupied)
         elif label == "Stl_Wharf":

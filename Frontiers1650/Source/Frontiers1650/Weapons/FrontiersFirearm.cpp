@@ -22,6 +22,7 @@
 namespace
 {
 	// Actor space: +X along the barrel, +Z up, lock on the +Y (right) side.
+	// Constructor defaults only; ApplyArt moves everything to the per-gun Layout properties.
 	const FVector MuzzleLocal(128.f, 0.f, 3.f);
 	const FVector PanLocal(14.5f, 2.7f, 3.4f);              // matches SourceArt/Weapons/FBX/guns_meta.json "pan"
 	const FVector SerpentinePivotLocal(8.f, 2.7f, 0.6f);    // and "pivot" (on the lock plate)
@@ -121,23 +122,36 @@ void AFrontiersFirearm::OnConstruction(const FTransform& Transform)
 
 void AFrontiersFirearm::ApplyArt()
 {
+	// Layout: muzzle, pan, lock pivot, grips and body from the per-gun properties (muskets keep the defaults).
+	Muzzle->SetRelativeLocation(MuzzleLocation);
+	MuzzleZone->SetRelativeLocation(MuzzleLocation + FVector(2.f, 0.f, 0.f));
+	PanZone->SetRelativeLocation(PanLocation);
+	WristGrip->SetRelativeLocation(WristGripLocation);
+	ForeGrip->bEnabled = bHasForeGrip;
+	Body->SetBoxExtent(BodyExtent);
+	Body->BodyInstance.SetMassOverride(MassKg, true);
+	SerpentineMesh->SetRelativeLocation(LockPivotLocation);
+	PanCoverMesh->SetRelativeLocation(PanLocation + (PanCoverArt ? PanCoverHinge : FVector(0.f, 0.f, 0.6f)));
+	// The modelled parts carry the atlas material on the mesh asset; a Blueprint's old per-component material
+	// (the placeholder walnut / iron instances) would paint over it, so clear overrides whenever art is set.
 	if (StockArt)
 	{
 		StockMesh->SetStaticMesh(StockArt);
 		StockMesh->SetRelativeTransform(FTransform::Identity);
+		StockMesh->EmptyOverrideMaterials();
 		BarrelMesh->SetVisibility(false);
 	}
 	if (SerpentineArt)
 	{
 		SerpentineMesh->SetStaticMesh(SerpentineArt);
-		SerpentineMesh->SetRelativeLocation(SerpentinePivotLocal);
 		SerpentineMesh->SetRelativeScale3D(FVector::OneVector);
+		SerpentineMesh->EmptyOverrideMaterials();
 	}
 	if (PanCoverArt)
 	{
 		PanCoverMesh->SetStaticMesh(PanCoverArt);
-		PanCoverMesh->SetRelativeLocation(PanLocal + PanCoverHinge);
 		PanCoverMesh->SetRelativeScale3D(FVector::OneVector);
+		PanCoverMesh->EmptyOverrideMaterials();
 	}
 	MatchGlowMesh->SetRelativeLocation(MatchTipLocal);
 	MatchZone->SetRelativeLocation(MatchTipLocal);

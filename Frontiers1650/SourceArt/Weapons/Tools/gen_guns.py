@@ -20,6 +20,10 @@ is, Z up; bore axis at Z = 3, muzzle at X = 128), so the stock imports with an i
   SM_Gun_Flintlock_Stock       a slimmer English-lock flintlock (doglock era), same frame
   SM_Gun_Flintlock_Cock        the cock with its flint in the jaws; pitch 0 = cocked back, -45 = struck
   SM_Gun_Flintlock_Frizzen     the steel and pan cover in one; hinge at the origin, tips forward (pitch -70) to open
+  SM_Gun_Wheellock_Stock       horseman's wheellock pistol (ball pommel, wheel outside the lock), centred on the actor
+                               origin (natural frame shifted by WL_OFF; guns_meta.json "wheellock" has muzzle/pan/pivot)
+  SM_Gun_Wheellock_Dog         the dog with pyrite, pivoted in front of the pan: pitch 0 = down on the pan, -60 = safe
+  SM_Gun_Wheellock_PanCover    the sliding pan cover (shown as a swivel, like the matchlock's)
   SM_Kit_Ramrod                wooden scouring stick with an iron tip, 112 cm, along +Z (as ARamrodTool's tip)
   SM_Kit_PowderHorn            priming horn with a brass spout, spout along +Z
   SM_Kit_ApostleCharge         one bandolier charger ("apostle"): turned wooden bottle with a cap on a cord, +Z up
@@ -167,15 +171,17 @@ class MB:
             island.append((fi, [(x + R, y + R) for x, y in loc]))
         self.islands.append(island)
 
-    def box(self, centre, size, cell, rot_y_deg=0.0):
-        """Axis box (UE cm), optional pitch about Y through its centre. Six faces, each its own UV fit."""
+    def box(self, centre, size, cell, rot_y_deg=0.0, rot_z_deg=0.0):
+        """Axis box (UE cm), optional pitch about Y then yaw about Z through its centre. Six faces, each its own UV fit."""
         cx, cy, cz = centre
         hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
         a = math.radians(rot_y_deg)
+        yw = math.radians(rot_z_deg)
 
         def P(x, y, z):
             xr, zr = x * math.cos(a) - z * math.sin(a), x * math.sin(a) + z * math.cos(a)
-            return (cx + xr, cy + y, cz + zr)
+            xr, yr = xr * math.cos(yw) - y * math.sin(yw), xr * math.sin(yw) + y * math.cos(yw)
+            return (cx + xr, cy + yr, cz + zr)
         faces = [
             [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, -hy, hz), (-hx, -hy, hz)],   # -Y
             [(hx, hy, -hz), (-hx, hy, -hz), (-hx, hy, hz), (hx, hy, hz)],       # +Y
@@ -401,6 +407,94 @@ def frizzen(mb):
     return [[(x, y, z) for x in (-3.4, 0.5) for y in (-0.95, 0.95) for z in (-0.4, 5.8)]]
 
 
+# ---------------------------------------------------------------------------------------------------- wheellock pistol
+# A 1640s-50s horseman's wheellock pistol (neb's guns sheet, 3rd row): ball pommel, wheel on the outside of the lock,
+# the dog (holding pyrite) pivoted in FRONT of the pan and lowered back onto it. Built in a natural frame (breech at
+# X 0, bore at Z 2.5) and shifted by WL_OFF so the actor origin sits mid-gun (the physics box is centred on it).
+WL_OFF = (-4.5, 0.0, 3.0)
+WL_BORE = 2.5
+WL_MUZZLE = 30.0
+WL_PAN = (6.5, 2.2, 3.3)
+WL_PIVOT = (13.0, 2.4, 0.4)
+
+
+def wl(p):
+    return (p[0] + WL_OFF[0], p[1] + WL_OFF[1], p[2] + WL_OFF[2])
+
+
+def wheellock_pistol(mb):
+    """Stock, barrel, wheel, lock plate and furniture (pan cover and dog are separate)."""
+    st = [(-17.0, -6.4, -10.8, 1.6), (-12.0, -3.4, -8.0, 1.5), (-6.0, -0.2, -4.6, 1.45), (-1.0, 1.6, -2.7, 1.7),
+          (4.0, 2.2, -2.1, 1.95), (12.0, 2.3, -1.2, 1.7), (17.0, 2.3, -0.4, 1.45), (26.0, 2.2, 0.2, 1.3)]
+    xs = [st[0][0] + (st[-1][0] - st[0][0]) * i / 28.0 for i in range(29)]
+    rows = [[wl(q) for q in section(x, *lerp_stations(st, x), 16, 2.6)] for x in xs]
+    mb.grid(rows, "walnut", cap0="walnut_end", cap1="walnut_end")
+    # ball pommel (brass) with a hanging ring
+    pc = (-18.6, 0.0, -9.4)
+    prof = [0.4, 1.4, 2.1, 2.45, 2.5, 2.35, 1.9, 1.2]
+    path = [(pc[0] - 2.4 + 4.8 * i / 7.0, 0.0, pc[2] - 0.0) for i in range(8)]
+    mb.tube([wl(q) for q in path], prof, 14, "brass", cap0="brass", cap1="brass")
+    mb.tube([wl(q) for q in arc(pc[0] - 2.9, pc[2], 0.9, 0, 360, 12)], 0.14, 6, "steel")
+    # barrel: octagonal breech then round, with a muzzle ring and open bore
+    bpath = [(0.0 + WL_MUZZLE * i / 12.0, 0.0, WL_BORE) for i in range(13)]
+    brad = [1.35 - 0.33 * (i / 12.0) for i in range(13)]
+    mb.tube([wl(q) for q in bpath[:4]], brad[:4], 8, "iron", cap0="iron")
+    mb.tube([wl(q) for q in bpath[3:]], brad[3:], 14, "iron")
+    mb.tube([wl((WL_MUZZLE - 1.0, 0.0, WL_BORE)), wl((WL_MUZZLE, 0.0, WL_BORE))], 1.15, 14, "iron")
+    rim = [wl(q) for q in section(WL_MUZZLE, WL_BORE + 1.15, WL_BORE - 1.15, 1.15, 14, 2.0)]
+    rim_in = [wl(q) for q in section(WL_MUZZLE, WL_BORE + 0.72, WL_BORE - 0.72, 0.72, 14, 2.0)]
+    mb.grid([rim, rim_in], "iron")
+    mb.tube([wl((WL_MUZZLE, 0.0, WL_BORE)), wl((WL_MUZZLE - 4.0, 0.0, WL_BORE))], 0.72, 10, "iron", cap1="iron")
+    mb.box(wl((-3.5, 0.0, 2.0)), (8.0, 1.2, 0.35), "iron")                                # breech tang
+    mb.box(wl((25.5, 0.0, 1.0)), (1.2, 2.7, 2.6), "brass")                                # fore-end cap
+    # lock plate, the wheel outside it, the spindle for the spanner, and the wheel's bridle
+    mb.box(wl((5.0, 1.95, 0.9)), (16.0, 0.3, 3.4), "iron")
+    mb.tube([wl((WL_PAN[0], 2.1, 1.2)), wl((WL_PAN[0], 2.75, 1.2))], 2.05, 18, "steel", cap0="steel", cap1="steel")
+    mb.tube([wl((WL_PAN[0], 2.75, 1.2)), wl((WL_PAN[0], 3.15, 1.2))], 0.75, 10, "iron", cap1="iron")   # hub
+    mb.box(wl((WL_PAN[0], 3.35, 1.2)), (0.55, 0.4, 0.55), "iron")                                     # square spindle
+    mb.tube([wl(q) for q in arc(WL_PAN[0], 1.2, 2.55, 200, 340, 8, 3.25)], 0.22, 6, "iron")           # bridle
+    # pan on top of the wheel, with its fence
+    mb.tube([wl((WL_PAN[0] - 1.4, WL_PAN[1], WL_PAN[2] - 0.5)), wl((WL_PAN[0] + 1.4, WL_PAN[1], WL_PAN[2] - 0.5))],
+            0.8, 10, "steel", cap0="steel", cap1="steel")
+    mb.box(wl((WL_PAN[0], WL_PAN[1] - 0.9, WL_PAN[2])), (3.0, 0.3, 1.3), "steel")
+    # dog spring and the dog's pivot boss
+    mb.box(wl((16.5, 2.15, 0.2)), (6.0, 0.35, 0.45), "steel")
+    # trigger guard, trigger, belt hook on the left
+    guard = [(-5.4, 0.0, -2.7)] + arc(-2.2, -3.6, 2.7, 200, 340, 9) + [(1.2, 0.0, -1.9)]
+    mb.tube([wl(q) for q in guard], 0.28, 8, "steel")
+    trig = bezier((-2.2, 0, -2.4), (-1.9, 0, -3.4), (-2.6, 0, -4.2), (-3.4, 0, -4.5), 6)
+    mb.tube([wl(q) for q in trig], [0.32, 0.3, 0.28, 0.26, 0.24, 0.22], 6, "steel", cap1="steel")
+    mb.box(wl((5.0, -2.05, 0.6)), (18.0, 0.25, 0.6), "steel")                              # belt hook bar
+    mb.tube([wl(q) for q in arc(14.0, 1.0, 0.6, -90, 90, 6, -2.3)], 0.18, 6, "steel")      # its hooked end
+    # ramrod under the barrel, brass pipe
+    mb.tube([wl((3.0, 0.0, -0.1)), wl((WL_MUZZLE - 1.0, 0.0, -0.1))], 0.38, 8, "walnut", cap0="walnut_end")
+    mb.tube([wl((WL_MUZZLE - 1.0, 0.0, -0.1)), wl((WL_MUZZLE - 0.2, 0.0, -0.1))], 0.46, 8, "iron", cap1="iron")
+    mb.tube([wl((18.0, 0.0, -0.1)), wl((21.0, 0.0, -0.1))], 0.55, 10, "brass", cap0="brass", cap1="brass")
+    hulls = [
+        [wl((x, y, z)) for x in (-21.2, -6.0) for y in (-1.7, 1.7) for z in (-12.0, -0.5)],
+        [wl((x, y, z)) for x in (-6.0, 20.0) for y in (-2.3, 3.5) for z in (-4.8, 4.0)],
+        [wl((x, y, z)) for x in (20.0, WL_MUZZLE) for y in (-1.4, 1.4) for z in (-0.6, 3.8)],
+    ]
+    return hulls
+
+
+def wheellock_dog(mb):
+    """The dog (pivot at the origin, in front of the pan): at pitch 0 it lies back on the pan cover with the pyrite
+    pressed to it (cocked / ready); at -60 it is swung up and forward, off the pan (safe)."""
+    jaw = (WL_PAN[0] - WL_PIVOT[0], 0.0, WL_PAN[2] - WL_PIVOT[2] + 1.35)
+    arm = bezier((0.0, 0.0, 0.0), (0.2, 0.0, 2.6), (-2.8, 0.0, 4.9), (jaw[0] + 0.8, 0.0, jaw[2] + 0.5), 10)
+    mb.tube(arm, [0.5 - 0.015 * i for i in range(10)], 8, "steel", cap0="steel")
+    mb.tube([(0.0, -0.4, 0.0), (0.0, 0.5, 0.0)], 0.8, 12, "steel", cap0="steel", cap1="steel")
+    mb.box((jaw[0], 0.0, jaw[2] + 0.55), (1.7, 0.8, 0.45), "steel")              # upper jaw
+    mb.box((jaw[0], 0.0, jaw[2] - 0.45), (1.7, 0.8, 0.4), "steel")               # lower jaw
+    mb.tube([(jaw[0] + 0.2, 0.0, jaw[2] - 0.6), (jaw[0] + 0.2, 0.0, jaw[2] + 1.5)], 0.2, 6, "steel")
+    mb.tube([(jaw[0] + 0.2, 0.0, jaw[2] + 1.5), (jaw[0] + 0.2, 0.0, jaw[2] + 1.9)], 0.38, 8, "steel", cap0="steel",
+            cap1="steel")
+    mb.box((jaw[0], 0.0, jaw[2] - 0.95), (1.1, 0.8, 0.6), "brass")              # the pyrite, gold-grey
+    return [[(x, y, z) for x in (jaw[0] - 1.1, 1.0) for y in (-0.6, 0.6) for z in (-0.9, jaw[2] + 2.0)]], \
+        (jaw[0], 0.0, jaw[2] - 1.25)
+
+
 # ---------------------------------------------------------------------------------------------------- kit
 def ramrod(mb):
     mb.tube([(0, 0, -56.0), (0, 0, 54.0)], 0.55, 8, "walnut", cap0="walnut_end")
@@ -603,6 +697,11 @@ def main():
     meta["SM_Gun_Flintlock_Stock"] = export("SM_Gun_Flintlock_Stock", lambda mb: long_gun(mb, "flintlock"))
     meta["SM_Gun_Flintlock_Cock"] = export("SM_Gun_Flintlock_Cock", cock)
     meta["SM_Gun_Flintlock_Frizzen"] = export("SM_Gun_Flintlock_Frizzen", frizzen)
+    meta["SM_Gun_Wheellock_Stock"] = export("SM_Gun_Wheellock_Stock", wheellock_pistol)
+    meta["SM_Gun_Wheellock_Dog"] = export("SM_Gun_Wheellock_Dog", wheellock_dog)
+    meta["SM_Gun_Wheellock_PanCover"] = export("SM_Gun_Wheellock_PanCover", pan_cover)
+    meta["wheellock"] = {"offset": WL_OFF, "muzzle": wl((WL_MUZZLE, 0.0, WL_BORE)), "pan": wl(WL_PAN), "pivot": wl(WL_PIVOT),
+                         "grip": wl((-8.0, 0.0, -4.0))}
     meta["SM_Kit_Ramrod"] = export("SM_Kit_Ramrod", ramrod)
     meta["SM_Kit_PowderHorn"] = export("SM_Kit_PowderHorn", powder_horn)
     meta["SM_Kit_ApostleCharge"] = export("SM_Kit_ApostleCharge", lambda mb: apostle(mb))
