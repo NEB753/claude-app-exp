@@ -67,6 +67,25 @@ enum class EFrontiersMoveOrientation : uint8
 	Hand
 };
 
+/**
+ * What the ground underfoot is made of (footstep sounds). Order matches SurfaceMap.f1sm (gen_surface_map.py) and the
+ * project's physical surface types SurfaceType1..8 (DefaultEngine.ini): Dirt = Default / SurfaceType1.
+ */
+UENUM(BlueprintType)
+enum class EFrontiersSurface : uint8
+{
+	Dirt,
+	Leaves,
+	Grass,
+	Sand,
+	Mud,
+	Water,
+	Wood,
+	Stone,
+	Shell,
+	MAX UMETA(Hidden)
+};
+
 namespace FrontiersTags
 {
 	/** Actor tag on everything spawned at runtime that the save system must recreate by class. */

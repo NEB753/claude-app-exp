@@ -43,6 +43,7 @@ namespace FrontiersMenuCommands
 	static const FName SnapAngle(TEXT("SnapAngle"));
 	static const FName MoveDirection(TEXT("MoveDirection"));
 	static const FName Teleport(TEXT("Teleport"));
+	static const FName RunMode(TEXT("RunMode"));
 	static const FName Handedness(TEXT("Handedness"));
 	static const FName Graphics(TEXT("Graphics"));
 	static const FName World(TEXT("World"));

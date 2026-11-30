@@ -15,6 +15,7 @@ class UInventoryComponent;
 class UInventorySlotZone;
 class USurvivalComponent;
 class UConstructionComponent;
+class UFrontiersFootstepComponent;
 class USphereComponent;
 class UStaticMeshComponent;
 class UFrontiersHandVisualComponent;
@@ -104,6 +105,9 @@ public:
 	TObjectPtr<USurvivalComponent> Survival;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TObjectPtr<UConstructionComponent> Construction;
+	/** Footstep sounds by surface (set the recordings in the character Blueprint). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gameplay")
+	TObjectPtr<UFrontiersFootstepComponent> Footsteps;
 
 	// ---------- Comfort / accessibility (saved) ----------
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Comfort")
@@ -122,6 +126,18 @@ public:
 	float WalkSpeed = 220.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Comfort")
 	float SprintSpeed = 420.f;
+	/**
+	 * Run is a toggle: click the left thumbstick (Touch controller) to start running, click again or stop moving to walk.
+	 * Off = hold the stick click to run. Desktop Left Shift follows the same setting.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Comfort")
+	bool bSprintToggle = true;
+	/** Toggle mode: running stops after the move stick has been idle this long (s). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Comfort")
+	float SprintAutoStopSeconds = 0.4f;
+
+	UFUNCTION(BlueprintPure, Category = "Comfort")
+	bool IsSprintOn() const { return bSprintHeld; }
 	/** Camera height above the floor when no headset is connected (desktop testing), cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Comfort")
 	float DesktopEyeHeight = 165.f;
@@ -248,6 +264,8 @@ private:
 	void OnSurvivalDied();
 
 	bool bSprintHeld = false;
+	float SprintIdleTime = 0.f;
+	bool bSprintMovedSinceToggle = false;
 	bool bSnapTurnArmed = true;
 	bool bTeleportAiming = false;
 	bool bTeleportValid = false;
