@@ -125,7 +125,7 @@ ACampfire::ACampfire()
 
 	Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
 	Light->SetupAttachment(StoneRing);
-	Light->SetRelativeLocation(FVector(0.f, 0.f, 400.f));
+	Light->SetRelativeLocation(FVector(0.f, 0.f, 680.f));   // ring-scaled space: ~1 m up (at ~60 cm it blew the log ends and ash out to white, 2026-11-30)
 	Light->SetMobility(EComponentMobility::Movable);
 	Light->SetCastShadows(false);
 	Light->SetAttenuationRadius(900.f);
@@ -478,7 +478,7 @@ void ACampfire::LayoutFlames(float Flame)
 		{
 			// Card plane stood up (roll 90): its Y becomes height. Base stays in the coals.
 			const FQuat Q = FRotator(0.f, 60.f * i, 90.f).Quaternion();
-			SetCompTransform(Card, FVector(0.f, 0.f, 31.f * H + 3.f), Q, FVector(0.42f * W, 0.62f * H, 1.f));
+			SetCompTransform(Card, FVector(0.f, 0.f, 31.f * H + 3.f), Q, FVector(0.56f * W, 0.62f * H, 1.f));   // 56 cm wide: at 42 the fire read as one candle tongue (2026-11-30)
 		}
 	}
 }
@@ -489,7 +489,7 @@ void ACampfire::LayoutCoalBed()
 	const bool bShow = CoalMaterial && (BurnedSeconds > 0.f || EmberHeat > 0.f);
 	CoalBed->SetVisibility(bShow);
 	if (!bShow) return;
-	const float R = FMath::Lerp(0.5f, 0.85f, Ash);       // 50..85 cm across
+	const float R = FMath::Lerp(0.55f, 0.85f, Ash);      // mesh 55..85 cm across; the ragged mask shows ~78 % of it (43..66 cm)
 	const float Hgt = FMath::Lerp(0.035f, 0.10f, Ash);   // a low heap, 1.7..5 cm proud of the ground
 	SetCompTransform(CoalBed, FVector(0.f, 0.f, 0.f), FQuat::Identity, FVector(R, R, Hgt));
 }

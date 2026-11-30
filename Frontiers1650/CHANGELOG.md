@@ -904,3 +904,40 @@ neb: "if we're being realistic, you wouldn't even have a fire in the daytime. It
 - `Tools/preview_fire_shaders.py`: a numpy port of both shaders; `SourceArt/FX/fire_shader_preview.png` (coal bed hot / morning / cooling / cold; log char 0-1 hot and cold). It is a flat preview, not an engine render.
 - `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled.**
 
+### 0.3.23 on neb's PC — compiled, run and shot (2026-11-30)
+- **Compile:** `Build.bat Frontiers1650Editor Win64 Development`: Succeeded. No C++ fixes were needed in Campfire.h/.cpp.
+- **Two Python fixes in `make_fire_burndown.py`, for the 5.7 API:**
+  1. `get_used_textures` rejects a MaterialInstance, so the log's bark is read through the instance's texture parameters.
+  2. `Actor` has no `rerun_construction_scripts`, so that call is now guarded.
+- **First run log:** "log textures: T_Buildings_D, T_Buildings_N"; "M_FireLog + M_CoalBed made"; "1 campfire(s) set to embers; 3 FirePit_Log actors removed; level saved". No "could not set" lines.
+- **What looked wrong in the first shots (embers, burning, cold):**
+  1. The coal bed read as a pale grey-white plate about 1 m across: a smooth round dome with near-white ash.
+  2. The charcoal read as a flat mosaic of tiles.
+  3. The flame was a white candle tongue.
+  4. In the second pass, the ash still looked silver-blue (sky specular on grey). The log ends burned out to white because the fire light was about 14 cm from them.
+- **Fixes, three passes, each rebuilt and re-shot:**
+  - `make_fire_burndown.py` (coal bed):
+    - ash from 0.30 near-white to a warm mid grey of 0.15 / 0.138 / 0.122;
+    - charcoal lumps 3.4 → 2.4 cm and scattered (coverage 0.5-0.3, not 0.6-0.22 of the bed), with lit tops, dark seams and an ash dusting;
+    - glow kept inside each lump;
+    - a wide sooty scorched rim;
+    - a ragged outline (bigger wobble), with the mask cut well inside the mesh so its round silhouette never shows;
+    - Specular 0.
+  - `make_fire_burndown.py` (logs): bark × 0.7.
+  - `make_fire_fx.py`: flame colours toned down (core 1.7 / 0.78 / 0.13, was 3.2 / 1.9 / 0.5). M_FlameCard is now edited in place: deleting it failed while the map that uses it was loaded. New `flame_only()`; `make_fire_burndown.build_all()` runs both.
+  - `Campfire.cpp`:
+    - flame cards 42 → 56 cm wide;
+    - fire light moved from ~60 cm to ~1 m up;
+    - coal bed mesh 55-85 cm across (the mask shows ~43-66 cm).
+  - Setting Specular 0 on M_FireLog made a shader pair that D3D12 refused to build into a pipeline state. The editor stopped with a fatal error, twice, same hash. The log material keeps the default specular.
+- **Shots:**
+  - `SourceArt/Island/Previews/fire_burndown_{before,after}_{embers,burning,cold}_{1m,4m}.jpg` and `fire_burndown_before_after.jpg`. There is no "before" burning shot at 1 m: that frame was taken before the camera moved.
+  - Desktop `-game`, `f1650.Fly` with camera pitch (the desktop camera now takes the Fly pitch; VR is unchanged).
+  - States set with `set Campfire FuelSeconds/EmberHeat` and `ke * AddFuel 900`.
+- **Still not right:**
+  - The fire is not in the cook tripod's hearth; it is ~4.5 m away at the old slice spot. b856a04 moves it, in Job C.
+  - The bed's edge is a hard cut against the grass.
+  - The logs are smooth black cylinders.
+  - In daylight the embers' glow barely shows, so embers and cold look almost the same from 4 m.
+  - No night shot: there is no time-of-day control.
+

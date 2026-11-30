@@ -40,9 +40,9 @@ float x = abs(uv.x - 0.5 - sway) * 2.0;
 float width = lerp(1.0, 0.12, pow(saturate(uv.y), 0.7));
 float body = saturate(1.0 - x / max(width, 0.02));
 float f = saturate(body * (0.7 + n * 0.9) - uv.y * 0.35) * smoothstep(0.0, 0.06, uv.y);
-float3 hot = float3(3.2, 1.9, 0.5);     // yellow core
-float3 mid = float3(2.8, 0.75, 0.12);   // orange
-float3 tip = float3(1.4, 0.22, 0.05);   // dull red tips
+float3 hot = float3(1.7, 0.78, 0.13);    // orange-yellow core (2.4/1.15 still burned out to white on screen)
+float3 mid = float3(1.9, 0.46, 0.06);   // orange
+float3 tip = float3(0.95, 0.13, 0.02);  // dull red tips
 float3 col = lerp(tip, mid, saturate(f * 2.2));
 col = lerp(col, hot, saturate(f * 2.0 - 1.3));
 return col * f * Intensity;
@@ -95,7 +95,13 @@ def custom(mat, code, out_type, names, x, y, desc):
 
 
 def flame_material():
-    m = fresh("M_FlameCard", unreal.Material, unreal.MaterialFactoryNew())
+    path = "%s/M_FlameCard" % DIR
+    if EAL.does_asset_exist(path):
+        # edit in place: the camp fire's cards reference it, so a delete fails while the map is loaded (2026-11-30)
+        m = EAL.load_asset(path)
+        MEL.delete_all_material_expressions(m)
+    else:
+        m = fresh("M_FlameCard", unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("two_sided", True)
@@ -190,3 +196,8 @@ def fix_fire():
             a.set_editor_property("light_intensity", 1300.0)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     log("flame rebuilt (wider, orange, intensity 1.0); hearth decal removed (%d); Campfire light 2500 -> 1300" % n)
+
+
+def flame_only():
+    flame_material()
+    log("M_FlameCard rebuilt")

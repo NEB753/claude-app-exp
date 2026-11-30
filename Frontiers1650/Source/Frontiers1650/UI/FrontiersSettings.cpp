@@ -472,6 +472,8 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650Delay(TEXT("f1650.Delay"), TEXT
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/CameraComponent.h"
+#include "HeadMountedDisplayFunctionLibrary.h"
 static FAutoConsoleCommandWithWorldAndArgs GF1650Fly(TEXT("f1650.Fly"), TEXT("Place the player at X Y Z (cm) facing Yaw [Pitch], flying"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
@@ -490,6 +492,14 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650Fly(TEXT("f1650.Fly"), TEXT("Pl
 		C->SetActorEnableCollision(false);
 		C->SetActorLocation(L, false, nullptr, ETeleportType::TeleportPhysics);
 		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
+		// Desktop (no headset): the VR camera ignores control pitch, so tilt the camera itself for inspection shots.
+		if (!UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
+		{
+			if (UCameraComponent* Cam = C->FindComponentByClass<UCameraComponent>())
+			{
+				Cam->SetRelativeRotation(FRotator(Pitch, 0.f, 0.f));
+			}
+		}
 		C->SetActorRotation(FRotator(0.f, Yaw, 0.f));
 		UE_LOG(LogTemp, Log, TEXT("f1650.Fly %s yaw %.0f pitch %.0f"), *L.ToCompactString(), Yaw, Pitch);
 	}));

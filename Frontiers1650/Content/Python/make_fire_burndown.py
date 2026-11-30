@@ -63,7 +63,7 @@ float front = Char * 1.35 - 0.2;
 float charMask = smoothstep(vn - 0.12, vn + 0.12, front);
 float scorch = smoothstep(vn - 0.45, vn - 0.05, front);
 float crack = 1.0 - smoothstep(0.015, 0.06, edge);
-float3 bark = Bark * lerp(1.0, 0.35, scorch);
+float3 bark = Bark * 0.7 * lerp(1.0, 0.35, scorch);   // the atlas bark (and its pale end grain) read too light by the fire
 float3 charcoal = float3(0.03, 0.027, 0.024) * (0.75 + cellH * 0.5) * (0.85 + 0.3 * vn2);
 charcoal *= lerp(0.45, 1.0, smoothstep(0.0, 0.1, edge));             // grooves darker
 // cooling charcoal greys over in patches (never the whole log)
@@ -83,8 +83,8 @@ return hot * e;
 COAL_HLSL = """
 float r = length(D.xy) / max(R, 1.0);
 float a = atan2(D.y, D.x);
-float wob = sin(a * 5.0 + 1.3) * 0.05 + sin(a * 9.0 + 0.4) * 0.035 + sin(a * 19.0 + 2.0) * 0.02;
-float2 P = D.xy / 3.4;                                                 // charcoal lumps ~3.4 cm
+float wob = sin(a * 3.0 + 1.3) * 0.08 + sin(a * 7.0 + 0.4) * 0.06 + sin(a * 17.0 + 2.0) * 0.03;   // ragged outline, not a plate
+float2 P = D.xy / 2.4;                                                 // charcoal lumps ~2.4 cm
 """ + VORONOI + """
 float2 P2 = D.xy / 1.1;                                                // charcoal grit ~1 cm
 """ + VORONOI2 + """
@@ -92,26 +92,27 @@ float2 Q = D.xy / 9.0;
 """ + VNOISE + """
 float2 Q2 = D.xy / 2.5;
 """ + VNOISE2 + """
-float rr = r + wob + (vn - 0.5) * 0.12;
-if (Mode > 1.5) return float3(1.0 - smoothstep(0.86, 0.96, rr + (cellH - 0.5) * 0.06), 0, 0);
+float rr = r + wob + (vn - 0.5) * 0.2;
+if (Mode > 1.5) return float3(1.0 - smoothstep(0.7, 0.78, rr + (cellH - 0.5) * 0.06), 0, 0);   // cut well inside the mesh so its round silhouette never shows
 // pale ash in the middle grows with the wood burned; charcoal lumps and grit sit in it; sooty dirt at the rim
 float ashDisc = 1.0 - smoothstep(0.12 + 0.42 * Ash, 0.3 + 0.42 * Ash, rr);
-float coalChance = lerp(0.6, 0.22, ashDisc) * (1.0 - smoothstep(0.72, 0.92, rr));
-float isCoal = step(cellH, coalChance) * smoothstep(0.02, 0.16, edge + (vn2 - 0.5) * 0.08);   // rounded lumps in ash
+float coalChance = lerp(0.5, 0.3, ashDisc) * (1.0 - smoothstep(0.6, 0.85, rr));   // scattered lumps; a full cover read as a tiled mosaic (2026-11-30)
+float isCoal = step(cellH, coalChance) * smoothstep(0.04, 0.3, edge + (vn2 - 0.5) * 0.12);    // rounded lumps, soft into the ash
 float grit = step(cellH2, lerp(0.38, 0.12, ashDisc)) * smoothstep(0.0, 0.12, edge2) * (1.0 - smoothstep(0.8, 0.95, rr));
-float3 ash = float3(1.0, 0.97, 0.93) * 0.30 * (0.7 + 0.35 * vn + 0.25 * vn2) * lerp(1.0, 1.3, ashDisc);
-float3 coal = float3(0.03, 0.027, 0.025) * (0.8 + cellH * 0.6) * lerp(0.7, 1.1, smoothstep(0.0, 0.25, edge));
-float3 dirt = float3(0.075, 0.056, 0.042) * (0.85 + vn2 * 0.3);
+float3 ash = float3(0.15, 0.138, 0.122) * (0.7 + 0.35 * vn + 0.25 * vn2) * lerp(0.8, 1.1, ashDisc);   // warm mid grey (0.30 white read as a plate; cool grey went blue under the sky)
+float3 coal = float3(0.03, 0.027, 0.025) * (0.8 + cellH * 0.6) * lerp(0.5, 1.4, smoothstep(0.0, 0.4, edge));   // lit tops, dark seams
+coal = lerp(coal, ash, 0.45 * smoothstep(0.5, 0.85, vn2));                          // ash dusting over the lumps
+float3 dirt = float3(0.055, 0.042, 0.032) * (0.75 + vn2 * 0.5);                   // sooty scorched soil
 float3 base = lerp(ash, ash * 0.25, grit * 0.85);
 base = lerp(base, coal, isCoal);
-base = lerp(base, dirt, smoothstep(0.62, 0.9, rr));
+base = lerp(base, dirt, smoothstep(0.35, 0.72, rr));                                  // wide scorched rim
 if (Mode < 0.5) return base;
 // glow: hottest in the middle, each lump breathing slowly, patches under an ash skin dimmer
 float centre = 1.0 - smoothstep(0.05, 0.85, rr);
 float heat = Glow * centre;
 float pulse = 0.65 + 0.35 * sin(Time * (0.35 + cellH * 0.6) + cellH * 6.283);
 float skin = smoothstep(0.35, 0.75, vn + (1.0 - Glow) * 0.5);
-float coalE = isCoal * (1.0 - 0.75 * skin) * (0.55 + 0.45 * vn2);
+float coalE = isCoal * (1.0 - 0.75 * skin) * (0.55 + 0.45 * vn2) * smoothstep(0.05, 0.35, edge);   // glow in the lump, not to its corners
 float gritE = grit * 0.35 * (1.0 - skin);
 float h = saturate(heat * pulse * 1.3);
 float3 col = lerp(float3(0.7, 0.04, 0.008), float3(5.0, 1.4, 0.22), h * h);
@@ -176,7 +177,22 @@ def log_textures(mesh):
     """The deadfall log's own bark textures (packed DR / NH where the project's importer made them)."""
     dr = nh = None
     mat = mesh.get_material(0) if mesh else None
-    texs = list(MEL.get_used_textures(mat)) if mat else []
+    texs = []
+    if mat:
+        # 5.7: get_used_textures takes a base Material only; read an instance's texture parameters, then its parent's
+        if isinstance(mat, unreal.MaterialInstance):
+            base = mat.get_base_material()
+            try:
+                for pn in MEL.get_texture_parameter_names(base):
+                    v = MEL.get_material_instance_texture_parameter_value(mat, pn)
+                    if v:
+                        texs.append(v)
+            except Exception as e:  # noqa: BLE001
+                log("could not read instance texture parameters: %s" % e)
+            if not texs and base:
+                texs = list(MEL.get_used_textures(base))
+        else:
+            texs = list(MEL.get_used_textures(mat))
     for t in texs:
         n = t.get_name().upper()
         if dr is None and (n.endswith("_DR") or "BASECOLOR" in n or "ALBEDO" in n or n.endswith("_D")):
@@ -219,6 +235,7 @@ def log_material(dr_tex, nh_tex):
     MEL.connect_material_property(outs[0], "", unreal.MaterialProperty.MP_BASE_COLOR)
     MEL.connect_material_property(outs[1], "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     MEL.connect_material_property(const(m, 1.0, -400, 300), "", unreal.MaterialProperty.MP_ROUGHNESS)   # fully rough
+    # (Specular 0 here made a pixel/vertex pair D3D12 refused to build into a PSO: editor fatal, 2026-11-30)
     if nh_tex:
         nh = e(unreal.MaterialExpressionTextureSampleParameter2D, -1150, 600)
         nh.set_editor_property("parameter_name", "NH")
@@ -270,6 +287,7 @@ def coal_material():
     MEL.connect_material_expressions(outs[2], "", mask, "")
     MEL.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     MEL.connect_material_property(const(m, 1.0, -400, 500), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    MEL.connect_material_property(const(m, 0.0, -400, 600), "", unreal.MaterialProperty.MP_SPECULAR)    # ash went silver-blue with sky specular
     MEL.recompile_material(m)
     EAL.save_loaded_asset(m)
     return m
@@ -313,7 +331,16 @@ def build():
         setp(f, "burned_seconds", 2400.0)
         setp(f, "wood_char", 1.0)
         setp(f, "light_intensity", 1300.0)
-        f.rerun_construction_scripts()
+        # 5.7's Python Actor has no rerun_construction_scripts; ACampfire applies these at BeginPlay / on fuel changes
+        if hasattr(f, "rerun_construction_scripts"):
+            f.rerun_construction_scripts()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     log("%d campfire(s) set to embers; %d FirePit_Log actors removed (the fire owns its logs); level saved" % (len(fires), removed))
     return len(fires)
+
+
+def build_all():
+    """Flame card + log/coal materials + campfire setup in one editor session."""
+    import make_fire_fx
+    make_fire_fx.flame_only()
+    build()
