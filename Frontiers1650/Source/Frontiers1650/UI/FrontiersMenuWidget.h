@@ -66,13 +66,20 @@ public:
 	void HandleClicked();
 	UFUNCTION()
 	void HandleHovered();
+	UFUNCTION()
+	void HandleUnhovered();
 };
 
 DECLARE_DELEGATE_OneParam(FFrontiersMenuCommandEvent, FName /*Command*/);
 
 /**
  * The in-VR menu, built entirely in C++ (no widget blueprint needed) and shown on a world-space
- * UWidgetComponent (see AFrontiersMenuActor). Styled as a dark walnut board with parchment text.
+ * UWidgetComponent (see AFrontiersMenuActor). Styled as a printed leaf of the period pinned in a walnut frame: laid
+ * paper, iron-gall ink, a rubricated (red) title, printer's rules, Fell-type lettering, and lines of text instead of
+ * modern buttons (an ink wash and red ink when pointed at). Paper rustle / page / click sounds.
+ * Optional assets (setup_ui.py), each falls back to a flat look or silence when missing:
+ *   /Game/UI/Fonts/Font_Fell (UFont, typefaces "Regular" and "Italic"), /Game/UI/T_Paper (paper texture),
+ *   /Game/Audio/UI/SW_UI_Page, SW_UI_Click, SW_UI_Hover.
  * Settings rows are buttons that cycle their value; labels are refreshed from the player each time the page opens.
  */
 UCLASS()
@@ -99,7 +106,8 @@ public:
 
 	/** Called by the button proxies. */
 	void NotifyButtonClicked(FName Command);
-	void NotifyButtonHovered();
+	void NotifyButtonHovered(FName Command);
+	void NotifyButtonUnhovered(FName Command);
 
 	/** Pixel size the widget component should render at. */
 	static FVector2D GetDesiredDrawSize() { return FVector2D(900.f, 1100.f); }
@@ -111,7 +119,11 @@ private:
 	void BuildTree();
 	/** bCompact: smaller text and spacing, for the long option pages. */
 	UButton* AddButton(UVerticalBox* Box, FName Command, const FText& Label, bool bCompact = false);
-	UTextBlock* MakeText(const FText& Text, int32 Size, const FLinearColor& Color);
+	UTextBlock* MakeText(const FText& Text, int32 Size, const FLinearColor& Color, bool bItalic = false, int32 LetterSpacing = 0);
+	/** A printer's rule: two ink lines with a small lozenge between them. */
+	void AddRule(UVerticalBox* Box, float Top, float Bottom);
+	void LoadStyleAssets();
+	void PlayUISound(class USoundBase* Sound, float Volume) const;
 	void SetButtonLabel(FName Command, const FText& Label);
 	/** Fill the Graphics / World boxes from the settings subsystem (once, the first time they are shown). */
 	void BuildOptionPages();
@@ -130,6 +142,12 @@ private:
 	UPROPERTY() TObjectPtr<UButton> ContinueButton;
 	UPROPERTY() TArray<TObjectPtr<UFrontiersMenuButtonProxy>> Proxies;
 	UPROPERTY() TMap<FName, TObjectPtr<UTextBlock>> ButtonLabels;
+	UPROPERTY() TObjectPtr<UObject> FellFont;
+	UPROPERTY() TObjectPtr<class UTexture2D> PaperTexture;
+	UPROPERTY() TObjectPtr<class USoundBase> PageSound;
+	UPROPERTY() TObjectPtr<class USoundBase> ClickSound;
+	UPROPERTY() TObjectPtr<class USoundBase> HoverSound;
+	bool bTreeBuilt = false;
 
 	TWeakObjectPtr<AFrontiersVRCharacter> Player;
 	EFrontiersMenuPage CurrentPage = EFrontiersMenuPage::Start;
