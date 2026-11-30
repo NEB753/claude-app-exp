@@ -468,6 +468,31 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650Delay(TEXT("f1650.Delay"), TEXT
 			}
 		}), FMath::Max(Delay, 0.01f), false);
 	}));
+// f1650.Fly X Y Z Yaw [Pitch]   put the player's camera at an exact point (no ground trace), flying, for inspection shots
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+static FAutoConsoleCommandWithWorldAndArgs GF1650Fly(TEXT("f1650.Fly"), TEXT("Place the player at X Y Z (cm) facing Yaw [Pitch], flying"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 4) return;
+		ACharacter* C = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+		APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0);
+		if (!C || !PC) return;
+		const FVector L(FCString::Atof(*Args[0]), FCString::Atof(*Args[1]), FCString::Atof(*Args[2]));
+		const float Yaw = FCString::Atof(*Args[3]);
+		const float Pitch = Args.Num() > 4 ? FCString::Atof(*Args[4]) : 0.f;
+		if (UCharacterMovementComponent* M = C->GetCharacterMovement())
+		{
+			M->SetMovementMode(MOVE_Flying);
+			M->StopMovementImmediately();
+		}
+		C->SetActorEnableCollision(false);
+		C->SetActorLocation(L, false, nullptr, ETeleportType::TeleportPhysics);
+		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
+		C->SetActorRotation(FRotator(0.f, Yaw, 0.f));
+		UE_LOG(LogTemp, Log, TEXT("f1650.Fly %s yaw %.0f pitch %.0f"), *L.ToCompactString(), Yaw, Pitch);
+	}));
 #endif
 
 #undef LOCTEXT_NAMESPACE

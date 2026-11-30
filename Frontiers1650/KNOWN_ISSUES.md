@@ -168,3 +168,8 @@
   the marsh are averaged away; real marsh creeks there would need their own pass.
 - Z-fighting neb reported: two causes fixed blind (marsh flats near the water plane, coplanar overlapping ground
   patches). The PC is still checking which surfaces neb actually saw.
+- 2026-11-30: before this fix, importing `build_terrain_materials.py` from another script rebuilt the terrain and water
+  materials (and deleted M_Water). Any earlier run of `import_creek`, `import_pickups` or `pcvr_materials` in a fresh editor
+  may have done the same; the committed material assets are the reference. Now guarded with `__main__`.
+- The editor's D3D12 device is removed after about 54 terrain-tile FBX imports in one process (seen three times on
+  this PC). `reimport_island_v2.py` is resumable for that reason.
