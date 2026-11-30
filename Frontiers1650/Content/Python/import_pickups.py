@@ -107,7 +107,9 @@ def collisions():
             sm_sub.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
             how = "box (convex failed: %s)" % ex
         EAL.save_loaded_asset(mesh)
-        log("%s collision: %s, %d shapes" % (name, how, sm_sub.get_simple_collision_count(mesh)))
+        # get_simple_collision_count counts boxes/spheres/capsules only; convex hulls are counted separately
+        log("%s collision: %s, %d convex hulls + %d simple shapes" % (
+            name, how, sm_sub.get_convex_collision_count(mesh), sm_sub.get_simple_collision_count(mesh)))
 
 
 def mark_sets():

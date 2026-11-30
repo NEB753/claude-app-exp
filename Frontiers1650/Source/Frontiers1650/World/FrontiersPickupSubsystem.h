@@ -16,8 +16,9 @@ class FRONTIERS1650_API UFrontiersPickupSubsystem : public UWorldSubsystem
 	GENERATED_BODY()
 
 public:
-	void Register(AFrontiersInstanceField* Field) { Fields.AddUnique(Field); }
-	void Unregister(AFrontiersInstanceField* Field) { Fields.Remove(Field); }
+	// Defined in the .cpp: TWeakObjectPtr needs the complete AFrontiersInstanceField type (MSVC C2338 when inline here).
+	void Register(AFrontiersInstanceField* Field);
+	void Unregister(AFrontiersInstanceField* Field);
 
 	/** Turns pickup instances whose bounds reach within Radius of Location into actors. Returns how many. */
 	int32 WakeNear(const FVector& Location, float Radius);
