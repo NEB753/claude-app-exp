@@ -107,3 +107,8 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 86 | Anti-tiling: no visible texture grid on ground, bark and walls | **Written (cloud), not run** | `make_antitile.py`, `T_MacroNoise.png` | PC: run, wire MF_AntiTile into the terrain layers and house materials, before/after shots at 2, 10, 50 m |
 | 84 | Packaged Win64 (PCVR) Development build + desktop shortcut | **Built, desktop smoke-tested** | `Tools/package_win64.ps1`, `Config/Windows/WindowsEngine.ini` | Builds/Windows/Frontiers1650.exe, 1.21 GB; `-iterate` updates in 6-12 min; neb tests in VR |
 | 85 | PSO cache from a VR play session (record -> expand -> Build/Windows/PipelineCaches/*.spc -> rebuild) | **Recording on; waiting for neb's VR session** | `Config/Windows/WindowsEngine.ini`, `.gitignore` | Recordings land in Builds/Windows/Frontiers1650/Saved/CollectedPSOs (desktop test: 108 PSOs saved on quit) |
+| 86 | Far coastline import + marsh reads as grass from afar | **Done, seen (desktop)** | `update_far_marsh.py` | `far_coast_before_after.jpg`, `marsh_tint_before_after.jpg` |
+| 87 | Period-correct roofs (riven oak shakes instead of metal-looking boards) | **Done, seen (desktop)** | `make_shakes_strip.py` | Other house surfaces not yet audited one by one |
+| 88 | Camp fire pit instead of the greybox cone/disc | **Done, seen (desktop); flame VFX missing** | `Campfire.cpp`, `update1_pass3.py` | Needs a Niagara fire |
+| 89 | Anti-tiling on terrain | **Forest floor + grass done; sand/mud and houses not** | `make_antitile.py`, `update1_pass3.py` | Houses need per-strip UV bounds |
+

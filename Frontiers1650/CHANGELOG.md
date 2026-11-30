@@ -797,3 +797,34 @@ effects"; "seamless tileable textures ... so it doesn't look like I'm looking at
   hand on the PC (they hold tuning).
 - **Hands:** neb chose Switchboard Studios' "Essential VR Hands Collection" (Fab) to replace the glove hands; neb adds
   it to their Fab library, the PC imports, weathers it and adds a linen cuff.
+
+## Update 1 (PC), part 2 — 2026-11-30 — roofs, fire pit, period menu, anti-tiling, Foliage Types
+- **Roofs:** the atlas "shingles" strip (Poly Haven roof_planks: long even grey boards with black gaps) read as modern standing-seam metal on the Governor's house, the meeting house and the gatehouse.
+  - `make_shakes_strip.py` rebuilds that strip from the rough_wood photo already in Photo/hewn_timber, as riven oak shakes:
+    - 6 courses of 25 cm, staggered 10-27 cm shakes;
+    - grain down the slope, a shadow under each butt, dark (not black) gaps;
+    - height in A for the parallax, plus a generated normal.
+  - T_Buildings_D/_N re-imported in place with 17 texture settings kept.
+- **Grey cone on a disc at the spawn:** this was BP_Campfire's greybox. The disc is `StoneRing`, an Engine Cylinder; the cone is `FlameMesh`, an Engine Cone shown while lit. Its `FireFX` has no Niagara asset.
+  - Campfire.cpp no longer shows the cone.
+  - The disc is hidden on the level instance but keeps its collision.
+  - 9 shore cobbles and a tepee of 3 small split logs now form the fire pit (folder Camp/FirePit).
+  - **Still needed:** a real flame effect (NS_ fire). The fire reads only from its light for now.
+- **Fixed: a menu opened during a camera fade stayed black** (the title screen right after the startup hold, or Settings during the spawn fade-in). The fade doesn't advance while the game is paused, so OpenMenu now clears the fade before pausing.
+- **Period menu (1edef24):**
+  - Compile fix: `LOAD_NoWarning` is `LOAD_NoWarn` in 5.7.
+  - 5.7's Python has no `FontData` / `TypefaceEntry`, so setup_ui imports the two IM FELL font faces and the widget builds the composite font from them at runtime.
+  - Paper leaf: `SourceArt/UI/Paper/paper.jpg`, made from ambientCG Paper004 (CC0).
+  - UI sounds (CC0, OpenGameArt), set quiet on the SoundWave because the OGGs can't be re-levelled on this PC:
+    - page (StarNinjas book_flip.4), volume 0.4;
+    - click (rubberduck wooden_01), volume 0.35;
+    - hover (rubberduck paper_01), volume 0.15.
+  - Start, Pause, Settings (Comfort & Controls) and Graphics ("Of the Picture") pages: `Docs/Screenshots/update1_menu_pages.jpg`.
+- **Anti-tiling:**
+  - `make_antitile.build()`: the Vector4f preview value is fixed for 5.7.
+  - MF_AntiTile is wired into the island terrain's two most visible layers, forest floor (forest_leaves_04) and grass (sparse_grass). Each layer's DR + NH sample is replaced by one function call on texture objects of the same textures and UV; the HeightBlend users read NH.B through a mask. The material compiles clean.
+  - Not applied to the house walls and roofs: they use a strip atlas, and the rotated second sample would bleed into the neighbouring strips. That needs per-strip UV bounds first.
+  - I didn't measure the shader instruction count change.
+- **Foliage Types:** `make_foliage_types.build()` made 47 Foliage Types and linked 910 sets across 2 fields; level saved (map 1.05 MB).
+- Before/after: `Docs/Screenshots/update1_camp_roofs_ground.jpg`. The ground shots are at eye height and 10 m; a 50 m top-down view needs camera pitch, which `f1650.Fly` doesn't apply to the VR pawn.
+

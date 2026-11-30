@@ -6,7 +6,7 @@ Assets for the period menu (UFrontiersMenuWidget, 0.3.22). Full editor. build().
       the period. -> /Game/UI/Fonts/<FontFace> + /Game/UI/Fonts/Font_Fell (runtime UFont, typefaces Regular, Italic)
   SourceArt/UI/Paper/paper.(png|jpg)   a CC0 laid/rag paper photo (ambientCG or Poly Haven), shown as the menu leaf
       -> /Game/UI/T_Paper (UI texture group, no mips, UserInterface2D compression)
-  SourceArt/Audio/UI/page.wav, click.wav, hover.wav   CC0 recordings: a stiff paper leaf turned, a soft wooden
+  SourceArt/Audio/UI/page, click, hover (.wav/.ogg/.flac)  CC0 recordings: a stiff paper leaf turned, a soft wooden
       knock or quill tap, a faint paper brush -> /Game/Audio/UI/SW_UI_Page, SW_UI_Click, SW_UI_Hover
 
 Missing files are skipped; the widget falls back to flat colours / the default font / silence.
@@ -51,6 +51,11 @@ def fonts():
             faces[typeface] = face
     if not faces:
         return
+    if not hasattr(unreal, "FontData"):
+        # 5.7's Python has no FontData / TypefaceEntry, so the UFont can't be filled here; UFrontiersMenuWidget builds
+        # the composite font from FF_Fell_Regular / FF_Fell_Italic at runtime instead.
+        log("font faces imported: %s; composite font built at runtime by the menu widget" % ", ".join(faces))
+        return
     path = "/Game/UI/Fonts/Font_Fell"
     font = EAL.load_asset(path) if EAL.does_asset_exist(path) else AT.create_asset(
         "Font_Fell", "/Game/UI/Fonts", unreal.Font, unreal.FontFactory())
@@ -89,15 +94,27 @@ def paper():
     log("T_Paper from %s" % os.path.basename(files[0]))
 
 
+# Quiet by design: the menu should whisper. The OGG sources can't be re-levelled here (no decoder on the PC), so the
+# loudness is set on the SoundWave instead of normalising the samples.
+UI_VOLUME = {"page": 0.4, "click": 0.35, "hover": 0.15}
+
+
 def sounds():
     for src, name in (("page", "SW_UI_Page"), ("click", "SW_UI_Click"), ("hover", "SW_UI_Hover")):
-        f = os.path.join(SRC, "Audio", "UI", src + ".wav")
-        if not os.path.exists(f):
-            log("missing %s" % f)
+        found = [os.path.join(SRC, "Audio", "UI", src + ext) for ext in (".wav", ".ogg", ".flac")]
+        found = [f for f in found if os.path.exists(f)]
+        if not found:
+            log("missing %s.(wav|ogg|flac)" % os.path.join(SRC, "Audio", "UI", src))
             continue
-        sw = import_file(f, "/Game/Audio/UI", name)
+        sw = import_file(found[0], "/Game/Audio/UI", name)
         if sw:
-            log("%s imported" % name)
+            try:
+                sw.set_editor_property("sound_asset_compression_type", unreal.SoundAssetCompressionType.ADPCM)
+            except Exception:  # noqa: BLE001
+                pass
+            sw.set_editor_property("volume", UI_VOLUME[src])
+            EAL.save_loaded_asset(sw)
+            log("%s imported from %s (volume %.2f, %.2f s)" % (name, os.path.basename(found[0]), UI_VOLUME[src], sw.get_editor_property("duration")))
 
 
 def build():

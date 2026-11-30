@@ -81,7 +81,10 @@ def finput(func, name, kind, x, y, prio, default=None):
     i.set_editor_property("sort_priority", prio)
     if default is not None:
         i.set_editor_property("use_preview_value_as_default", True)
-        i.set_editor_property("preview_value", unreal.Vector4(default, default, default, default))
+        pv = i.get_editor_property("preview_value")   # 5.7: a Vector4f (no-arg constructor only), so edit the existing one
+        for ch in ("x", "y", "z", "w"):
+            pv.set_editor_property(ch, float(default))
+        i.set_editor_property("preview_value", pv)
     return i
 
 

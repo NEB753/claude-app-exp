@@ -833,11 +833,17 @@ void AFrontiersVRCharacter::OpenMenu(EFrontiersMenuPage Page)
 
 	if (bInteractive)
 	{
+		APlayerController* PC = Cast<APlayerController>(Controller);
 		if (!bMenuPaused)
 		{
+			// A camera fade doesn't advance while the game is paused: a menu opened mid-fade (the title screen right
+			// after the startup hold, or any menu during the spawn fade-in) stayed black. Clear the fade first.
+			if (PC && PC->PlayerCameraManager)
+			{
+				PC->PlayerCameraManager->StopCameraFade();
+			}
 			bMenuPaused = UGameplayStatics::SetGamePaused(this, true);
 		}
-		APlayerController* PC = Cast<APlayerController>(Controller);
 		if (PC && !bHMD)
 		{
 			PC->bShowMouseCursor = true;

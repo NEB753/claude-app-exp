@@ -143,6 +143,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UFrontiersMenuButtonProxy>> Proxies;
 	UPROPERTY() TMap<FName, TObjectPtr<UTextBlock>> ButtonLabels;
 	UPROPERTY() TObjectPtr<UObject> FellFont;
+	/** Font faces kept alive for FellComposite (the runtime composite font used when /Game/UI/Fonts/Font_Fell is absent). */
+	UPROPERTY() TArray<TObjectPtr<UObject>> FellFaces;
+	TSharedPtr<const struct FCompositeFont> FellComposite;
 	UPROPERTY() TObjectPtr<class UTexture2D> PaperTexture;
 	UPROPERTY() TObjectPtr<class USoundBase> PageSound;
 	UPROPERTY() TObjectPtr<class USoundBase> ClickSound;

@@ -77,7 +77,9 @@ void ACampfire::BeginPlay()
 void ACampfire::SetLit(bool bNewLit)
 {
 	bLit = bNewLit && FuelSeconds > 0.f;
-	FlameMesh->SetVisibility(bLit);
+	// The cone was a greybox flame (a grey cone on a disc at the camp, 2026-11-30): never shown. The fire reads from
+	// its light (and FireFX once a Niagara fire is assigned).
+	FlameMesh->SetVisibility(false);
 	Light->SetVisibility(bLit);
 	if (bLit) FireFX->Activate(); else FireFX->Deactivate();
 

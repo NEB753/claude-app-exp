@@ -8,6 +8,8 @@
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Engine/Font.h"
+#include "Engine/FontFace.h"
+#include "Fonts/CompositeFont.h"
 #include "Engine/Texture2D.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -40,7 +42,7 @@ namespace
 	template <typename T>
 	T* LoadOptional(const TCHAR* Path)
 	{
-		return Cast<T>(StaticLoadObject(T::StaticClass(), nullptr, Path, nullptr, LOAD_NoWarning | LOAD_Quiet));
+		return Cast<T>(StaticLoadObject(T::StaticClass(), nullptr, Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
 	}
 }
 
@@ -62,6 +64,23 @@ void UFrontiersMenuButtonProxy::HandleUnhovered()
 void UFrontiersMenuWidget::LoadStyleAssets()
 {
 	FellFont = LoadOptional<UFont>(TEXT("/Game/UI/Fonts/Font_Fell.Font_Fell"));
+	if (!FellFont)
+	{
+		// UE 5.7's Python can't fill a UFont's composite font (FontData / TypefaceEntry aren't exposed), so setup_ui
+		// only imports the two font faces; build the composite font from them here.
+		UFontFace* Regular = LoadOptional<UFontFace>(TEXT("/Game/UI/Fonts/FF_Fell_Regular.FF_Fell_Regular"));
+		UFontFace* Italic = LoadOptional<UFontFace>(TEXT("/Game/UI/Fonts/FF_Fell_Italic.FF_Fell_Italic"));
+		if (Regular)
+		{
+			TSharedRef<FCompositeFont> Composite = MakeShared<FCompositeFont>();
+			FTypefaceEntry& R = Composite->DefaultTypeface.Fonts.Add_GetRef(FTypefaceEntry(TEXT("Regular")));
+			R.Font = FFontData(Regular);
+			FTypefaceEntry& I = Composite->DefaultTypeface.Fonts.Add_GetRef(FTypefaceEntry(TEXT("Italic")));
+			I.Font = FFontData(Italic ? Italic : Regular);
+			FellFaces = { Regular, Italic };
+			FellComposite = Composite;
+		}
+	}
 	PaperTexture = LoadOptional<UTexture2D>(TEXT("/Game/UI/T_Paper.T_Paper"));
 	PageSound = LoadOptional<USoundBase>(TEXT("/Game/Audio/UI/SW_UI_Page.SW_UI_Page"));
 	ClickSound = LoadOptional<USoundBase>(TEXT("/Game/Audio/UI/SW_UI_Click.SW_UI_Click"));
@@ -123,6 +142,12 @@ UTextBlock* UFrontiersMenuWidget::MakeText(const FText& Text, int32 Size, const 
 	if (FellFont)
 	{
 		Font.FontObject = FellFont;
+		Font.TypefaceFontName = bItalic ? FName(TEXT("Italic")) : FName(TEXT("Regular"));
+	}
+	else if (FellComposite.IsValid())
+	{
+		Font.FontObject = nullptr;
+		Font.CompositeFont = FellComposite;
 		Font.TypefaceFontName = bItalic ? FName(TEXT("Italic")) : FName(TEXT("Regular"));
 	}
 	Font.Size = Size;
