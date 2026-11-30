@@ -19,6 +19,7 @@ public class Frontiers1650 : ModuleRules
 			"XRBase",
 			"Niagara",
 			"ProceduralMeshComponent",
+			"Foliage",
 			"PhysicsCore",
 			"AssetRegistry",
 			"UMG",

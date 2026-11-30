@@ -7,6 +7,7 @@
 
 class UHierarchicalInstancedStaticMeshComponent;
 class UStaticMesh;
+class UFoliageType_InstancedStaticMesh;
 class AFrontiersPickup;
 class AFrontiersTree;
 
@@ -21,6 +22,15 @@ struct FFrontiersInstanceSet
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")
 	TObjectPtr<UStaticMesh> Mesh = nullptr;
+
+	/**
+	 * Foliage Type asset for this set (/Game/Foliage/Types/FT_<Name>, made by make_foliage_types.py). When set, Rebuild
+	 * takes the mesh, material overrides, cull distances, shadow casting and decal setting from it, so one asset drives
+	 * every map-cell copy of the set and the same asset paints with the Foliage tool. Collision, pickup and chopping stay
+	 * on the set (gameplay, not looks).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")
+	TObjectPtr<UFoliageType_InstancedStaticMesh> FoliageType = nullptr;
 
 	/** CSV path, absolute or relative to the project directory. Columns: x_cm, y_cm, z_cm, yaw_deg, scale [, sx, sy] (optional local X/Y stretch on top of scale). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances")

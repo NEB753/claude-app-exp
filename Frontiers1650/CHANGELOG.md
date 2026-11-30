@@ -620,3 +620,14 @@ neb: "add a few areas where there are props scattered about, and make almost eve
 - `Content/Python/props_manifest.json`: role -> mesh path. Empty roles are skipped, so it can run as props arrive.
   No prop meshes exist yet: they are to be CC0 period pieces (Poly Haven first; Fab/Sketchfab only with neb's OK).
 - Nothing here has run in the editor yet.
+
+## 0.3.18-dev — 2026-11-30 — Foliage Type assets for every plant and stone (cloud, uncompiled)
+neb: "convert all the foliage to foliage assets. Same thing with the stones."
+- `FFrontiersInstanceSet.FoliageType` (`UFoliageType_InstancedStaticMesh`). When set, `Rebuild` takes the mesh, material
+  overrides, cull distances, shadow casting and decals from the asset, so one asset tunes every map-cell copy of a set,
+  and the same asset paints with UE's Foliage tool. Collision, pickup and chopping stay on the set. The fields stay
+  HISM (one component per set per near/far split, per 800 m cell for the outer sets), because pickups, chopping and the
+  save system need to know which instance is which. Module dependency `Foliage` added.
+- `Content/Python/make_foliage_types.py`: one `/Game/Foliage/Types/FT_<Name>` per set (cell copies share one), copied
+  from the set's current values so linking changes nothing on screen; painting settings (random yaw, slope limit,
+  align-to-normal for low things, density scaling on grass/ferns/litter). Re-runs keep tuning unless `reset=True`.

@@ -6,6 +6,7 @@
 #include "Engine/DamageEvents.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "FoliageType_InstancedStaticMesh.h"
 #include "Engine/StaticMesh.h"
 #include "HAL/IConsoleManager.h"
 #include "StaticMeshResources.h"
@@ -13,6 +14,29 @@
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+
+namespace
+{
+	/** Copies the looks of a set's Foliage Type onto the set (mesh, cull distances, shadow). */
+	void ApplyFoliageType(FFrontiersInstanceSet& Set)
+	{
+		const UFoliageType_InstancedStaticMesh* FT = Set.FoliageType;
+		if (!FT)
+		{
+			return;
+		}
+		if (UStaticMesh* M = FT->GetStaticMesh())
+		{
+			Set.Mesh = M;
+		}
+		if (FT->CullDistance.Max > 0)
+		{
+			Set.CullStart = float(FMath::Min(FT->CullDistance.Min, FT->CullDistance.Max));
+			Set.CullEnd = float(FT->CullDistance.Max);
+		}
+		Set.bCastShadow = FT->CastShadow != 0;
+	}
+}
 
 AFrontiersInstanceField::AFrontiersInstanceField()
 {
@@ -141,8 +165,9 @@ int32 AFrontiersInstanceField::Rebuild()
 	int32 TotalCleared = 0;
 
 	int32 Total = 0;
-	for (const FFrontiersInstanceSet& Set : Sets)
+	for (FFrontiersInstanceSet& Set : Sets)
 	{
+		ApplyFoliageType(Set);
 		if (!Set.Mesh)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("InstanceField: set %s has no mesh"), *Set.Name.ToString());
@@ -185,6 +210,17 @@ int32 AFrontiersInstanceField::Rebuild()
 				H->OverriddenLightMapRes = NearLightmapRes;
 			}
 			H->SetStaticMesh(Set.Mesh);
+			if (const UFoliageType_InstancedStaticMesh* FT = Set.FoliageType)
+			{
+				for (int32 m = 0; m < FT->OverrideMaterials.Num(); ++m)
+				{
+					if (FT->OverrideMaterials[m])
+					{
+						H->SetMaterial(m, FT->OverrideMaterials[m]);
+					}
+				}
+				H->bReceivesDecals = FT->bReceivesDecals != 0;
+			}
 			// Leaf size is MinVertsToSplitNode / LOD0 verts (engine); raise the cvar while this component builds its tree.
 			const int32 PerLeaf = Set.InstancesPerLeaf > 0 ? Set.InstancesPerLeaf : (Set.bCollision ? TreeInstancesPerLeaf : 0);
 			IConsoleVariable* SplitVar = IConsoleManager::Get().FindConsoleVariable(TEXT("foliage.MinVertsToSplitNode"));
