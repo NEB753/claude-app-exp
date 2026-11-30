@@ -70,6 +70,9 @@ def import_assets():
     f.options = ui
     AT.import_asset_tasks([f])
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX 1")
+    # the import made SKM_VRHands_Skeleton but only the mesh package was saved: the packaged game then asserted
+    # (AssetSkeletonObj) loading the hands. Save every package the import touched.
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     mesh = None
     for p in EAL.list_assets(DEST, recursive=True, include_folder=False):
         a = EAL.load_asset(p)
@@ -167,3 +170,16 @@ def build():
     EAL.save_loaded_asset(bp)
     json.dump(report, open(os.path.join(PROJECT_DIR, "Saved", "hands_poly1_report.json"), "w"), indent=1)
     log("BP_FrontiersVRCharacter saved with the PolyOne hands")
+
+
+def hands_only():
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
+    build()
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    for p in unreal.EditorAssetLibrary.list_assets(DEST, recursive=True, include_folder=False):
+        a = unreal.EditorAssetLibrary.load_asset(p)
+        extra = ""
+        if isinstance(a, unreal.SkeletalMesh):
+            sk = a.get_editor_property("skeleton")
+            extra = " skeleton %s" % (sk.get_path_name() if sk else None)
+        log("asset %s%s" % (p, extra))
