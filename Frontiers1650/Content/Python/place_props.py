@@ -51,8 +51,8 @@ HOUSE = [("bucket", 0.30, 0.28, 1), ("stool", -0.25, 0.20, 2), ("crock", 0.32, -
          ("chest", -0.05, -0.33, 1), ("basket", 0.10, 0.30, 1), ("candle", -0.05, -0.30, 1), ("jug", 0.28, -0.20, 1),
          ("tankard", 0.22, -0.25, 1), ("plate", 0.18, -0.15, 1)]
 YARD = [("chopping_block", 350, 0, 1), ("billet", 420, 60, 14), ("sack", 300, -160, 2), ("rope", 380, -90, 1),
-        # the work yard round the barn (all outside its 9 x 6 m footprint)
-        ("workbench", -150, 480, 1), ("sawhorse", 140, 520, 1), ("wash_tub", -400, 470, 1), ("tanning_rack", -640, 60, 1),
+        # the work yard round the barn (all outside its 9 x 6 m footprint; the door at u -150..150 on +v stays clear)
+        ("workbench", -380, 500, 1), ("sawhorse", 340, 520, 1), ("wash_tub", -600, 440, 1), ("tanning_rack", -640, 60, 1),
         ("handcart", 620, -380, 1), ("log_stack", 680, 260, 1), ("brush_pile", 1150, 0, 1), ("crate", -660, -400, 1),
         ("crate_small", -560, -440, 2), ("bales", -150, -500, 1), ("fence_wattle", -360, -760, 3),
         ("fence_post_rail", -450, 800, 3)]
