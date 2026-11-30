@@ -26,6 +26,24 @@ WALNUT = (0.0200, 0.2390, 0.2140, 0.2515)
 WALNUT_RGB = np.array([0.36, 0.23, 0.13])     # oiled walnut, sRGB 0-1 (~ #5C3A21)
 
 
+IRON = (0.8023, 0.9032, 0.9886, 0.9912)       # gen_guns.CELLS["iron"]: barrels, lock plates, bands, hoops
+IRON_RGB = np.array([0.20, 0.19, 0.18])       # dark browned iron, sRGB 0-1 (~ #33302E)
+
+
+def even_cell(d, sc, rect, rgb, keep, along=40, margin=0.004):
+    """Replace a cell's slow tone changes with one colour, keeping `keep` of its fine detail."""
+    H, W = d.shape[:2]
+    r0, r1 = int((rect[1] - margin) * H), int(min(rect[3] + margin, 1.0) * H)
+    c0, c1 = int((rect[0] - margin) * W), int(min(rect[2] + margin, 1.0) * W)
+    lin = d[r0:r1, c0:c1].astype(np.float32) ** 2.2
+    slow = ndimage.gaussian_filter(lin, (along * sc, along * sc, 0))
+    lum = lambda a: a[..., 0] * 0.2126 + a[..., 1] * 0.7152 + a[..., 2] * 0.0722  # noqa: E731
+    detail = np.clip(lum(lin) / np.maximum(lum(slow), 1e-4), 0.3, 2.5) ** keep
+    d = d.copy()
+    d[r0:r1, c0:c1] = np.clip((rgb ** 2.2)[None, None, :] * detail[..., None], 0, 1) ** (1 / 2.2)
+    return d
+
+
 def oiled_walnut(d, sc):
     """The sliver came out blond and blotchy on a stock (its tone wanders along the board). Pull it to an even oiled
     walnut: keep the fine grain (70%), replace the slow tone changes along the grain with one walnut colour."""
@@ -49,7 +67,9 @@ def maps(src_name, tag):
     # de-light: the painted light lives at large scale; divide it out, keep each region's mean brightness
     big = ndimage.gaussian_filter(lum, 48 * sc)
     region = ndimage.gaussian_filter(lum, 160 * sc)
-    gain = np.clip((region / np.maximum(big, 1e-4)) ** 0.65, 0.55, 1.8)
+    # capped low on the bright side: dark cells (iron) next to bright ones were lifted toward their neighbours and
+    # came out frosty blue-white on the barrel (d0e_matchlock.jpg)
+    gain = np.clip((region / np.maximum(big, 1e-4)) ** 0.65, 0.6, 1.12)
     d = np.clip(lin * gain[..., None], 0, 1) ** (1 / 2.2)
     # height: fine and mid detail of luminance (grain, pits, weave)
     lg = np.log(lum)
@@ -61,6 +81,7 @@ def maps(src_name, tag):
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     nimg = ((n * 0.5 + 0.5) * 255).astype(np.uint8)
     d = oiled_walnut(d, sc)
+    d = even_cell(d, sc, IRON, IRON_RGB, 0.6)
     dimg = (d * 255).astype(np.uint8)
     Image.fromarray(dimg).save(os.path.join(TEX, "T_NebAtlas_D_%s.png" % tag))
     Image.fromarray(nimg).save(os.path.join(TEX, "T_NebAtlas_N_%s.png" % tag))
