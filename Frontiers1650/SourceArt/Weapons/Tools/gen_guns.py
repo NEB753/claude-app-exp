@@ -665,6 +665,35 @@ def lightmap(mb, pad_cm=0.6):
     return out
 
 
+def outward_flips(me):
+    """Indices of faces that point into their closed (welded) part."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    bm.faces.ensure_lookup_table()
+    seen, flips = set(), []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack, isl = [f], []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop()
+            isl.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index)
+                        stack.append(h)
+        if not all(e.is_manifold for g in isl for e in g.edges):
+            continue  # open shell: no inside to point at, leave it as authored
+        before = {g.index: g.normal.copy() for g in isl}
+        bmesh.ops.recalc_face_normals(bm, faces=isl)
+        flips += [g.index for g in isl if g.normal.dot(before[g.index]) < 0]
+    bm.free()
+    return flips
+
+
 def make_object(name, mb, mat):
     me = bpy.data.meshes.new(name)
     me.from_pydata(mb.verts, [], mb.faces)
@@ -677,6 +706,17 @@ def make_object(name, mb, mat):
             uv0.data[li].uv = mb.uv0[pi][k]
             uv1.data[li].uv = lm[pi][k]
     me.validate(clean_customdata=False)
+    # neb saw inside-out faces in VR (2026-11-30). The builder doesn't weld faces, so weld a copy to find
+    # each closed part, orient that part outward, and flip the same faces on the real mesh (keeps UVs)
+    flip = outward_flips(me)
+    if flip:
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in flip])
+        bm.to_mesh(me)
+        bm.free()
+        print("  %s: turned %d inside-out faces outward" % (name, len(flip)))
     me.update()
     me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
