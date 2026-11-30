@@ -322,4 +322,9 @@ def build():
     build_water(water_n)
 
 
-build()
+# Only when run as a script (-ExecutePythonScript / Execute Python Script). build_creek_water, import_pickups and
+# pcvr_materials import this module for its constants and helpers; building on import re-created
+# M_Terrain_VertexBlend and MI_Terrain_Island and deleted M_Water mid-way through the 0.3.14 re-import
+# (2026-11-30, before the editor crashed), dropping the later material passes.
+if __name__ == "__main__":
+    build()

@@ -550,3 +550,15 @@ canopy plot, `Island_Coast_Trees_BeforeAfter.jpg` in the project files. Nothing 
   `natural_scatter.stack_layers`), and patch centres are at least 1.2-1.3 m apart. Litter only on slopes under 7 % (was
   12 %), because the patches are placed level.
 - CSV z values now carry one decimal (mm), so the layer offsets survive.
+
+## 0.3.14 import on the PC — 2026-11-30 — in progress
+- **New `Content/Python/reimport_island_v2.py`:** re-imports the regenerated island in place and keeps the level's tuning. It does not run `import_island.main()`, which would delete and recreate the tile actors and Island_Vegetation with default settings.
+  - Tiles are re-imported into the same assets; tiles with no actor get one that copies an existing tile actor's draw distance and shadow setting.
+  - Then the distance meshes and both masks, then creek, litter, outer and shore, then the vegetation rebuild and the level save.
+  - It runs on editor ticks and is resumable (`Saved/reimport_island_v2_done.txt`), because the editor's D3D12 device was removed after about 54 tile imports per process, three times.
+  - Use `-ExecCmds="py <runner>"` rather than `-ExecutePythonScript`: with the latter, 5.7 quit the editor one frame after the script returned, so deferred work never ran.
+- **Done so far:** all 145 tiles re-imported, including 4 new ones (SM_Isl_04_05, 10_00, 11_01, 11_02); actors for the 4 new tiles placed; SM_Isl_Far, SM_Canopy, SM_FarLand and SM_WaterPlane re-imported; T_GroundLayers and T_CanopyShadow re-imported. The level is not saved yet.
+- **Fixed: `build_terrain_materials.py` rebuilt materials when it was imported** (a bare `build()` at module level).
+  - `build_creek_water`, `import_pickups` and `pcvr_materials` import it for its constants, so `import_creek` rebuilt M_Terrain_VertexBlend and MI_Terrain_Island from scratch, deleted M_Water and re-imported the 19 PBR textures. The later PCVR and ground-layer passes were lost with it.
+  - It now builds only under `if __name__ == "__main__"`.
+  - The 22 damaged files are backed up in `Saved/Backup/clobbered_2026-11-30`. They will be restored from git, with neb's OK, before the re-import continues.
