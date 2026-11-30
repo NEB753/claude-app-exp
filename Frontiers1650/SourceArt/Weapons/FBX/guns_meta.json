@@ -79,5 +79,9 @@
  "SM_Kit_ShotBag": {
   "tris": 236,
   "extra": null
+ },
+ "SM_Prop_Billet": {
+  "tris": 44,
+  "extra": null
  }
 }

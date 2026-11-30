@@ -866,16 +866,17 @@ def b_governors_house():
 
 
 def b_meeting_house():
-    """#8 Meeting house: plain weathered vertical boards, shingle roof, no chimney."""
-    house(11.0, 7.2, 3.4, "vplanks", "shingles", 45, None, door_x=0.0, door_w=1.2, door_h=2.1,
+    """#8 Meeting house: clapboard and thatch like the houses round it (neb 2026-11-30: one consistent look across the
+    settlement; the vertical-board walls read as huge dark planks), no chimney."""
+    house(11.0, 7.2, 3.4, "clapboard", "thatch", 50, None, door_x=0.0, door_w=1.2, door_h=2.1,
           windows=[("front", -3.2, 0.8, 0.9, 1.1), ("front", 3.2, 0.8, 0.9, 1.1), ("back", -2.5, 0.8, 0.9, 1.1),
                    ("back", 2.5, 0.8, 0.9, 1.1), ("left", 0.0, 0.8, 0.9, 1.1), ("right", 0.0, 0.8, 0.9, 1.1)],
           interior=i_meeting_house)
 
 
 def b_field_barn():
-    """#20 Field barn: vertical boards, thatch, wide plank double doors (closed), no chimney."""
-    house(9.0, 6.0, 3.0, "vplanks", "thatch", 50, None, door_x=0.0, door_w=2.8, door_h=2.6, floor=False, sill=False)
+    """#20 Field barn: clapboard like the houses (consistent settlement look), thatch, wide plank double doors."""
+    house(9.0, 6.0, 3.0, "clapboard", "thatch", 50, None, door_x=0.0, door_w=2.8, door_h=2.6, floor=False, sill=False)
     if LOD < 2:
         # two closed door leaves in the opening
         for sgn in (-1, 1):
@@ -1066,7 +1067,7 @@ def b_tent():
 
 
 def b_cook_tripod():
-    """Camp cook tripod with an iron pot on a chain over a ring of hearth stones."""
+    """Camp cook tripod with an iron pot on a chain over a ring of log ends (Roanoke has no native rock)."""
     apex = Vector((0, 0, 1.55))
     for i in range(3):
         a = 2 * math.pi * i / 3
@@ -1091,8 +1092,9 @@ def b_cook_tripod():
         rng = random.Random(9)
         for i in range(9):
             a = 2 * math.pi * i / 9
-            box((math.cos(a) * 0.55, math.sin(a) * 0.55, 0.06), (0.22 * rng.uniform(0.8, 1.2), 0.18, 0.16), "fieldstone",
-                top="fieldstone", rotz=a, hull=False)
+            # half-burnt log ends laid round the hearth instead of stones (Roanoke has no native rock)
+            box((math.cos(a) * 0.58, math.sin(a) * 0.58, 0.05), (0.13, 0.32 * rng.uniform(0.8, 1.2), 0.1), "bark",
+                top="bark", rotz=a, hull=False)
         cell_planar([Vector((-0.45, -0.45, 0.02)), Vector((0.45, -0.45, 0.02)), Vector((0.45, 0.45, 0.02)), Vector((-0.45, 0.45, 0.02))],
                     X, Y, "hearth", Vector((-0.45, -0.45, 0)), 0.9, 0.9, nrm=Z)
     M.hulls.append([Vector((x, y, z)) for x in (-0.9, 0.9) for y in (-0.9, 0.9) for z in (0, 0.3)])
@@ -1131,13 +1133,13 @@ def b_wharf():
 
 
 def b_boat_shed():
-    """#17 Boat shed: open-fronted timber frame, vertical-board back and sides, shingle roof."""
+    """#17 Boat shed: open-fronted timber frame, clapboard back and sides (vertical boards inside), shingle roof."""
     W, D, H = 7.0, 4.5, 2.6
     for sx in (-1, 0, 1):
         box((sx * (W / 2 - 0.1), -D / 2 + 0.1, H / 2 - 0.15), (0.2, 0.2, H + 0.3), "timber")
     for k, (o, tU, ln) in {"back": (Vector((W / 2, D / 2, -0.3)), -X, W), "left": (Vector((-W / 2, D / 2, -0.3)), -Y, D),
                            "right": (Vector((W / 2, -D / 2, -0.3)), Y, D)}.items():
-        wall(o, tU, ln, H + 0.3, "vplanks", t=0.06, inner="vplanks")
+        wall(o, tU, ln, H + 0.3, "clapboard", t=0.06, inner="vplanks")
     beam(Vector((-W / 2 - 0.05, -D / 2 + 0.1, H - 0.1)), Vector((W / 2 + 0.05, -D / 2 + 0.1, H - 0.1)), 0.22, 0.24, "timber")
     tp = math.tan(math.radians(42))
     ridge_z = H + (D / 2) * tp

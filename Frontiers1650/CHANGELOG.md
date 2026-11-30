@@ -987,3 +987,11 @@ neb: "model the things I sent you with their texture atlases and 2 UV channels .
   - `AReloadTool` gains `ArtMesh` + `ArtTipLocal`.
 - `Content/Python/import_guns.py`: imports the atlas (4K; the Quest profile caps it at 2K) and `M_NebAtlas` (fully rough, no metal). Imports the meshes with lightmap index 1 and no generated lightmap UVs. Sets the art on BP_Firearm_Matchlock / _Flintlock, BP_Ramrod, BP_PrimingFlask and BP_PowderCharge, and on plain placed guns and tools, then saves the level.
 - `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled or imported.**
+
+## 0.3.27-dev — 2026-11-30 — one building atlas look; hearth ring of log ends; firewood-size billets (cloud, not imported)
+neb (12:22 PM): "use a consistent texture atlas across all the buildings" — the meeting house's huge dark vertical planks didn't match the two thatched clapboard houses.
+- `gen_buildings.py`: MeetingHouse is now clapboard walls + thatch roof (was vertical planks + shingles), like the settlers' houses. FieldBarn and BoatShed walls are clapboard too (vertical boards only inside the boat shed, and on doors, shutters and gates). The Governor's house keeps its shingle roof. Everything stays on the one `T_Buildings_D` atlas / `MI_Buildings_Atlas`.
+- CookTripod: the pale fieldstone ring under the pot is now a ring of bark-covered log ends (Roanoke has no native rock).
+- `gen_guns.py`: new `SM_Prop_Billet`, a 45 cm quarter-split firewood billet (44 tris, 1 hull) on neb's atlas (bark outside, walnut split faces and end grain), UV0 atlas / UV1 lightmap. `import_guns.py` imports it; `props_manifest.json` points `billet` at it instead of the 2 m deadfall log.
+- Regenerated: MeetingHouse 1564 tris (LOD0), FieldBarn 448, BoatShed 238, CookTripod 228; previews in `SourceArt/Buildings/Previews/`. MeetingHouse preview checked by eye: clapboard and thatch.
+- Not imported or seen in engine yet.

@@ -32,7 +32,8 @@ DEST = "/Game/Art/Weapons"
 BP = "/Game/Blueprints/Weapons"
 MESHES = ["SM_Gun_Matchlock_Stock", "SM_Gun_Matchlock_Serpentine", "SM_Gun_Matchlock_PanCover",
           "SM_Gun_Flintlock_Stock", "SM_Gun_Flintlock_Cock", "SM_Gun_Flintlock_Frizzen",
-          "SM_Kit_Ramrod", "SM_Kit_PowderHorn", "SM_Kit_ApostleCharge", "SM_Kit_Bandolier", "SM_Kit_ShotBag"]
+          "SM_Kit_Ramrod", "SM_Kit_PowderHorn", "SM_Kit_ApostleCharge", "SM_Kit_Bandolier", "SM_Kit_ShotBag",
+          "SM_Prop_Billet"]
 
 
 def log(m):
