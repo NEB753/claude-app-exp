@@ -28,7 +28,7 @@ KEYS = [("IA_LeftStick", "OculusTouch_Left_Thumbstick_2D"), ("IA_RightStick", "O
         ("IA_GrabLeft", "OculusTouch_Left_Grip_Axis"), ("IA_GrabRight", "OculusTouch_Right_Grip_Axis"),
         ("IA_TriggerLeft", "OculusTouch_Left_Trigger_Axis"), ("IA_TriggerRight", "OculusTouch_Right_Trigger_Axis"),
         ("IA_PrimaryLeft", "OculusTouch_Left_X_Click"), ("IA_PrimaryRight", "OculusTouch_Right_A_Click"),
-        ("IA_BuildMode", "OculusTouch_Right_B_Click"), ("IA_QuickSave", "OculusTouch_Left_Y_Click"),
+        ("IA_BuildMode", "OculusTouch_Right_B_Click"),
         ("IA_Menu", "OculusTouch_Left_Menu_Click"), ("IA_Sprint", "OculusTouch_Left_Thumbstick_Click")]
 TOUCH = ["OculusTouch_Left_Thumbstick_Touch", "OculusTouch_Left_X_Touch", "OculusTouch_Left_Y_Touch",
          "OculusTouch_Right_Thumbstick_Touch", "OculusTouch_Right_A_Touch", "OculusTouch_Right_B_Touch",

@@ -51,6 +51,8 @@ def placeholders():
 
 
 def work():
+    import make_input_assets
+    step("input assets", make_input_assets.build)
     import setup_hands_poly1
     step("hands", setup_hands_poly1.build)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()

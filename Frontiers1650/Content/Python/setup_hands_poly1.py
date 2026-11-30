@@ -24,8 +24,8 @@ PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_di
 SRC = os.path.join(PROJECT_DIR, "SourceArt", "Hands", "Poly1_VRHands")
 DEST = "/Game/Art/Hands/Poly1"
 SIDE = {"l": "Left", "r": "Right"}
-HAND_ROLL = {"r": 90.0, "l": -90.0}
-SKIN_TINT = unreal.LinearColor(0.78, 0.58, 0.47, 1.0)   # the pack's colour map is near-white; a weathered settler tone
+HAND_ROLL = {"r": 180.0, "l": 180.0}   # v1 (0): palms out/up; v3 (+90): still 90 deg off (neb) -> palm side flipped: 180
+SKIN_TINT = unreal.LinearColor(0.74, 0.57, 0.41, 1.0)   # the pack's colour map is near-white; a weathered settler tone
 FING = {"thumb": "Thumb", "index": "Index", "middle": "Middle", "ring": "Ring", "pinky": "Pinky"}
 
 
@@ -119,11 +119,10 @@ def analyse(mesh, side):
     F = sh.norm(sh.sub(k["middle"], hand))
     S = sh.sub(k["index"], k["pinky"])
     S = sh.norm(sh.sub(S, sh.mul(F, sh.dot(S, F))))
-    N = sh.norm(sh.cross(F, S))
-    cue = sh.dot(sh.sub(tips["middle"], k["middle"]), N) + sh.dot(sh.sub(tips["index"], k["index"]), N) + \
-        0.5 * sh.dot(sh.sub(tips["thumb"], hand), N)
-    if cue < 0:
-        N = sh.mul(N, -1.0)
+    # palm normal from handedness, not the rest curl (this rig rests nearly flat, so the curl cue picked the back
+    # of the hand: palms faced up/out in the headset). Right: palm = F x S; left: S x F (F wrist->middle knuckle,
+    # S pinky knuckle->index knuckle).
+    N = sh.norm(sh.cross(F, S) if side == "r" else sh.cross(S, F))
 
     def flex_axis(bones):
         acc = [0.0, 0.0, 0.0]

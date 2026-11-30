@@ -18,6 +18,7 @@
 #include "UI/FrontiersMenuWidget.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/WidgetComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SphereComponent.h"
@@ -515,6 +516,17 @@ void AFrontiersVRCharacter::HandleMoveStick(const FVector2D& Axis)
 	}
 	AddMovementInput(Basis.Vector(), Axis.Y);
 	AddMovementInput(FRotationMatrix(Basis).GetScaledAxis(EAxis::Y), Axis.X);
+	// Playtest aid (neb: "I still can't move"): every 2 s while the stick is held, log what the movement component does.
+	static double LastMoveLog = 0.0;
+	const double T = FPlatformTime::Seconds();
+	if (T - LastMoveLog > 2.0)
+	{
+		LastMoveLog = T;
+		const UCharacterMovementComponent* M = GetCharacterMovement();
+		UE_LOG(LogFrontiers, Log, TEXT("Move stick %s: mode %d, max speed %.0f, velocity %.0f cm/s, at %s, paused %d"),
+			*Axis.ToString(), M ? (int32)M->MovementMode : -1, M ? M->GetMaxSpeed() : -1.f, GetVelocity().Size(),
+			*GetActorLocation().ToCompactString(), GetWorld()->IsPaused());
+	}
 }
 
 void AFrontiersVRCharacter::HandleTurnStick(const FVector2D& Axis)
@@ -1047,6 +1059,15 @@ bool AFrontiersVRCharacter::MenuPointerPress(bool bPressed)
 	if (!Menu || Menu->GetPage() == EFrontiersMenuPage::Message) return false;
 	if (bPressed) MenuPointer->PressPointerKey(EKeys::LeftMouseButton);
 	else MenuPointer->ReleasePointerKey(EKeys::LeftMouseButton);
+	if (bPressed)
+	{
+		// Playtest aid (neb: "I can't click anything"): what the laser is over when the trigger is pulled.
+		const FHitResult& H = MenuPointer->GetLastHitResult();
+		UE_LOG(LogFrontiers, Log, TEXT("Menu click: over widget %d, hovered component %s, hit %s at %.0f cm, pointer at %s dir %s"),
+			MenuPointer->IsOverInteractableWidget(), MenuPointer->GetHoveredWidgetComponent() ? *MenuPointer->GetHoveredWidgetComponent()->GetName() : TEXT("none"),
+			H.GetComponent() ? *H.GetComponent()->GetName() : TEXT("nothing"), H.Distance,
+			*MenuPointer->GetComponentLocation().ToCompactString(), *MenuPointer->GetForwardVector().ToCompactString());
+	}
 	return true;
 }
 
