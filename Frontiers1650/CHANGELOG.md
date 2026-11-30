@@ -536,3 +536,28 @@ neb: "realistic footstep sounds and running to toggle ... left joystick on the O
 - `Content/Python/setup_footsteps.py` imports recordings from `SourceArt/Audio/Footsteps/<Surface>/`, makes
   `ATT_Footstep` and `PM_<Surface>` physical materials, and fills the character Blueprint. The recordings themselves
   are not in the repo yet (the PC is fetching CC0 ones).
+
+## 0.3.16-dev — 2026-11-30 — chop down any island tree, procedural branch cutting and bucking (cloud, uncompiled)
+neb: "add and polish the chopping down trees and procedural cutting for branches".
+- **Any island tree can be chopped.** Canopy sets in `AFrontiersInstanceField` get `bChoppable` + `ChopHardness`; the
+  first axe hit swaps that instance for an `AFrontiersTree` (`TreeClass`) and passes the hit on. Which instances became
+  trees is saved, like pickups. The melee tool now reports which instance it hit (`Hit.Item`).
+- **Chopping:** the first hit sets the notch (25-140 cm up). Hits near the notch count fully, 30-60 cm off 40 %,
+  further off 15 %, hits in the leaves nothing (a rustle). Health from the trunk radius measured off the mesh and the
+  species hardness (pine 0.8 ... live oak 1.4): a 15 cm pine takes ~6 good swings, a big live oak ~20. Chop sound,
+  chips, a creak at 70 %, Blueprint events `OnChopHit/OnFelled/OnLanded`.
+- **Felling:** the mesh is copied into a procedural mesh and sliced at the notch with end-grain caps; the stump stays.
+  The trunk hinges over away from the person chopping (+-18 deg), accelerating like a falling pole, never pushing the
+  player, until it meets the ground; then physics settles it (mass from the trunk volume).
+- **Procedural branch cutting:** hits on a fallen crown lop branches off, each a real branch pickup (deadfall mesh),
+  every third a twig bundle; after 6 lops the whole crown is sliced off into 4-8 branches and 3 twig bundles.
+- **Bucking:** damage builds up at a spot on the trunk; enough there and it is sliced through. The cut-off piece is an
+  `AFrontiersLogPiece`: physics, can be cut again, and carried when 45 kg or lighter (heavier logs trail the hand more).
+- `Content/Python/setup_chopping.py`: Allow CPU Access on the 16 tree meshes (needed to slice in cooked builds),
+  `M_EndGrain` (rings from the distance to the trunk axis in object space, heartwood, checking cracks; no texture),
+  `BP_FrontiersTree` with sounds/FX if present, marks the canopy sets choppable, saves the level.
+- Needs the `ProceduralMeshComponent` plugin (enabled in the .uproject) and module dependency.
+- Not saved yet: the fallen trunk and log pieces (a felled tree reloads as its stump; branches and twigs are saved).
+- **Fix:** `build_terrain_materials.py` called `build()` at import, so every script importing it for helpers
+  (`build_creek_water`, `import_pickups`, `pcvr_materials`) rebuilt the terrain and water materials from scratch. That is
+  what wiped the terrain tuning and M_Water during the re-import. Now it only builds when run as a script.

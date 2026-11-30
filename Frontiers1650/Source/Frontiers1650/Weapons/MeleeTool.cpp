@@ -104,6 +104,7 @@ void AMeleeTool::OnHeadOverlap(UPrimitiveComponent* OverlappedComp, AActor* Othe
 		Hit.Location = Hit.ImpactPoint;
 		Hit.HitObjectHandle = FActorInstanceHandle(OtherActor);
 		Hit.Component = OtherComp;
+		Hit.Item = OtherBodyIndex; // instanced meshes: which instance (the island's trees are HISM instances)
 	}
 	APawn* Pawn = Cast<APawn>(Hand->GetOwner());
 	UGameplayStatics::ApplyPointDamage(OtherActor, Damage, HeadVelocity.GetSafeNormal(), Hit, Pawn ? Pawn->GetController() : nullptr, this, UDamageType::StaticClass());

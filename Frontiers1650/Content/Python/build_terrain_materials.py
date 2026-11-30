@@ -322,4 +322,8 @@ def build():
     build_water(water_n)
 
 
-build()
+# Only when run as a script. Other scripts import this module for its helpers (fresh, custom, mask, lerp...); a bare
+# build() here rebuilt M_Terrain_VertexBlend / M_Water from scratch on every such import and wiped later tuning
+# (2026-11-30, during the island re-import).
+if __name__ == "__main__":
+    build()
