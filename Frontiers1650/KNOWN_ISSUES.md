@@ -149,3 +149,13 @@
     - merging meshes that share a material into one mesh (far-tree impostor atlas, a combined debris mesh);
     - shorter cull distances;
     - the shadow-casting proposals.
+- **Quest draw calls: ~170 estimated on the device vs the 150 budget, accepted by neb 2026-11-29 until measured on a headset.**
+  - The ES3.1 preview at the spawn shows 282; ~113 of that is the distance-field depth prepass, which only the PC preview runs.
+  - Possible trims for later, all Quest-only with PC unchanged:
+    1. Per-platform (Android) LOD screen sizes on canopy trees, so the impostor LOD takes over sooner.
+    2. Android MinLOD 1 on ground cover and shrubs: one less LOD bucket per species.
+    3. No shadows on small props on Quest (tents, cook tripod, door leaves, campfire stones) via an actor tag and a BeginPlay hook.
+    4. A far-tree impostor atlas (one mesh for all species).
+    5. Merging the deadfall and litter types.
+    6. Dithered LOD off or occlusion queries off, measured earlier; occlusion queries are already off on Quest.
+  - None applied.
