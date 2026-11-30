@@ -890,3 +890,17 @@ effects"; "seamless tileable textures ... so it doesn't look like I'm looking at
   - The billets use the full 2 m deadfall log, which is too big for split firewood.
 - Shots: `Docs/Screenshots/update2_props.jpg`. The camp-area framing doesn't show the small props well.
 
+## 0.3.23-dev — 2026-11-30 — the camp fire burns down (cloud, uncompiled / not run)
+neb: "if we're being realistic, you wouldn't even have a fire in the daytime. It'd be embers. So over time, the fire should just slowly become embers and a pile of charcoal."
+- **ACampfire rewritten** (`World/Campfire.h/.cpp`). State: `bLit` (wood burning), `FuelSeconds` (wood left), `EmberHeat` 0..1 (coal bed), `BurnedSeconds` (ash heap size), `WoodChar` 0..1, all SaveGame.
+  - Burning: wood -1 s/s; coals build to full over `CoalBuildSeconds` (15 min); wood chars over `CharSeconds` (10 min).
+  - Flame size follows the wood left (`sqrt(fuel / 10 min)`, 0.25..1). Flames take ~20 s to rise on new wood and ~30 s to die once it is gone.
+  - Out of wood: the coals glow on and cool over `EmberLifeSeconds` (90 min) to cold ash. Wood dropped on coals at 0.12 or hotter catches by itself; on cold ash it needs `SetLit(true)` (which adds 5 min of kindling if empty). `SetLit(false)` douses everything.
+  - Phases Flames / Embers / Cold (`GetPhase`, `OnFirePhaseChanged`, `OnFireUpdated` for Blueprints).
+  - Cooking and warmth scale with flames + 0.8 x coals; coals still cook. Warmth never drops below the open-air target. Match cord lights from flames or coals hotter than 0.3.
+  - Light: flickering orange with flames, a dim deep red from coals alone (7 % of full), off when cold.
+- **The fire owns its look now** (so it can burn down): three `FireLog` components (mesh `LogMesh`, material `LogMaterial`) laid out procedurally: fresh logs leaned into a cone, feet 26 cm out; as the wood goes they get shorter (to 38 %), thinner (72 %) and slump from 55 deg to 7 deg, ending as charcoal stubs in the ash. A `CoalBed` mound (Engine sphere squashed, 50-85 cm across, 1.7-5 cm proud) grows with the wood burned. Flame cards shrink with the flame. Extra Blueprint components can join by tag (`Fire.Flame`, `Fire.Logs`, `Fire.Embers`, `Fire.Smoke`). Updates run at ~8 Hz only while anything is warm; 1 Hz gameplay timer as before.
+- **`make_fire_burndown.py`** (editor): `/Game/FX/M_FireLog` (the deadfall log's own bark; "Char" spreads charcoal in patches with alligator cracks and a scorched band ahead of it; "Glow" lights the cracks, each cell breathing; cold charcoal greys in patches) and `/Game/FX/M_CoalBed` (masked, irregular edge; ash that whitens in the middle as more wood burns, charcoal lumps and grit, sooty rim; coals glow from the centre out under patches of ash skin). Sets the camp fire's assets, removes the separate `FirePit_Log_*` actors, and starts the camp as last night's fire: no wood, coals 0.6, 40 min burned.
+- `Tools/preview_fire_shaders.py`: a numpy port of both shaders; `SourceArt/FX/fire_shader_preview.png` (coal bed hot / morning / cooling / cold; log char 0-1 hot and cold). It is a flat preview, not an engine render.
+- `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled.**
+
