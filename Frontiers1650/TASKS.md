@@ -30,7 +30,7 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 16 | Wood (chop trees → logs) and food (berries, groundnuts, fish) | Compiled | `World/HarvestableResource`, items | Fishing itself not implemented (raw fish placed) |
 | 17 | Hunger, thirst, stamina (+ health, warmth) | Compiled | `Survival/SurvivalComponent` | |
 | 18 | Eat at mouth, drink from stream, cook over fire | Compiled | Character, Campfire | |
-| 19 | Campfire (fuel, embers, warmth, match lighting) | Compiled | `World/Campfire` | No fire-starting tool yet (starts lit) |
+| 19 | Campfire (fuel, embers, warmth, match lighting) | **Burn-down rewritten (cloud), not compiled** | `World/Campfire` | 0.3.23: flames -> embers -> cold ash and charcoal; camp starts as embers. No fire-starting tool yet |
 | 20 | Buildable + damageable structure (palisade) with preview & snapping | Compiled | `Construction/` | Ghost uses wireframe box |
 | 21 | Pooled debris | Compiled | `DebrisPoolSubsystem` | |
 | 22 | Save / load (quick + autosave) | **Tested (headless)** | `Save/` | 2026-11-29: `-game -nullrhi -nohmd` run autosaved at 180 s (`Save 'Auto': ok (36 placed, 0 dynamic, 0 consumed)`), and the next run loaded it (`Loaded 'Auto' (36 placed, 0 dynamic)`). No player input or dynamic actors were involved; quicksave not exercised |
@@ -111,4 +111,4 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 87 | Period-correct roofs (riven oak shakes instead of metal-looking boards) | **Done, seen (desktop)** | `make_shakes_strip.py` | Other house surfaces not yet audited one by one |
 | 88 | Camp fire pit instead of the greybox cone/disc | **Done, seen (desktop); flame VFX missing** | `Campfire.cpp`, `update1_pass3.py` | Needs a Niagara fire |
 | 89 | Anti-tiling on terrain | **Forest floor + grass done; sand/mud and houses not** | `make_antitile.py`, `update1_pass3.py` | Houses need per-strip UV bounds |
-
+| 90 | Fire burns down: flames shrink with the wood, logs char/thin/slump, coals glow for hours then grey to ash and charcoal; wood catches on hot coals; daytime camp starts as embers | **Written (cloud), not compiled or seen** | `World/Campfire.h/.cpp`, `make_fire_burndown.py`, `Tools/preview_fire_shaders.py` | PC: compile, run `make_fire_burndown.build()`, shots of flames / embers / cold at 1 m and 4 m; numpy shader preview in `SourceArt/FX/fire_shader_preview.png` is not an engine render |
