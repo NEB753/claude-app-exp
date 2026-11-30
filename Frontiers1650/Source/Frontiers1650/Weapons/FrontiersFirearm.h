@@ -10,6 +10,7 @@
 class UBoxComponent;
 class USphereComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 class UGrabbableComponent;
 class USoundBase;
 class UNiagaraSystem;
@@ -72,6 +73,34 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, SaveGame, Category = "Firearm")
 	FFirearmState State;
 
+	// ---------- Art (0.3.25: modelled guns from neb's sheet, SourceArt/Weapons) ----------
+	// When set, these replace the placeholder shapes: the stock mesh holds stock, barrel and furniture in actor space
+	// (identity transform, barrel component hidden); the serpentine/cock sits at the lock pivot and the pan cover /
+	// frizzen at the pan, both at scale 1.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	TObjectPtr<UStaticMesh> StockArt;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	TObjectPtr<UStaticMesh> SerpentineArt;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	TObjectPtr<UStaticMesh> PanCoverArt;
+	/** Serpentine / cock pitch at rest, while the trigger is pulled, and (flintlock) cocked. Matchlock art: 0 / -50 / 0;
+	 *  flintlock art: -45 / -45 / 0 (cock drawn back at 0, down on the frizzen at -45). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	float SerpentineRestPitch = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	float SerpentineFirePitch = -50.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	float SerpentineCockedPitch = 0.f;
+	/** Pan cover / frizzen hinge, relative to the pan, and its rotation when open (matchlock swivel: yaw -80;
+	 *  flintlock frizzen: pitch -70). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	FVector PanCoverHinge = FVector(1.6f, 0.f, 0.35f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	FRotator PanCoverOpenRotation = FRotator(0.f, -80.f, 0.f);
+	/** Burning end of the match in the serpentine's own space (glow and the light-the-match zone follow it). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|Art")
+	FVector MatchTipLocal = FVector(1.65f, 0.f, 7.0f);
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|FX")
 	TObjectPtr<UNiagaraSystem> MuzzleSmokeFX;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Firearm|FX")
@@ -118,8 +147,10 @@ public:
 	virtual void PostRestoreFromSave() override;
 
 protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	void ApplyArt();
 
 	UFUNCTION()
 	void OnMuzzleOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);

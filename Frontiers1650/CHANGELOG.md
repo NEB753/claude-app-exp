@@ -971,3 +971,19 @@ neb: "fix the position of the fire because it is not in the fire pit ... And the
   - `AFrontiersPickup`: never simulating on load (`PostLoad` clears the saved flag) or spawn. A 4 Hz guard turns physics on (asleep) once a trace finds static ground under it, then checks at 1 Hz. It keeps the last resting place and puts the piece back if it ends up more than 2.5 m below it with ground above it (log line "fell through the ground"). Continuous collision (CCD) on. Depenetration capped at 40 cm/s (`MaxDepenetrationSpeed`), so touching pieces ease apart instead of kicking.
   - `place_props.py`: billets are stacked woodpiles (rows of 5, 4, 3, 2, all lying the same way, each row in the grooves of the one below with clearance). Every other prop gets a footprint and is re-drawn up to 24 times, or left out, rather than overlap one already placed or the tripod's hearth box. Each prop is set by its bounds 0.5 cm above the ground.
 - `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled or run.** PC: compile, `build_settlement` + `place_props`, then a `-game` run with `f1650.Pickups.Report` after 60 s.
+
+## 0.3.26-dev — 2026-11-30 — modelled matchlock and flintlock, musket kit, from neb's sheet and atlas (cloud, uncompiled / not imported)
+neb: "model the things I sent you with their texture atlases and 2 UV channels ... UV channel 0 for textures and UV channel 1 for light maps" and "your matchlock you made looks absolutely terrible".
+- `SourceArt/Weapons/Tools/gen_guns.py` (Blender bpy) builds 11 meshes in AFrontiersFirearm's actor frame:
+  - **Matchlock musket**, 155 cm: walnut full stock with a deep butt; octagonal-to-round tapered barrel with a muzzle swell and an open bore; iron butt plate, lock plate, pan with fence, trigger and guard; two bands, brass ramrod pipes, wooden ramrod, sling ring. Separate **serpentine** (S-arm, jaws, a burning match and a hanging length of cord) and swivel **pan cover**.
+  - **Flintlock musket** (English-lock / doglock era), 148 cm, slimmer stock. Separate **cock** (jaws, screw, leather-wrapped flint, dog catch) and **frizzen** (steel and pan cover in one).
+  - **Kit:** ramrod, powder horn with a brass spout (priming flask), bandolier charger ("apostle"), bandolier with twelve chargers, leather shot bag.
+  - Triangles: stocks ~2.5k each, serpentine 534, cock ~300, kit 48-560, bandolier 3.2k.
+- **UV0** samples neb's atlas: one board for the stock (grain along the gun), dark iron, greyer iron, brass, horn, leather and rope cells. **UV1** is an authored lightmap: one true-scale island per part, shelf-packed, no overlaps. Every mesh has UCX convex hulls.
+- Preview (Blender Cycles, flat lighting, not the engine): `SourceArt/Weapons/Previews/guns_preview.jpg` shows both guns, both locks at rest and at fire, and the kit.
+- **C++:**
+  - `AFrontiersFirearm` gains `StockArt`, `SerpentineArt`, `PanCoverArt`, lock angles (rest / fire / cocked), the pan cover hinge and open rotation, and `MatchTipLocal`. The match glow and the light-the-match zone now ride on the serpentine.
+  - Pan and pivot moved to the modelled lock: pan (14.5, 2.7, 3.4), pivot (8, 2.7, 0.6).
+  - `AReloadTool` gains `ArtMesh` + `ArtTipLocal`.
+- `Content/Python/import_guns.py`: imports the atlas (4K; the Quest profile caps it at 2K) and `M_NebAtlas` (fully rough, no metal). Imports the meshes with lightmap index 1 and no generated lightmap UVs. Sets the art on BP_Firearm_Matchlock / _Flintlock, BP_Ramrod, BP_PrimingFlask and BP_PowderCharge, and on plain placed guns and tools, then saves the level.
+- `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled or imported.**

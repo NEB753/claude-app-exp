@@ -10,6 +10,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
@@ -22,8 +23,8 @@ namespace
 {
 	// Actor space: +X along the barrel, +Z up, lock on the +Y (right) side.
 	const FVector MuzzleLocal(128.f, 0.f, 3.f);
-	const FVector PanLocal(14.f, 3.5f, 4.f);
-	const FVector SerpentinePivotLocal(10.f, 3.5f, 6.f);
+	const FVector PanLocal(14.5f, 2.7f, 3.4f);              // matches SourceArt/Weapons/FBX/guns_meta.json "pan"
+	const FVector SerpentinePivotLocal(8.f, 2.7f, 0.6f);    // and "pivot" (on the lock plate)
 }
 
 AFrontiersFirearm::AFrontiersFirearm()
@@ -66,7 +67,8 @@ AFrontiersFirearm::AFrontiersFirearm()
 	BarrelMesh = MakeVisual(TEXT("BarrelMesh"), CylM, FVector(69.f, 0.f, 3.f), FRotator(-90.f, 0.f, 0.f), FVector(0.028f, 0.028f, 1.18f));
 	SerpentineMesh = MakeVisual(TEXT("SerpentineMesh"), CubeM, SerpentinePivotLocal, FRotator(-35.f, 0.f, 0.f), FVector(0.01f, 0.01f, 0.09f));
 	PanCoverMesh = MakeVisual(TEXT("PanCoverMesh"), CubeM, PanLocal + FVector(0.f, 0.f, 0.6f), FRotator::ZeroRotator, FVector(0.03f, 0.02f, 0.004f));
-	MatchGlowMesh = MakeVisual(TEXT("MatchGlowMesh"), SphM, SerpentinePivotLocal + FVector(-2.f, 0.f, 5.f), FRotator::ZeroRotator, FVector(0.012f));
+	MatchGlowMesh = MakeVisual(TEXT("MatchGlowMesh"), SphM, MatchTipLocal, FRotator::ZeroRotator, FVector(0.008f));
+	MatchGlowMesh->SetupAttachment(SerpentineMesh); // the burning end moves with the serpentine
 	MatchGlowMesh->SetVisibility(false);
 
 	Muzzle = CreateDefaultSubobject<USceneComponent>(TEXT("Muzzle"));
@@ -86,7 +88,8 @@ AFrontiersFirearm::AFrontiersFirearm()
 	};
 	MuzzleZone = MakeZone(TEXT("MuzzleZone"), MuzzleLocal + FVector(2.f, 0.f, 0.f), 3.5f);
 	PanZone = MakeZone(TEXT("PanZone"), PanLocal, 3.f);
-	MatchZone = MakeZone(TEXT("MatchZone"), SerpentinePivotLocal + FVector(-2.f, 0.f, 5.f), 4.f);
+	MatchZone = MakeZone(TEXT("MatchZone"), MatchTipLocal, 4.f);
+	MatchZone->SetupAttachment(SerpentineMesh);
 
 	WristGrip = CreateDefaultSubobject<UGrabbableComponent>(TEXT("WristGrip"));
 	WristGrip->SetupAttachment(Body);
@@ -109,9 +112,45 @@ AFrontiersFirearm::AFrontiersFirearm()
 	ForeGrip->Priority = 5;
 }
 
+void AFrontiersFirearm::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	ApplyArt();
+	UpdateLockVisuals();
+}
+
+void AFrontiersFirearm::ApplyArt()
+{
+	if (StockArt)
+	{
+		StockMesh->SetStaticMesh(StockArt);
+		StockMesh->SetRelativeTransform(FTransform::Identity);
+		BarrelMesh->SetVisibility(false);
+	}
+	if (SerpentineArt)
+	{
+		SerpentineMesh->SetStaticMesh(SerpentineArt);
+		SerpentineMesh->SetRelativeLocation(SerpentinePivotLocal);
+		SerpentineMesh->SetRelativeScale3D(FVector::OneVector);
+	}
+	if (PanCoverArt)
+	{
+		PanCoverMesh->SetStaticMesh(PanCoverArt);
+		PanCoverMesh->SetRelativeLocation(PanLocal + PanCoverHinge);
+		PanCoverMesh->SetRelativeScale3D(FVector::OneVector);
+	}
+	MatchGlowMesh->SetRelativeLocation(MatchTipLocal);
+	MatchZone->SetRelativeLocation(MatchTipLocal);
+	// the serpentine is scaled when it is the placeholder cube; keep the glow and zone in real cm either way
+	MatchGlowMesh->SetUsingAbsoluteScale(true);
+	MatchGlowMesh->SetWorldScale3D(FVector(0.008f));
+	MatchZone->SetUsingAbsoluteScale(true);
+}
+
 void AFrontiersFirearm::BeginPlay()
 {
 	Super::BeginPlay();
+	ApplyArt();
 	MuzzleZone->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersFirearm::OnMuzzleOverlap);
 	PanZone->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersFirearm::OnPanOverlap);
 	MatchZone->OnComponentBeginOverlap.AddDynamic(this, &AFrontiersFirearm::OnMatchOverlap);
@@ -194,12 +233,12 @@ void AFrontiersFirearm::SetPanCover(bool bOpen)
 
 void AFrontiersFirearm::UpdateLockVisuals()
 {
-	PanCoverMesh->SetRelativeRotation(State.bPanCoverOpen ? FRotator(0.f, 0.f, -80.f) : FRotator::ZeroRotator);
+	PanCoverMesh->SetRelativeRotation(State.bPanCoverOpen ? PanCoverOpenRotation : FRotator::ZeroRotator);
 	const bool bLock = Lock == EFirearmLock::Matchlock;
 	MatchGlowMesh->SetVisibility(bLock && State.bMatchLit);
-	float Pitch = -35.f;
-	if (bSerpentineDown) Pitch = 25.f;
-	else if (!bLock && State.bCocked) Pitch = -60.f;
+	float Pitch = SerpentineRestPitch;
+	if (bSerpentineDown) Pitch = SerpentineFirePitch;
+	else if (!bLock && State.bCocked) Pitch = SerpentineCockedPitch;
 	SerpentineMesh->SetRelativeRotation(FRotator(Pitch, 0.f, 0.f));
 }
 

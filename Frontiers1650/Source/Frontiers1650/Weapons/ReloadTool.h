@@ -5,6 +5,7 @@
 #include "ReloadTool.generated.h"
 
 class USphereComponent;
+class UStaticMesh;
 
 UENUM(BlueprintType)
 enum class EReloadToolType : uint8
@@ -41,7 +42,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Reload")
 	int32 UsesRemaining = -1;
 
+	/** Modelled art (0.3.25, SourceArt/Weapons): replaces the placeholder shape at scale 1, its tip sensor at ArtTipLocal.
+	 *  Needs simple collision (the FBX carries UCX hulls). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reload|Art")
+	TObjectPtr<UStaticMesh> ArtMesh;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reload|Art")
+	FVector ArtTipLocal = FVector::ZeroVector;
+
 	virtual FString GetInteractionHint_Implementation() const override;
+
+protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+	void ApplyArt();
 };
 
 UCLASS()
