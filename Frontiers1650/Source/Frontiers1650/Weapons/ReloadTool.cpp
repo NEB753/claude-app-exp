@@ -64,6 +64,14 @@ APowderChargeTool::APowderChargeTool()
 	// Spout at the top of the charger. Mesh scale comes from the registry (cylinder 100 cm tall, scaled).
 	Tip->SetRelativeLocation(FVector(0.f, 0.f, 50.f));
 	Tags.Add(FName(TEXT("Ammunition")));
+	// 0.3.35 (neb: a grey world-grid cylinder appeared in the hand): charges spawned from the bandolier by the item
+	// registry are this C++ class, not BP_PowderCharge, so give it the apostle charger art directly.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Charger(TEXT("/Game/Art/Weapons/SM_Kit_ApostleCharge.SM_Kit_ApostleCharge"));
+	if (Charger.Succeeded())
+	{
+		ArtMesh = Charger.Object;
+		ArtTipLocal = FVector(0.f, 0.f, 8.f);
+	}
 }
 
 AMusketBallTool::AMusketBallTool()

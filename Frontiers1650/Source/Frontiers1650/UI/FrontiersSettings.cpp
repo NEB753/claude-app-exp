@@ -687,6 +687,8 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650GunTest(TEXT("f1650.Gun.Test"),
 	}));
 // f1650.Test.Walk [Seconds=3]   push the move stick forward from code for N seconds and log what the pawn does
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/OverlapResult.h"
 static FAutoConsoleCommandWithWorldAndArgs GF1650TestWalk(TEXT("f1650.Test.Walk"), TEXT("Walk forward from code and log movement"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
@@ -698,22 +700,39 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650TestWalk(TEXT("f1650.Test.Walk"
 		TSharedRef<FTimerHandle> H = MakeShared<FTimerHandle>();
 		TWeakObjectPtr<ACharacter> WC(C);
 		const FVector Start = C->GetActorLocation();
+		{
+			UCharacterMovementComponent* M0 = C->GetCharacterMovement();
+			UCapsuleComponent* Cap = C->GetCapsuleComponent();
+			TArray<FOverlapResult> Ov;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(WalkTest), false, C);
+			World->OverlapMultiByChannel(Ov, Cap->GetComponentLocation(), Cap->GetComponentQuat(), ECC_Pawn, Cap->GetCollisionShape(-1.f), Q);
+			FString OvS;
+			for (const FOverlapResult& O : Ov) { if (O.GetComponent() && O.bBlockingHit) OvS += FString::Printf(TEXT("%s.%s "), O.GetActor() ? *O.GetActor()->GetName() : TEXT("?"), *O.GetComponent()->GetName()); }
+			UE_LOG(LogTemp, Log, TEXT("f1650.Test.Walk setup: root %s attach %s updated %s simphys %d gravity %.2f active %d capsule r %.0f hh %.0f coll %d blocking overlaps [%s] basedon %s"),
+				*C->GetRootComponent()->GetName(), C->GetRootComponent()->GetAttachParent() ? *C->GetRootComponent()->GetAttachParent()->GetName() : TEXT("none"),
+				M0 && M0->UpdatedComponent ? *M0->UpdatedComponent->GetName() : TEXT("none"), Cap->IsSimulatingPhysics(), M0 ? M0->GravityScale : -1.f,
+				M0 ? M0->IsActive() : -1, Cap->GetScaledCapsuleRadius(), Cap->GetScaledCapsuleHalfHeight(), (int32)Cap->GetCollisionEnabled(), *OvS,
+				C->GetMovementBase() ? *C->GetMovementBase()->GetName() : TEXT("none"));
+		}
 		World->GetTimerManager().SetTimer(*H, FTimerDelegate::CreateLambda([WC, Left, H, World, Start]()
 		{
 			ACharacter* Ch = WC.Get();
 			if (!Ch) return;
 			Ch->AddMovementInput(Ch->GetActorForwardVector(), 1.f);
-			*Left -= 0.05f;
+			*Left -= World->GetDeltaSeconds();
 			const UCharacterMovementComponent* M = Ch->GetCharacterMovement();
-			if (*Left <= 0.f || FMath::IsNearlyZero(FMath::Fmod(*Left, 1.f), 0.03f))
+			static double LastLog = 0.0;
+			const double Now = FPlatformTime::Seconds();
+			if (*Left <= 0.f || Now - LastLog > 0.75)
 			{
 				UE_LOG(LogTemp, Log, TEXT("f1650.Test.Walk: mode %d vel %.0f at %s (moved %.0f cm) controller %s tick %d"),
 					M ? (int32)M->MovementMode : -1, Ch->GetVelocity().Size(), *Ch->GetActorLocation().ToCompactString(),
 					FVector::Dist2D(Start, Ch->GetActorLocation()), Ch->GetController() ? *Ch->GetController()->GetName() : TEXT("none"),
 					M ? M->IsComponentTickEnabled() : -1);
+				LastLog = Now;
 			}
 			if (*Left <= 0.f) World->GetTimerManager().ClearTimer(*H);
-		}), 0.05f, true);
+		}), 0.001f, true);   // every frame, like a held stick
 	}));
 #endif
 

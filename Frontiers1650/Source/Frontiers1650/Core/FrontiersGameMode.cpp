@@ -1,4 +1,6 @@
 #include "Core/FrontiersGameMode.h"
+#include "EngineUtils.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Core/FrontiersVRCharacter.h"
 #include "Inventory/InventoryComponent.h"
 #include "Save/FrontiersSaveSubsystem.h"
@@ -25,6 +27,26 @@ const TCHAR* AFrontiersGameMode::NewGameOption = TEXT("NewGame");
 void AFrontiersGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	// 0.3.35 (neb could not walk: CharacterMovement sat in Falling with zero velocity everywhere): huge enclosing
+	// meshes such as the SkyDome (an Engine sphere scaled to kilometres, with a solid simple collision) put the
+	// capsule inside a blocking body, so every sweep failed. Nothing that big is ever meant to be walked on or into.
+	int32 Cleared = 0;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		It->GetComponents(Meshes);
+		for (UStaticMeshComponent* M : Meshes)
+		{
+			if (M && M->GetCollisionEnabled() != ECollisionEnabled::NoCollision && M->Bounds.SphereRadius > 200000.f
+				&& !M->IsA<UInstancedStaticMeshComponent>())
+			{
+				UE_LOG(LogTemp, Log, TEXT("Collision off on %s.%s (bounds radius %.0f m): it enclosed the play area"),
+					*It->GetName(), *M->GetName(), M->Bounds.SphereRadius / 100.f);
+				M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				++Cleared;
+			}
+		}
+	}
 	// Freeze the pawn now, before its first movement tick: in a packaged build the first frames after the map load are
 	// long, and a pawn left falling there drops several metres under the not-yet-collidable terrain before the hold
 	// below even starts (seen 2026-11-30: "ground NOT ready" for the whole 20 s hold).

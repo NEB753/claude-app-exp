@@ -1,4 +1,6 @@
 #include "Inventory/InventorySlotZone.h"
+#include "Core/FrontiersTypes.h"
+#include "Weapons/FrontiersFirearm.h"
 #include "Inventory/InventoryComponent.h"
 #include "Inventory/FrontiersItemActor.h"
 #include "Inventory/FrontiersItemRegistry.h"
@@ -30,6 +32,19 @@ AActor* UInventorySlotZone::ProvideGrabbable(UFrontiersHandComponent* Hand)
 	if (!Inventory || !Hand) return nullptr;
 	const FName Id = Inventory->PeekLatest(AllowedItems);
 	if (Id.IsNone()) return nullptr;
+	// 0.3.35 (neb: every empty-hand grip near the chest produced a charge): powder charges only come off the bandolier
+	// while the other hand holds a gun.
+	if (Id == FrontiersItems::PowderCharge && GetOwner())
+	{
+		bool bGunInOtherHand = false;
+		TArray<UFrontiersHandComponent*> Hands;
+		GetOwner()->GetComponents(Hands);
+		for (UFrontiersHandComponent* H : Hands)
+		{
+			if (H != Hand && H->GetHeldActor() && H->GetHeldActor()->IsA<AFrontiersFirearm>()) bGunInOtherHand = true;
+		}
+		if (!bGunInOtherHand) return nullptr;
+	}
 
 	UFrontiersItemRegistry* Reg = UFrontiersItemRegistry::Get(this);
 	if (!Reg) return nullptr;
