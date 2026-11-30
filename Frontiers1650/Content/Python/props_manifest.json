@@ -1,0 +1,22 @@
+{
+  "_note": "role -> /Game static mesh path (or a list of variants). place_props.py skips roles whose mesh does not exist. Fill in as period props are imported into /Game/Art/Props; every one goes in ASSET_ATTRIBUTION.md and is checked against HISTORICAL_REFERENCES.md (1585-1650 English: wooden staved buckets, joint stools, salt-glazed Bartmann jugs, lead-glazed earthenware crocks, pewter plates and tankards, iron cauldrons, splint baskets, linen sacks, casks, square case bottles, white clay pipes, tallow candles).",
+  "bucket": "/Game/Art/Props/SM_Prop_Bucket",
+  "stool": "/Game/Art/Props/SM_Prop_Stool",
+  "crock": "/Game/Art/Props/SM_Prop_Crock",
+  "jug": "/Game/Art/Props/SM_Prop_Jug",
+  "bowl": "/Game/Art/Props/SM_Prop_Bowl",
+  "plate": "/Game/Art/Props/SM_Prop_Plate",
+  "tankard": "/Game/Art/Props/SM_Prop_Tankard",
+  "spoon": "/Game/Art/Props/SM_Prop_Spoon",
+  "pot": "/Game/Art/Props/SM_Prop_Pot",
+  "basket": "/Game/Art/Props/SM_Prop_Basket",
+  "sack": "/Game/Art/Props/SM_Prop_Sack",
+  "cask": "/Game/Art/Props/SM_Prop_Cask",
+  "billet": "/Game/Art/Props/SM_Prop_Billet",
+  "chest": "/Game/Art/Props/SM_Prop_Chest",
+  "bottle": "/Game/Art/Props/SM_Prop_Bottle",
+  "pipe": "/Game/Art/Props/SM_Prop_Pipe",
+  "candle": "/Game/Art/Props/SM_Prop_Candle",
+  "chopping_block": "/Game/Art/Props/SM_Prop_ChoppingBlock",
+  "rope": "/Game/Art/Props/SM_Prop_Rope"
+}

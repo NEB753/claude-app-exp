@@ -561,3 +561,16 @@ neb: "add and polish the chopping down trees and procedural cutting for branches
 - **Fix:** `build_terrain_materials.py` called `build()` at import, so every script importing it for helpers
   (`build_creek_water`, `import_pickups`, `pcvr_materials`) rebuilt the terrain and water materials from scratch. That is
   what wiped the terrain tuning and M_Water during the re-import. Now it only builds when run as a script.
+
+## 0.3.17-dev — 2026-11-30 — more of the island you can pick up; prop scatter around the settlement (cloud, not run)
+neb: "add a few areas where there are props scattered about, and make almost everything in the entire level interactable".
+- `Content/Python/setup_interactables.py`: ballast cobbles, oyster clumps, peat blocks and small rotten logs become
+  pickups (instance-field pickup sets, like the deadfall branches), including every map-cell copy of those sets. Gives
+  each mesh convex collision if it has none (a box if decomposition fails). Peat and logs trail the hand (heavy).
+- `Content/Python/place_props.py`: spawns `AFrontiersPickup` props (physics, magnetic grip, hover outline) at the cook
+  tripod, each tent, inside every house (scaled to its footprint), a woodpile and chopping block by the barn, and casks,
+  sacks and bottles at the wharf landing. Traced onto the ground or floor, random yaw and jitter, billets in loose heaps,
+  one cask on its side. Mass and hand follow per role. Labelled `Prop_*` in folder Props; re-running replaces them.
+- `Content/Python/props_manifest.json`: role -> mesh path. Empty roles are skipped, so it can run as props arrive.
+  No prop meshes exist yet: they are to be CC0 period pieces (Poly Haven first; Fab/Sketchfab only with neb's OK).
+- Nothing here has run in the editor yet.
