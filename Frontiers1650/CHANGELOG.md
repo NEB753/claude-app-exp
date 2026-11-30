@@ -422,3 +422,28 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
 - On the PC, `M_HoverOutline` turned whole thin branches near-white, because almost all of a thin cylinder is seen at a grazing angle.
 - The rim is now tighter and fainter: fresnel exponent 2.2 → 4, rim opacity 0.75 → 0.45, fill 0.05 → 0.02, shell 0.35 → 0.25 cm, colour 0.85 → 0.7.
 - New `import_pickups.outline_only()` rebuilds just this material.
+
+## 0.3.10 — 2026-11-30 — softer hover outline (tuned on the PC), Quest draw-call breakdown
+- **Hover outline:**
+  - Applied cloud 1c345f5's values (exponent 4, RimOpacity 0.45, Fill 0.02, Inflate 0.25). At 6 m the branch still read as glazed light grey all over: `Docs/Screenshots/pickup_outline_v2_before_after.jpg`.
+  - Tuned further to **exponent 6, RimOpacity 0.4, FillOpacity 0**. At ~3 m the branch keeps its bark colour with a faint pale edge glow, still visible (`pickup_outline_v3_close.jpg`; left before, right after).
+  - Values written back into `import_pickups.outline_material()`.
+  - New `tune_outline.py` sets them on the existing asset in place. It runs as a commandlet while the editor stays open; `import_pickups` can't run headless because it imports `import_trees`, which needs Slate.
+  - Not checked in VR at real arm's length.
+- **Quest draw calls at the spawn** (ES3.1 preview, Quest 2 profile): 282 total = prepass 113 + base 117 + shadow 43 + misc 9.
+  - The prepass comes from distance fields and is most likely preview-only, so on the device it's expected at ~169 (not measured on a Quest).
+  - **Base pass by source:**
+
+    | Source | Draws |
+    |---|---|
+    | Canopy trees (9 species) | ~56 (5–11 each: bark + leaf + impostor sections × LOD buckets; 7–37 instances per draw) |
+    | Shrubs (yaupon, red bay) | 14 (2 instances per draw) |
+    | Ground cover (fern, spartina, meadow grass, needlerush) | 16 (1–2 instances per draw) |
+    | Deadfall | 12 |
+    | Litter | ~8 |
+    | Settlement | 9 |
+    | Terrain | 5 |
+    | Other (campfire cylinders, far canopy, sky) | ~5 |
+
+  - **Shadow pass:** trees 26, settlement and props 17.
+  - Nothing changed yet: every cut that's left changes the look a little or needs new assets. Proposals are in KNOWN_ISSUES.

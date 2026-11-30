@@ -3,8 +3,8 @@ Grabbable deadfall: fallen branches and twig bundles the player can pick up, wit
 magnetic pull into the hand. Needs the C++ from 0.3.9 compiled (AFrontiersPickup, FFrontiersInstanceSet.bPickup,
 UFrontiersHandComponent hover/magnet). Full editor, island level open. build().
 
-1. M_HoverOutline (/Game/Materials/FX): unlit translucent rim, soft white, opacity from a tight fresnel (exponent 4,
-   max 0.45) with a slow breath, the shell pushed out 0.25 cm along the normal. The first version (exponent 2.2, 0.75)
+1. M_HoverOutline (/Game/Materials/FX): unlit translucent rim, soft white, opacity from a tight fresnel (exponent 6,
+   max 0.4, no fill; tuned on the PC 2026-11-30) with a slow breath, the shell pushed out 0.25 cm along the normal. The first version (exponent 2.2, 0.75)
    turned whole thin branches white on the PC, because almost all of a thin cylinder is seen at a grazing angle. Used by the hands as a UMeshComponent overlay material, so it costs
    one extra translucent draw of the hovered object only. No post-process or custom depth (Quest has neither here).
 2. Simple collision on SM_Bld_DeadfallBranch / SM_Bld_DeadfallTwigs (convex decomposition, a box if that is not
@@ -40,7 +40,7 @@ def outline_material():
     e, link, scalar = tm.e, tm.link, tm.scalar
 
     fres = e(mat, unreal.MaterialExpressionFresnel, -900, 0)
-    fres.set_editor_property("exponent", 4.0)
+    fres.set_editor_property("exponent", 6.0)   # PC check 2026-11-30: 4.0/0.45 still glazed a whole thin branch
     fres.set_editor_property("base_reflect_fraction", 0.0)
     t = e(mat, unreal.MaterialExpressionTime, -1300, 250)
     speed = scalar(mat, "BreathSpeed", 2.4, -1300, 330, "Outline")
@@ -60,10 +60,10 @@ def outline_material():
 
     rim = e(mat, unreal.MaterialExpressionMultiply, -650, 0)
     link(fres, "", rim, "A")
-    link(scalar(mat, "RimOpacity", 0.45, -900, 120, "Outline"), "", rim, "B")
+    link(scalar(mat, "RimOpacity", 0.4, -900, 120, "Outline"), "", rim, "B")
     base = e(mat, unreal.MaterialExpressionAdd, -500, 0)
     link(rim, "", base, "A")
-    link(scalar(mat, "FillOpacity", 0.02, -650, 120, "Outline"), "", base, "B")
+    link(scalar(mat, "FillOpacity", 0.0, -650, 120, "Outline"), "", base, "B")
     op = e(mat, unreal.MaterialExpressionMultiply, -350, 0)
     link(base, "", op, "A")
     link(breath, "", op, "B")

@@ -136,3 +136,9 @@
 - **Hover outline on thin meshes:** M_HoverOutline's 0.35 cm shell covers most of a thin branch, so the whole branch reads near-white instead of a faint rim. Consider a lower opacity, a fresnel-only rim with a stronger falloff, or scaling the shell push by the mesh's thickness. **0.3.11 (cloud):** tighter rim (fresnel exponent 4, max opacity 0.45, fill 0.02, shell 0.25 cm, colour 0.7). Re-run `import_pickups.outline_only()` and compare.
 - **Creek flow direction** not confirmed from desktop stills: the ripples change but show no measurable translation. Check in the editor viewport or in VR.
 - The creek and litter water-quality notes from 0.3.7 are fixed by d89bf9d (tea-brown water, mud cut banks).
+- **Quest draw-call proposals** (spawn ~169 expected on the device vs the 150 budget). Each needs neb's OK, because each changes something:
+  1. **Far-tree impostor cards** (cloud): merge the impostor LOD of all 9 canopy species into one atlas mesh set, saving ~20–30 base draws. Far trees would look like cards a little sooner.
+  2. **One material for all ground cover:** fern, spartina, meadow grass and needlerush on a single MI with per-instance tint (custom data) instead of 4 MIs, saving ~10–12 draws. It should look identical; it needs a material and import change.
+  3. **Quest-only shadow casting off** for tents, cook tripod, door leaves and the campfire stones, saving ~6 shadow draws. Small shadows near the fire would disappear on Quest.
+  4. **Merge the deadfall and litter sets** per type (e.g. one "debris" mesh with sub-variants), saving ~10 draws. Slightly less variety.
+  5. Already declined by neb: dithered-LOD off.
