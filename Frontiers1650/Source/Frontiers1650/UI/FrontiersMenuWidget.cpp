@@ -226,6 +226,9 @@ void UFrontiersMenuWidget::BuildTree()
 
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Board->SetContent(Column);
+	// Short pages (the title page) sit in the middle of the leaf instead of leaving the lower half blank.
+	Board->SetVerticalAlignment(VAlign_Center);
+	Board->SetHorizontalAlignment(HAlign_Fill);
 
 	TitleText = MakeText(LOCTEXT("Title", "FRONTIERS: 1650"), 62, RubricColor, false, 90);
 	Column->AddChildToVerticalBox(TitleText)->SetPadding(FMargin(0.f, 0.f, 0.f, 2.f));
