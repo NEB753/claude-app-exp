@@ -5,6 +5,13 @@
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/Border.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Engine/Font.h"
+#include "Engine/Texture2D.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "Styling/SlateBrush.h"
 #include "Components/BorderSlot.h"
 #include "Components/Button.h"
 #include "Components/SizeBox.h"
@@ -17,14 +24,24 @@
 
 namespace
 {
-	// Walnut board, parchment text, brass accents. Kept to a few flat colours: cheap to draw, readable in a headset.
-	const FLinearColor BoardColor(0.035f, 0.022f, 0.014f, 0.94f);
-	const FLinearColor EdgeColor(0.36f, 0.26f, 0.12f, 1.f);
-	const FLinearColor ParchmentColor(0.93f, 0.86f, 0.70f, 1.f);
-	const FLinearColor DimParchmentColor(0.70f, 0.63f, 0.50f, 1.f);
-	const FLinearColor ButtonColor(0.11f, 0.07f, 0.045f, 1.f);
-	const FLinearColor ButtonHoverColor(0.42f, 0.29f, 0.11f, 1.f);
-	const FLinearColor ButtonPressColor(0.62f, 0.44f, 0.18f, 1.f);
+	// A printed leaf in a walnut frame. Iron-gall ink on laid paper, the title rubricated in red as English printers did,
+	// a faint ink wash under the line being pointed at. Flat colours stand in for the paper texture until it is imported.
+	const FLinearColor FrameColor(0.045f, 0.028f, 0.016f, 1.f);
+	const FLinearColor FrameEdgeColor(0.20f, 0.13f, 0.06f, 1.f);
+	const FLinearColor PaperColor(0.78f, 0.69f, 0.52f, 1.f);
+	const FLinearColor PaperEdgeColor(0.42f, 0.30f, 0.16f, 1.f);
+	const FLinearColor InkColor(0.055f, 0.042f, 0.032f, 1.f);
+	const FLinearColor FadedInkColor(0.24f, 0.19f, 0.13f, 1.f);
+	const FLinearColor RubricColor(0.43f, 0.075f, 0.04f, 1.f);
+	const FLinearColor HoverWash(0.20f, 0.12f, 0.05f, 0.16f);
+	const FLinearColor PressWash(0.20f, 0.12f, 0.05f, 0.30f);
+	const FLinearColor Clear(0.f, 0.f, 0.f, 0.f);
+
+	template <typename T>
+	T* LoadOptional(const TCHAR* Path)
+	{
+		return Cast<T>(StaticLoadObject(T::StaticClass(), nullptr, Path, nullptr, LOAD_NoWarning | LOAD_Quiet));
+	}
 }
 
 void UFrontiersMenuButtonProxy::HandleClicked()
@@ -34,7 +51,59 @@ void UFrontiersMenuButtonProxy::HandleClicked()
 
 void UFrontiersMenuButtonProxy::HandleHovered()
 {
-	if (UFrontiersMenuWidget* M = Menu.Get()) M->NotifyButtonHovered();
+	if (UFrontiersMenuWidget* M = Menu.Get()) M->NotifyButtonHovered(Command);
+}
+
+void UFrontiersMenuButtonProxy::HandleUnhovered()
+{
+	if (UFrontiersMenuWidget* M = Menu.Get()) M->NotifyButtonUnhovered(Command);
+}
+
+void UFrontiersMenuWidget::LoadStyleAssets()
+{
+	FellFont = LoadOptional<UFont>(TEXT("/Game/UI/Fonts/Font_Fell.Font_Fell"));
+	PaperTexture = LoadOptional<UTexture2D>(TEXT("/Game/UI/T_Paper.T_Paper"));
+	PageSound = LoadOptional<USoundBase>(TEXT("/Game/Audio/UI/SW_UI_Page.SW_UI_Page"));
+	ClickSound = LoadOptional<USoundBase>(TEXT("/Game/Audio/UI/SW_UI_Click.SW_UI_Click"));
+	HoverSound = LoadOptional<USoundBase>(TEXT("/Game/Audio/UI/SW_UI_Hover.SW_UI_Hover"));
+}
+
+void UFrontiersMenuWidget::PlayUISound(USoundBase* Sound, float Volume) const
+{
+	if (Sound && GetWorld())
+	{
+		UGameplayStatics::PlaySound2D(this, Sound, Volume); // UI sound: plays while the game is paused
+	}
+}
+
+void UFrontiersMenuWidget::AddRule(UVerticalBox* Box, float Top, float Bottom)
+{
+	UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	auto Line = [this, Row]()
+	{
+		USizeBox* SB = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		SB->SetHeightOverride(2.f);
+		UBorder* B = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+		B->SetBrushColor(FadedInkColor);
+		SB->SetContent(B);
+		UHorizontalBoxSlot* S = Row->AddChildToHorizontalBox(SB);
+		S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		S->SetVerticalAlignment(VAlign_Center);
+	};
+	Line();
+	USizeBox* Lozenge = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	Lozenge->SetWidthOverride(11.f);
+	Lozenge->SetHeightOverride(11.f);
+	UBorder* L = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	L->SetBrushColor(RubricColor);
+	Lozenge->SetContent(L);
+	Lozenge->SetRenderTransformAngle(45.f);
+	UHorizontalBoxSlot* LS = Row->AddChildToHorizontalBox(Lozenge);
+	LS->SetPadding(FMargin(14.f, 0.f));
+	LS->SetVerticalAlignment(VAlign_Center);
+	Line();
+	UVerticalBoxSlot* RS = Box->AddChildToVerticalBox(Row);
+	RS->SetPadding(FMargin(70.f, Top, 70.f, Bottom));
 }
 
 TSharedRef<SWidget> UFrontiersMenuWidget::RebuildWidget()
@@ -46,12 +115,18 @@ TSharedRef<SWidget> UFrontiersMenuWidget::RebuildWidget()
 	return Super::RebuildWidget();
 }
 
-UTextBlock* UFrontiersMenuWidget::MakeText(const FText& Text, int32 Size, const FLinearColor& Color)
+UTextBlock* UFrontiersMenuWidget::MakeText(const FText& Text, int32 Size, const FLinearColor& Color, bool bItalic, int32 LetterSpacing)
 {
 	UTextBlock* T = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
 	T->SetText(Text);
 	FSlateFontInfo Font = T->GetFont();
+	if (FellFont)
+	{
+		Font.FontObject = FellFont;
+		Font.TypefaceFontName = bItalic ? FName(TEXT("Italic")) : FName(TEXT("Regular"));
+	}
 	Font.Size = Size;
+	Font.LetterSpacing = LetterSpacing;
 	T->SetFont(Font);
 	T->SetColorAndOpacity(FSlateColor(Color));
 	T->SetJustification(ETextJustify::Center);
@@ -62,15 +137,17 @@ UTextBlock* UFrontiersMenuWidget::MakeText(const FText& Text, int32 Size, const 
 UButton* UFrontiersMenuWidget::AddButton(UVerticalBox* Box, FName Command, const FText& Label, bool bCompact)
 {
 	UButton* B = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
+	// A line of print, not a modern button: no fill until pointed at, then a faint ink wash and the text turns red.
 	FButtonStyle Style = B->GetStyle();
-	Style.SetNormal(FSlateRoundedBoxBrush(ButtonColor, 14.f, EdgeColor, 2.f));
-	Style.SetHovered(FSlateRoundedBoxBrush(ButtonHoverColor, 14.f, ParchmentColor, 3.f));
-	Style.SetPressed(FSlateRoundedBoxBrush(ButtonPressColor, 14.f, ParchmentColor, 3.f));
-	Style.SetNormalPadding(bCompact ? FMargin(12.f, 6.f) : FMargin(12.f, 10.f));
-	Style.SetPressedPadding(bCompact ? FMargin(12.f, 8.f, 12.f, 4.f) : FMargin(12.f, 12.f, 12.f, 8.f));
+	Style.SetNormal(FSlateRoundedBoxBrush(Clear, 4.f));
+	Style.SetHovered(FSlateRoundedBoxBrush(HoverWash, 4.f));
+	Style.SetPressed(FSlateRoundedBoxBrush(PressWash, 4.f));
+	Style.SetNormalPadding(bCompact ? FMargin(12.f, 4.f) : FMargin(12.f, 7.f));
+	Style.SetPressedPadding(bCompact ? FMargin(12.f, 6.f, 12.f, 2.f) : FMargin(12.f, 9.f, 12.f, 5.f));
 	B->SetStyle(Style);
+	B->SetBackgroundColor(FLinearColor::White);
 
-	UTextBlock* T = MakeText(Label, bCompact ? 32 : 40, ParchmentColor);
+	UTextBlock* T = MakeText(Label, bCompact ? 32 : 42, InkColor);
 	B->SetContent(T);
 	ButtonLabels.Add(Command, T);
 
@@ -80,9 +157,10 @@ UButton* UFrontiersMenuWidget::AddButton(UVerticalBox* Box, FName Command, const
 	Proxies.Add(P);
 	B->OnClicked.AddDynamic(P, &UFrontiersMenuButtonProxy::HandleClicked);
 	B->OnHovered.AddDynamic(P, &UFrontiersMenuButtonProxy::HandleHovered);
+	B->OnUnhovered.AddDynamic(P, &UFrontiersMenuButtonProxy::HandleUnhovered);
 
 	UVerticalBoxSlot* S = Box->AddChildToVerticalBox(B);
-	S->SetPadding(bCompact ? FMargin(40.f, 5.f) : FMargin(40.f, 9.f));
+	S->SetPadding(bCompact ? FMargin(60.f, 2.f) : FMargin(60.f, 4.f));
 	S->SetHorizontalAlignment(HAlign_Fill);
 	return B;
 }
@@ -95,18 +173,40 @@ void UFrontiersMenuWidget::BuildTree()
 	Root->SetHeightOverride(Size.Y);
 	WidgetTree->RootWidget = Root;
 
+	LoadStyleAssets();
+
+	// Walnut frame around the leaf.
+	UBorder* Frame = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	Frame->SetBrush(FSlateRoundedBoxBrush(FrameColor, 10.f, FrameEdgeColor, 4.f));
+	Frame->SetPadding(FMargin(20.f));
+	Root->SetContent(Frame);
+
+	// The paper: the laid-paper texture if imported, else a flat paper tone with a browned edge.
 	UBorder* Board = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
-	Board->SetBrush(FSlateRoundedBoxBrush(BoardColor, 28.f, EdgeColor, 6.f));
-	Board->SetPadding(FMargin(30.f, 40.f));
-	Root->SetContent(Board);
+	if (PaperTexture)
+	{
+		FSlateBrush Paper;
+		Paper.SetResourceObject(PaperTexture);
+		Paper.ImageSize = GetDesiredDrawSize();
+		Paper.DrawAs = ESlateBrushDrawType::Image;
+		Paper.Tiling = ESlateBrushTileType::NoTile;
+		Board->SetBrush(Paper);
+	}
+	else
+	{
+		Board->SetBrush(FSlateRoundedBoxBrush(PaperColor, 3.f, PaperEdgeColor, 3.f));
+	}
+	Board->SetPadding(FMargin(36.f, 44.f, 36.f, 40.f));
+	Frame->SetContent(Board);
 
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Board->SetContent(Column);
 
-	TitleText = MakeText(LOCTEXT("Title", "FRONTIERS: 1650"), 64, ParchmentColor);
-	Column->AddChildToVerticalBox(TitleText)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
-	SubtitleText = MakeText(FText::GetEmpty(), 30, DimParchmentColor);
-	Column->AddChildToVerticalBox(SubtitleText)->SetPadding(FMargin(0.f, 0.f, 0.f, 26.f));
+	TitleText = MakeText(LOCTEXT("Title", "FRONTIERS: 1650"), 62, RubricColor, false, 90);
+	Column->AddChildToVerticalBox(TitleText)->SetPadding(FMargin(0.f, 0.f, 0.f, 2.f));
+	AddRule(Column, 6.f, 8.f);
+	SubtitleText = MakeText(FText::GetEmpty(), 30, FadedInkColor, true);
+	Column->AddChildToVerticalBox(SubtitleText)->SetPadding(FMargin(0.f, 0.f, 0.f, 22.f));
 
 	StartBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Column->AddChildToVerticalBox(StartBox);
@@ -145,16 +245,23 @@ void UFrontiersMenuWidget::BuildTree()
 	WorldBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Column->AddChildToVerticalBox(WorldBox);
 
-	MessageText = MakeText(FText::GetEmpty(), 38, ParchmentColor);
-	Column->AddChildToVerticalBox(MessageText)->SetPadding(FMargin(30.f, 40.f));
+	MessageText = MakeText(FText::GetEmpty(), 36, InkColor, true);
+	Column->AddChildToVerticalBox(MessageText)->SetPadding(FMargin(30.f, 30.f));
+	AddRule(Column, 22.f, 0.f);
 
+	bTreeBuilt = true;
 	ShowPage(CurrentPage);
 }
 
 void UFrontiersMenuWidget::ShowPage(EFrontiersMenuPage Page)
 {
+	const bool bChanged = Page != CurrentPage;
 	CurrentPage = Page;
 	if (!TitleText) return; // tree not built yet; applied in BuildTree
+	if (bChanged && bTreeBuilt && Page != EFrontiersMenuPage::Message)
+	{
+		PlayUISound(PageSound, 0.6f); // a leaf turned
+	}
 
 	auto Show = [](UWidget* W, bool bShow) { if (W) W->SetVisibility(bShow ? ESlateVisibility::Visible : ESlateVisibility::Collapsed); };
 	Show(StartBox, Page == EFrontiersMenuPage::Start);
@@ -170,24 +277,24 @@ void UFrontiersMenuWidget::ShowPage(EFrontiersMenuPage Page)
 	{
 	case EFrontiersMenuPage::Start:
 		TitleText->SetText(LOCTEXT("Title", "FRONTIERS: 1650"));
-		SubtitleText->SetText(LOCTEXT("StartSub", "The northern woods, autumn"));
+		SubtitleText->SetText(LOCTEXT("StartSub", "Roanoke Island, in the year 1650"));
 		break;
 	case EFrontiersMenuPage::Pause:
 		TitleText->SetText(LOCTEXT("Paused", "Paused"));
 		SubtitleText->SetText(LOCTEXT("PauseSub", "The fire will keep"));
 		break;
 	case EFrontiersMenuPage::Settings:
-		TitleText->SetText(LOCTEXT("SettingsTitle", "Settings"));
+		TitleText->SetText(LOCTEXT("SettingsTitle", "Of Comfort & Controls"));
 		SubtitleText->SetText(LOCTEXT("SettingsSub", "Comfort and controls"));
 		RefreshSettingsLabels();
 		break;
 	case EFrontiersMenuPage::Graphics:
-		TitleText->SetText(LOCTEXT("GraphicsTitle", "Graphics"));
-		SubtitleText->SetText(LOCTEXT("GraphicsSub", "Click a line to change it"));
+		TitleText->SetText(LOCTEXT("GraphicsTitle", "Of the Picture"));
+		SubtitleText->SetText(LOCTEXT("GraphicsSub", "Point at a line and pull the trigger to change it"));
 		RefreshSettingsLabels();
 		break;
 	case EFrontiersMenuPage::World:
-		TitleText->SetText(LOCTEXT("WorldTitle", "World & Sound"));
+		TitleText->SetText(LOCTEXT("WorldTitle", "Of the World & Sound"));
 		SubtitleText->SetText(LOCTEXT("WorldSub", "Roanoke Island"));
 		RefreshSettingsLabels();
 		break;
@@ -294,12 +401,26 @@ void UFrontiersMenuWidget::RefreshSettingsLabels()
 
 void UFrontiersMenuWidget::NotifyButtonClicked(FName Command)
 {
+	PlayUISound(ClickSound, 0.7f);
 	OnCommand.ExecuteIfBound(Command);
 }
 
-void UFrontiersMenuWidget::NotifyButtonHovered()
+void UFrontiersMenuWidget::NotifyButtonHovered(FName Command)
 {
+	if (TObjectPtr<UTextBlock>* T = ButtonLabels.Find(Command))
+	{
+		(*T)->SetColorAndOpacity(FSlateColor(RubricColor));
+	}
+	PlayUISound(HoverSound, 0.25f);
 	OnHover.ExecuteIfBound();
+}
+
+void UFrontiersMenuWidget::NotifyButtonUnhovered(FName Command)
+{
+	if (TObjectPtr<UTextBlock>* T = ButtonLabels.Find(Command))
+	{
+		(*T)->SetColorAndOpacity(FSlateColor(InkColor));
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

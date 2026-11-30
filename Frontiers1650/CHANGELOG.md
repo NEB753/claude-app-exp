@@ -781,3 +781,19 @@ From the PC's 30 m coast shots (Docs/Screenshots/island_coast_30m.jpg).
   - The material compiles with no errors. Seen: the SW marsh from 27 m goes from bare grey mud to olive-tan (`marsh_tint_before_after.jpg`).
 - **Mistake, corrected:** the first run edited the older `/Game/Materials/Terrain/M_Terrain_VertexBlend`, which the island doesn't use. That copy had a compile error in older logs too ("vector swizzle 'a' is out of bounds": its VertexColor reached HeightBlend as float3). It now gets append(RGB, A) and compiles. Its unused tint nodes are harmless.
 
+
+## 0.3.22-dev — 2026-11-30 — period menu, anti-tiling, hands chosen (cloud, uncompiled / not run)
+neb (7:19 AM ET): hands were modern gloves; "UI ... complete overhaul, so it's the time period and a few sound
+effects"; "seamless tileable textures ... so it doesn't look like I'm looking at a grid"; pay attention to details.
+- **Menu restyled as a printed leaf of the period** (`UI/FrontiersMenuWidget.*`): laid paper in a walnut frame,
+  iron-gall ink lettering in IM FELL English (OFL; revival of the 1670s Fell types), a rubricated red title with
+  letter-spacing and a printer's rule (two ink lines and a red lozenge), italic subtitles ("Roanoke Island, in the year
+  1650"; "Of Comfort & Controls" ...). Lines of print instead of modern rounded buttons: pointed-at lines get a faint
+  ink wash and turn red. Page-turn, click and hover sounds (UI sounds, play while paused). All assets optional with
+  fallbacks. `Content/Python/setup_ui.py` imports the fonts (committed), a CC0 paper photo and the UI sounds (PC).
+- **Anti-tiling** (`Content/Python/make_antitile.py`, `SourceArt/Textures/Common/T_MacroNoise.png`): MF_AntiTile
+  samples each texture twice (second grid rotated 36.87 deg, scaled 0.71, offset; normals rotated back) and blends by a
+  tileable macro noise, plus large-scale brightness variation. To be wired into the terrain and house materials by
+  hand on the PC (they hold tuning).
+- **Hands:** neb chose Switchboard Studios' "Essential VR Hands Collection" (Fab) to replace the glove hands; neb adds
+  it to their Fab library, the PC imports, weathers it and adds a linen cuff.
