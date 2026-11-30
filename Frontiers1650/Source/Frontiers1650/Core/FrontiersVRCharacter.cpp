@@ -1220,3 +1220,21 @@ void AFrontiersVRCharacter::HandleMenuCommand(FName Command)
 
 	if (Menu && Page == EFrontiersMenuPage::Settings) Menu->RefreshSettingsLabels();
 }
+
+void AFrontiersVRCharacter::SetHandRollOffset(float Degrees)
+{
+	if (!LeftHandVisual || !RightHandVisual) return;
+	if (!bHandBaseSaved)
+	{
+		HandBaseL = LeftHandVisual->GetRelativeTransform();
+		HandBaseR = RightHandVisual->GetRelativeTransform();
+		bHandBaseSaved = true;
+	}
+	const FQuat Roll(FVector::ForwardVector, FMath::DegreesToRadians(Degrees));
+	for (int32 i = 0; i < 2; ++i)
+	{
+		USceneComponent* C = i == 0 ? (USceneComponent*)LeftHandVisual : (USceneComponent*)RightHandVisual;
+		const FTransform& B = i == 0 ? HandBaseL : HandBaseR;
+		C->SetRelativeLocationAndRotation(Roll.RotateVector(B.GetLocation()), Roll * B.GetRotation());
+	}
+}

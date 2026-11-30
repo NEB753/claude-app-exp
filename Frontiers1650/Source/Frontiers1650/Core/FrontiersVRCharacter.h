@@ -225,6 +225,12 @@ protected:
 
 private:
 	void BuildDefaultInput();
+public:
+	/** Extra roll of both hand meshes about the controller's forward axis (settings: Hand angle). */
+	void SetHandRollOffset(float Degrees);
+private:
+	FTransform HandBaseL, HandBaseR;
+	bool bHandBaseSaved = false;
 	/** Desktop fallback keys (WASD, Q/E, Shift, F5/F9, Tab, mouse) onto the given actions. */
 	void AddDesktopKeys(UInputMappingContext* Ctx);
 	void FollowHMD();

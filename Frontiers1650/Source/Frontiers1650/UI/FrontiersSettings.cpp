@@ -1,4 +1,5 @@
 #include "UI/FrontiersSettings.h"
+#include "Core/FrontiersVRCharacter.h"
 #include "Audio/FrontiersAmbience.h"
 #include "Survival/SurvivalComponent.h"
 
@@ -61,6 +62,7 @@ const FName UFrontiersSettingsSubsystem::Survival(TEXT("Survival"));
 const FName UFrontiersSettingsSubsystem::Fog(TEXT("Fog"));
 const FName UFrontiersSettingsSubsystem::MasterVolume(TEXT("MasterVolume"));
 const FName UFrontiersSettingsSubsystem::AmbienceVolume(TEXT("AmbienceVolume"));
+const FName UFrontiersSettingsSubsystem::HandAngle(TEXT("HandAngle"));
 
 UFrontiersSettingsSubsystem* UFrontiersSettingsSubsystem::Get(const UObject* WorldContext)
 {
@@ -158,6 +160,8 @@ void UFrontiersSettingsSubsystem::BuildDefs()
 	}
 	Add(MasterVolume, LOCTEXT("MasterVolume", "Volume"), Vol, 4, W);
 	Add(AmbienceVolume, LOCTEXT("AmbienceVolume", "Nature sounds"), Vol, 4, W);
+	// 0.3.34: correct the hand meshes' roll in the headset (neb: "oriented 90 degrees the other way")
+	Add(HandAngle, LOCTEXT("HandAngle", "Hand angle"), Texts({ LOCTEXT("HA0", "0°"), LOCTEXT("HA90", "90°"), LOCTEXT("HA180", "180°"), LOCTEXT("HA270", "270°") }), 0, W);
 }
 
 const UFrontiersSettingsSubsystem::FDef* UFrontiersSettingsSubsystem::FindDef(FName Id) const
@@ -320,6 +324,16 @@ void UFrontiersSettingsSubsystem::Apply(FName Id, UWorld* World)
 			if (Device.IsValid())
 			{
 				Device->SetTransientPrimaryVolume(Volumes[I]);
+			}
+		}
+	}
+	else if (Id == HandAngle)
+	{
+		if (World)
+		{
+			if (AFrontiersVRCharacter* P = Cast<AFrontiersVRCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)))
+			{
+				P->SetHandRollOffset(90.f * I);
 			}
 		}
 	}

@@ -82,6 +82,7 @@ public:
 	static const FName Fog;
 	static const FName MasterVolume;
 	static const FName AmbienceVolume;
+	static const FName HandAngle;
 
 private:
 	struct FDef
