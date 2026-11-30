@@ -389,3 +389,31 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
   - Patch scale ranges 0.6–1.45, up from 0.75–1.3.
   - New optional CSV columns `sx, sy` give each instance its own stretch (±35 % aspect). `AFrontiersInstanceField::LoadCsv` reads them; 5-column CSVs work as before.
   - Cell cover is now 28–35 %.
+
+## 0.3.9 (compiled and run on the PC) — 2026-11-30 — flowing creek water, grabbable deadfall
+- **Compile:** `Build.bat Frontiers1650Editor Win64 Development` failed once on ba74416. The fix:
+  - `UFrontiersPickupSubsystem::Register/Unregister` were defined inline in the header against a forward-declared `AFrontiersInstanceField`. `TWeakObjectPtr` needs the complete type (MSVC C2338, "TWeakObjectPtr can only be constructed with UObject types").
+  - Both moved to `FrontiersPickupSubsystem.cpp`; same behaviour.
+  - Then **Result: Succeeded**, again after merging d89bf9d.
+- **Dev commands added** (not in Shipping), to test pickups without a headset: `f1650.Pickups.Wake [radius x y z]`, `f1650.Pickups.Report`, `f1650.Pickups.Outline`.
+- **Ran:**
+  - `build_creek_water.build()`: M_CreekWater 32 expressions; MI_Creek_Water re-parented.
+  - `import_pickups.build()`: M_HoverOutline 17 expressions. **DeadfallBranch: convex ×4. DeadfallTwigs: convex ×1** (no box fallback). 2 pickup sets marked.
+    - The script's log said "0 shapes" because `get_simple_collision_count` doesn't count convex hulls. It now logs both counts.
+  - After d89bf9d: `build_creek_water`, `import_creek` and `import_litter` re-run.
+    - Litter HISMs total **22,448** (Mixed 3,298, Oak 5,204, Pine 9,452, Sweetgum 4,494); the field total is 194,295.
+    - SM_Creek_Water still has vertex colours (`has_vertex_colors` = True).
+- **Material compile:** no errors for M_CreekWater or M_HoverOutline in the SM5 editor or the ES3.1 preview.
+  - The old unused `/Game/Materials/Terrain/M_Terrain_VertexBlend` still fails on SM5, as already in KNOWN_ISSUES.
+- **Creek water** (desktop; `Docs/Screenshots/creek_water_*.jpg`):
+  - After d89bf9d it reads as dark tea-brown water with soft ripples, instead of grey-silver blobs.
+  - The steep cut banks are dark mud; the stretched litter look is gone.
+  - Pulse check: water brightness was steady within 0.4/255 across 12 frames at 0.33 s, so no visible pulse.
+  - The ripple pattern changes between frames (mean change ~6/255 per step), but phase correlation found no consistent translation. Downstream motion can't be confirmed from stills; needs a look in the editor or VR.
+- **Pickups** (desktop `-game`):
+  - `f1650.Pickups.Wake` near a DeadfallBranch and a DeadfallTwigs instance turned each into an AFrontiersPickup actor (1 each).
+  - Both stayed exactly in place, simulating and asleep: speed 0.0 cm/s at +2 s, +11 s and +25 s, no hopping.
+  - `f1650.Pickups.Outline` applied M_HoverOutline. It shows, but on these thin branches the whole branch turns near-white instead of a faint rim (`Docs/Screenshots/pickup_outline_before_after.jpg`: left before, right after).
+  - Magnetic grab and the hand's own hover were not tested: they need motion controllers, so neb has to try them in VR.
+- **Measured** (desktop SM5, 72.9 %), at the creek: before ba74416 8.1 ms / GPU 7.24 / 502 draws / 320k tris; after d89bf9d **8.1 ms / GPU 7.06 / 501 draws / 320k tris**, texture 348 MB.
+- **Litter after d89bf9d:** the patches show at the same spot. At this distance they still read as soft oval patches; no floating seen. The 20 m shot was blocked by a bush and isn't usable.
