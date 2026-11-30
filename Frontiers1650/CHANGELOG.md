@@ -765,3 +765,19 @@ From the PC's 30 m coast shots (Docs/Screenshots/island_coast_30m.jpg).
 - Still needs: PC re-import of SM_Isl_Far / SM_FarLand in place (actors untouched) and 30 m shots again. The marsh
   floor's ground material looks grey-brown from afar once the Spartina instances cull: the terrain material's marsh
   layer should blend to a cordgrass colour with distance (PC, material).
+
+## Update 1 (PC), part 1 — 2026-11-30 — far coastline imported, marsh reads as grass from afar
+- **PSO:** `Builds/Windows/Frontiers1650/Saved/CollectedPSOs` has no VR recording yet (no VR session since the build), so nothing to expand. Skipped.
+- **Far coastline (29048a0) re-imported in place:**
+  - SM_Isl_Far (20,553 vertices) and SM_FarLand (12,752 vertices).
+  - Actors untouched: no shadow, materials MI_Terrain_Island and MI_FarLand.
+  - Their collision was QueryAndPhysics, so I turned it off on SM_Isl_Far, SM_FarLand and SM_Canopy. They sit below or beyond the walkable tiles.
+  - Seen from 30 m (`Docs/Screenshots/far_coast_before_after.jpg`): the stair-stepped land past ~1.2 km at the south tip is now a smooth shore, and the long straight sand flat north of Bodie is now a thin natural strip.
+  - The 1.5 km "before" frame failed (it caught the camp before the fly command ran), so only the after shot is valid.
+- **Marsh colour at distance** (`update_far_marsh.py`):
+  - The island terrain material (`/Game/Materials/Island/M_Terrain_VertexBlend`, parent of MI_Terrain_Island, also used by SM_Isl_Far) gets two Custom nodes before Base Color and Roughness, "MarshDistanceTint" and "MarshDistanceTintRough".
+  - They blend the marsh layer (HeightBlend weight g) toward autumn cordgrass and needlerush, olive to straw, keeping the ground's own light/dark variation, at most 85 %, and fully rough.
+  - The blend runs from 45 m (the Spartina/Needlerush cull start) to 112.5 m.
+  - The material compiles with no errors. Seen: the SW marsh from 27 m goes from bare grey mud to olive-tan (`marsh_tint_before_after.jpg`).
+- **Mistake, corrected:** the first run edited the older `/Game/Materials/Terrain/M_Terrain_VertexBlend`, which the island doesn't use. That copy had a compile error in older logs too ("vector swizzle 'a' is out of bounds": its VertexColor reached HeightBlend as float3). It now gets append(RGB, A) and compiles. Its unused tint nodes are harmless.
+
