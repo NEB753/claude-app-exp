@@ -48,6 +48,8 @@ TILE = 512.0                          # metres
 LOD_N = [80, 40, 20, 10]              # quads per tile side per LOD
 DEEP = -3.2                           # quads entirely below this are dropped (opaque water hides them)
 CAMP_FLAT_R = 120.0                   # the existing 250 m vertical slice sits inside this
+# "real": USGS 3DEP lidar heights + NWI wetlands (real_data.py, 2026-11-30); "map": the traced street map (until 0.3.23)
+SOURCE = os.environ.get("F1650_TERRAIN", "real")
 CAMP_BLEND_R = 220.0
 
 
@@ -169,9 +171,95 @@ def classify():
     return land, marsh, swamp, sd
 
 
+REAL_NORTH_GROW_PX = 14.0              # 1650 north shore ~100 m (real) seaward of today's: erosion since the 1580s
+# modern works removed by hand (7 m real-data pixels: row0, row1, col0, col1): the Pirate's Cove canal estate and its
+# dredged fill (1970s) back to marsh
+REAL_MODERN_TO_MARSH = [(890, 1060, 1100, 1260)]
+
+
+def classify_real():
+    """land, marsh, swamp, sd_px (as classify()) plus the real arrays, on the 7 m real-data grid (real_data.py).
+
+    Land and water come from the lidar DEM and the National Wetlands Inventory; NWI estuarine wetland and freshwater
+    emergent = marsh, NWI freshwater forested/shrub = swamp forest. Modern works go: causeways, bridges, jetties and
+    bulkheads (anything under ~40 m wide sticking into water), dredge-spoil islets, the Pirate's Cove canals, and the
+    raised roadbeds across the marsh. The north shore is pushed back out ~100 m for 1650 (approximate).
+    """
+    import real_data as rd
+    d = rd.load()
+    dem, nwi = d["dem"], d["nwi"]
+    H, W = dem.shape
+    wet = np.isin(nwi, (2, 3, 4))
+    open_water = np.isin(nwi, (1, 5, 6, 8))
+    land = (wet | ((nwi == 0) & (dem > 0.3))) & ~open_water
+    for r0, r1, c0, c1 in REAL_MODERN_TO_MARSH:
+        box = np.zeros_like(land)
+        box[r0:r1, c0:c1] = True
+        filled = ndimage.binary_closing(land | wet, structure=disk(8)) & box
+        land |= filled
+        wet |= filled
+        nwi = np.where(filled, 2, nwi)
+    # thin things in the water (causeways, bridges, jetties) and spoil islets
+    land = ndimage.binary_opening(land, structure=disk(3))
+    land = ndimage.binary_closing(land, structure=disk(2))
+    lab, n = ndimage.label(land)
+    sizes = ndimage.sum(land, lab, range(1, n + 1))
+    wet_frac = ndimage.mean(wet.astype(np.float32), lab, range(1, n + 1))
+    keep = np.zeros(n + 1, bool)
+    keep[1:] = (sizes >= 900) | ((wet_frac > 0.6) & (sizes >= 150))
+    land = keep[lab]
+    holes = ndimage.binary_fill_holes(land) & ~land
+    hl, hn = ndimage.label(holes)
+    hs = ndimage.sum(holes, hl, range(1, hn + 1))
+    land |= np.concatenate([[False], hs < 60])[hl]           # pin-holes; real ponds stay
+
+    # raised roadbeds across the marsh: thin upland strips inside wetland become wetland
+    upl = land & ~wet
+    upl_open = ndimage.binary_opening(upl, structure=disk(3))
+    strips = upl & ~upl_open & ndimage.binary_dilation(wet, structure=disk(4))
+    wet = (wet | strips) & land
+
+    sd = ndimage.distance_transform_edt(land) - ndimage.distance_transform_edt(~land)
+    sd = ndimage.gaussian_filter(sd, 1.5)
+    # 1650 north shore: the northern coast of the north end (rows < 520, west of col 980), only near the shore
+    yy, xx = np.mgrid[0:H, 0:W]
+    north_w = smoothstep(560, 420, yy) * smoothstep(1000, 940, xx)
+    # only shores that face north: the water is north of them
+    facing = ndimage.gaussian_filter(np.gradient(sd, axis=0), 6.0) > 0.15
+    grow = REAL_NORTH_GROW_PX * north_w * ndimage.gaussian_filter(facing.astype(np.float32), 8.0)
+    sd = sd + grow * smoothstep(-40, -3, sd) * smoothstep(40, 3, sd)
+    rng = np.random.default_rng(16501)
+    near = smoothstep(20, 3, np.abs(sd))
+    sd = sd + near * 0.8 * fbm((H, W), rng, 2, 60) / 0.5         # a little wander in the grown shore only
+    land = sd > 0
+    fix = land != (sd > 0)
+    sd[fix] = np.where(land[fix], 0.5, -0.5)
+
+    marsh = land & wet & (nwi != 4)
+    marsh = ndimage.binary_opening(marsh, disk(1))
+    swamp = land & (nwi == 4)
+    # heights: median over 35 m drops roads, ditches, building pads and runway edges; the dunes and swales stay
+    dem_c = ndimage.median_filter(dem, size=5)
+    # road embankments and berms (raised strips < ~50 m wide, under 1.2 m) and drainage ditches (cuts < ~35 m wide,
+    # under 0.7 m) on the flat ground: a grey top-hat / bottom-hat picks them out; dunes (tall, high local relief) and
+    # the real drainage guts (wider, deeper) stay
+    relief = ndimage.maximum_filter(dem_c, size=15) - ndimage.minimum_filter(dem_c, size=15)
+    flat = smoothstep(4.0, 2.0, relief)
+    top = dem_c - ndimage.grey_opening(dem_c, footprint=disk(3))
+    dem_c = dem_c - np.where(top < 1.2, top, 0.0) * flat
+    bot = ndimage.grey_closing(dem_c, footprint=disk(2)) - dem_c
+    dem_c = dem_c + np.where(bot < 0.7, bot, 0.0) * flat
+    # what's left of plantation bedding rows and runway edges on the flats: soften (the natural flats are smooth anyway)
+    dem_c = dem_c * (1 - 0.7 * flat) + ndimage.gaussian_filter(dem_c, 3.0) * 0.7 * flat
+    dem_c = ndimage.gaussian_filter(dem_c, 0.8)
+    new_land = land & (dem_c < 0.3) & ~wet                    # the grown north shore: today's water
+    real = dict(dem=dem_c, nwi=nwi, bps=d["bps"], new_land=new_land, grow=grow)
+    return land, marsh, swamp, sd, real
+
+
 # ----------------------------------------------------------------------------- 3-4. heights + layers on the world grid
 
-def build_fields(land, marsh, swamp, sd_px, grid):
+def build_fields(land, marsh, swamp, sd_px, grid, real=None):
     H, W = land.shape
     # signed distance in game metres (positive inland), smooth: the shoreline is its zero line
     sd = sd_px * M_PER_PX
@@ -210,23 +298,38 @@ def build_fields(land, marsh, swamp, sd_px, grid):
     din = np.clip(sd_w, 0, None)
     dout = np.clip(-sd_w, 0, None)
 
-    # uplands: rise from the shore, gentle undulation
-    up = 0.9 + 2.4 * smoothstep(0, 160, din) + 1.1 * n_lo * smoothstep(0, 250, din) + 0.45 * n_mid + 0.12 * n_hi
-    # relict dune ridges on the north end (NE-SW trending, strongest near the northern shore)
-    ang = math.radians(35)
-    u = WX * math.cos(ang) + WY * math.sin(ang)
-    ridges = np.clip(np.sin(u / 95.0 + 2.5 * n_lo), 0, None) ** 2
-    north_w = smoothstep(560, 260, map_y)                      # map rows above ~400 = north end
-    up += 5.0 * ridges * north_w * smoothstep(20, 160, din) * (0.6 + 0.4 * n_mid)
+    if real is not None:
+        # uplands: the lidar surface (median-cleaned), plus sub-grid micro relief
+        dem_w = samp(real["dem"])
+        newl = np.clip(samp(ndimage.gaussian_filter(real["new_land"].astype(np.float32), 1.5)), 0, 1)
+        # the grown 1650 north shore was water in the survey: a sand ramp up to the bluff foot
+        ramp = 0.35 + 0.045 * din
+        up = np.maximum(dem_w, 0.35) * (1 - newl) + np.minimum(ramp, np.maximum(dem_w, 0.35) + 2.0) * newl
+        up = up + 0.10 * n_hi * smoothstep(0, 30, din)
+    else:
+        # uplands: rise from the shore, gentle undulation
+        up = 0.9 + 2.4 * smoothstep(0, 160, din) + 1.1 * n_lo * smoothstep(0, 250, din) + 0.45 * n_mid + 0.12 * n_hi
+        # relict dune ridges on the north end (NE-SW trending, strongest near the northern shore)
+        ang = math.radians(35)
+        u = WX * math.cos(ang) + WY * math.sin(ang)
+        ridges = np.clip(np.sin(u / 95.0 + 2.5 * n_lo), 0, None) ** 2
+        north_w = smoothstep(560, 260, map_y)                      # map rows above ~400 = north end
+        up += 5.0 * ridges * north_w * smoothstep(20, 160, din) * (0.6 + 0.4 * n_mid)
     # beaches: sand slope in the first ~18 m on non-marsh shores
     beach = smoothstep(26, 4, din) * (1 - marsh_w)
     up = up * (1 - beach * 0.75) + beach * 0.75 * (0.3 + din * 0.05)
 
-    # swamp forest: low, wet ground (0.6-1.2 m) with hummocks
-    up = up * (1 - swamp_w) + (0.85 + 0.25 * n_mid + 0.15 * n_hi) * swamp_w
+    if real is None:
+        # swamp forest: low, wet ground (0.6-1.2 m) with hummocks
+        up = up * (1 - swamp_w) + (0.85 + 0.25 * n_mid + 0.15 * n_hi) * swamp_w
+        mh = 0.34 + 0.10 * n_mid + 0.05 * n_hi
+    else:
+        # swamp forest keeps its lidar height, with hummocks; marsh: lidar, never more than ~0.9 m (the median keeps
+        # a few road-fill crumbs), plus micro relief
+        up = up + 0.12 * n_hi * swamp_w
+        mh = np.clip(dem_w, 0.0, 0.9) + 0.06 * n_mid + 0.04 * n_hi
     # salt marsh: flat, just above mean water, with micro-relief
     # kept at least ~0.2 m above the water plane: wide flats within a few cm of it flicker against it at a distance
-    mh = 0.34 + 0.10 * n_mid + 0.05 * n_hi
     mh = 0.2 + np.log1p(np.exp((mh - 0.2) * 25.0)) / 25.0                 # soft floor at 0.2 m
     h_land = up * (1 - marsh_w) + mh * marsh_w
     # wet ground grades down into the marsh
@@ -247,6 +350,8 @@ def build_fields(land, marsh, swamp, sd_px, grid):
     camp_h = max(camp_h, 2.5)
     flat = camp_h + 0.25 * n_mid + 0.05 * n_hi
     k = smoothstep(CAMP_BLEND_R, CAMP_FLAT_R, r)
+    if real is not None:
+        k = k * smoothstep(0, 25, sd_w)          # flatten the camp ground only: never push land out into the sound
     h = h * (1 - k) + flat * k
 
     # ------------- layers
@@ -256,8 +361,36 @@ def build_fields(land, marsh, swamp, sd_px, grid):
     muddy = smoothstep(60, 0, dmarsh_w) * (sd_w < 0)          # intertidal mud next to marsh
     marsh_l = np.clip(marsh_w * 1.2 + muddy * 0.8, 0, 1)
     sand = sand * (1 - marsh_l)
-    meadow = np.clip((n_mid - 0.35) * 3, 0, 1) * smoothstep(30, 120, din) * (1 - marsh_w)
     camp_open = smoothstep(75, 30, r + 18 * n_hi)
+    mclass = np.full(h.shape, -1, np.int8)
+    if real is not None:
+        # Maritime forest structure (LANDFIRE BpS 13610 reference condition, real_data.MARITIME_CLASSES): patches of
+        # shrub thicket (A), young closed (B), young open (C), old open (D) and old closed (E) live-oak forest in their
+        # reference shares, laid out by a smooth noise (patches ~0.3-3 ha), salt spray pushing the shore edge toward
+        # shrub and open stands. Dune grassland / sparse (BpS) on dry land is open ground.
+        import real_data as rd
+        bps_w = ndimage.map_coordinates(real["bps"].astype(np.float32), coords, order=0, mode="nearest").reshape(WX.shape)
+        dune = np.isin(bps_w, [k for k, v in rd.BPS_NAMES.items() if v in ("dune_grassland", "sparse", "barren")])
+        n_patch = fbm(WX.shape, np.random.default_rng(1361), 3, 55) + 0.5 * fbm(WX.shape, np.random.default_rng(1362), 2, 160)
+        spray = smoothstep(70, 10, din)
+        score = n_patch - 0.9 * spray
+        forest_cell = (sd_w > 4) & (marsh_w < 0.5) & (swamp_w < 0.5) & ~dune & (r > 60)
+        vals = score[forest_cell]
+        cuts = np.cumsum([c[1] for c in rd.MARITIME_CLASSES])[:-1]
+        order = ["A_early", "C_mid_open", "B_mid_closed", "D_late_open", "E_late_closed"]     # open -> closed
+        share = {c[0]: c[1] for c in rd.MARITIME_CLASSES}
+        qs = np.quantile(vals, np.cumsum([share[o] for o in order])[:-1]) if vals.size else []
+        idx = np.searchsorted(qs, score)                     # 0..4 in 'order'
+        names = [c[0] for c in rd.MARITIME_CLASSES]
+        lut = np.array([names.index(o) for o in order], np.int8)
+        mclass = np.where(forest_cell, lut[np.clip(idx, 0, 4)], -1).astype(np.int8)
+        openness = np.select([mclass == 0, mclass == 2, mclass == 3], [0.85, 0.65, 0.35], 0.0)
+        openness = ndimage.gaussian_filter(openness, 1.2)
+        dune_f = ndimage.gaussian_filter(dune.astype(np.float32), 1.0) * (sd_w > 0)
+        meadow = np.maximum(openness, 0.8 * dune_f) * (1 - marsh_w)
+        del cuts
+    else:
+        meadow = np.clip((n_mid - 0.35) * 3, 0, 1) * smoothstep(30, 120, din) * (1 - marsh_w)
     grass = np.clip(np.maximum(meadow * 0.8, camp_open), 0, 1) * (1 - sand) * (1 - marsh_l)
     forest = np.clip(1 - sand - marsh_l - grass, 0, 1)
     s = sand + marsh_l + forest + grass + 1e-6
@@ -266,7 +399,7 @@ def build_fields(land, marsh, swamp, sd_px, grid):
     # scatter suitability for the forest pass (exported as masks)
     upland = (sd_w > 8) & (marsh_w < 0.3) & (h > 0.8)
     fields = dict(h=h, layers=layers, sd=sd_w, marsh=marsh_w, dmarsh=dmarsh_w, upland=upland, swamp=swamp_w,
-                  WX=WX, WY=WY, camp_h=camp_h, r=r)
+                  WX=WX, WY=WY, camp_h=camp_h, r=r, mclass=mclass)
     return fields
 
 
@@ -461,7 +594,14 @@ def preview_map(f):
 
 
 def main(export_fbx=True):
-    land, marsh, swamp, sd_px = classify()
+    global CAMP_PX
+    real = None
+    if SOURCE == "real":
+        import real_data as rd
+        CAMP_PX = rd.CAMP_PX
+        land, marsh, swamp, sd_px, real = classify_real()
+    else:
+        land, marsh, swamp, sd_px = classify()
     Hm, Wm = land.shape
     # world extent of the map, snapped to tiles
     x0 = (0 - CAMP_PX[0]) * M_PER_PX
@@ -474,14 +614,14 @@ def main(export_fbx=True):
     y1 = math.ceil(y1 / TILE) * TILE
     step = TILE / LOD_N[0]
     grid = dict(x0=x0, x1=x1, y0=y0, y1=y1, step=step)
-    f = build_fields(land, marsh, swamp, sd_px, grid)
+    f = build_fields(land, marsh, swamp, sd_px, grid, real)
     print("grid", f["h"].shape, "camp ground %.2f m above sea" % f["camp_h"], "h range", float(f["h"].min()), float(f["h"].max()))
     save_masks(f, grid)
     preview_map(f)
     np.savez_compressed(os.path.join(OUT_MASK, "fields.npz"), h=f["h"].astype(np.float32),
                         layers=(f["layers"] * 255).astype(np.uint8), sd=f["sd"].astype(np.float32),
                         dmarsh=f["dmarsh"].astype(np.float32), upland=f["upland"], swamp=f["swamp"].astype(np.float16), camp_h=f["camp_h"],
-                        x0=x0, y0=y0, step=step)
+                        x0=x0, y0=y0, step=step, mclass=f["mclass"], source=SOURCE)
     if not export_fbx:
         return
     import bpy  # noqa: F401

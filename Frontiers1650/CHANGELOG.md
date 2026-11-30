@@ -878,3 +878,20 @@ neb: "if we're being realistic, you wouldn't even have a fire in the daytime. It
 - `Tools/preview_fire_shaders.py`: a numpy port of both shaders; `SourceArt/FX/fire_shader_preview.png` (coal bed hot / morning / cooling / cold; log char 0-1 hot and cold). It is a flat preview, not an engine render.
 - `python3 Tools/static_check.py`: 0 errors, 0 warnings. **Not compiled.**
 
+
+## 0.3.24-dev — 2026-11-30 — the island from survey data; the settlers' woodlot (cloud, not imported)
+neb: "I also see that the forest is still really dense, and I want you to look up real vegetation maps and elevation maps to fit the terrain better."
+- **Sources** (all US federal, public domain; fetch and cache in `SourceArt/Island/Tools/real_data.py`, data in `SourceArt/Island/Ref/real/`):
+  - USGS 3DEP lidar bare-earth DEM, resampled to 7 m;
+  - US Fish & Wildlife Service National Wetlands Inventory (NWI);
+  - LANDFIRE 2016 Biophysical Settings (the pre-European reference vegetation) and the USFS model description for BpS 13610, Central Atlantic Coastal Plain Maritime Forest.
+- **Island shape and heights** (`gen_island.py`, `F1650_TERRAIN=real`, the default; `=map` still builds the old traced island):
+  - Land = NWI wetland, or upland above 0.3 m in the lidar. Only the north end and the Wanchese end are upland; the middle and south are estuarine marsh cut by tidal guts, with freshwater swamp forest patches. Surface: mud/marsh 7.59 km², forest floor 5.21, grass 0.83, sand 0.39.
+  - Modern works removed: road embankments and ditches (morphological filter on the flats), causeways, the airport, spoil islets, the Pirate's Cove canals (returned to marsh). North shore grown ~100 m (real) for the erosion since 1650.
+  - The camp moved 300 m (real) south of the Fort Raleigh earthwork so the settlement has land before the sound. Camp ground is 3.68 m above sea (was 2.97), so sea level is ~-368 cm in UE. Shore from the camp: ~248 m north, ~100 m east.
+- **Forest structure** (`gen_scatter.py`): the upland is laid out in the five BpS 13610 classes by their reference shares (A shrub thicket 7 %, B young closed 22 %, C young open 7 %, D old open 13 %, E old closed 51 %). Closed stands have no herb layer and shrubs only at their edges; thickets and open stands carry the yaupon, wax myrtle and grass. Swamp forest from NWI forested/shrub wetland. Canopy cover measured on the result (target -> got): A 0.10 -> 0.07, B 0.70 -> 0.59, C 0.25 -> 0.28, D 0.50 -> 0.50, E 0.90 -> 0.85.
+- **The settlers' woodlot.** The data alone left the woods round the camp as dense as before (closed live-oak forest is what BpS 13610 says grew there). A camp with a palisade, framed houses and a fire going all day would have cut the nearest woods first, so within ~110 m of the camp 78 % of trees are felled, fading out by ~175 m with an irregular edge. Pine, cedar, cypress and oak are cut first; crooked live oaks are spared more often. Each felled tree leaves a stump. Deadwood is gathered for the fire (fallen logs and branches -85 %), and grazing keeps the cut-over ground in grass with scattered shrubs. Within 150 m of the camp: trees 1,060 -> 586, shrubs and ferns 1,390 -> 539, stumps 21 -> 418, grass clumps 618 -> 2,068.
+- **Creek** (`gen_creek.py`): re-routed down the real drainage gut the lidar shows south of the camp to the west-shore marsh. 497 m, 13 chunks, cuts tiles 01_11, 01_12 and 02_12.
+- **Instances:** 1,153,715 in all (was 992,815): the much larger marsh adds Spartina and needlerush; the outer marsh spacing went from 3.6 to 4.6 m to hold the count. Canopy trees 95.3k.
+- Previews: `SourceArt/Island/Previews/island_before_after_real_data.jpg`, `camp_crowns_before_after.jpg` (crowns from above, 500 m round the camp: before / real data / with the woodlot), `real_data_overview.jpg`.
+- **Not imported or seen in engine yet.** The PC needs `reimport_island_v2.build()`, then `build_settlement` and `place_props` again (the ground under the camp moved).

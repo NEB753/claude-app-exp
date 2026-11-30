@@ -39,7 +39,7 @@ OUT = os.path.join(gi.OUT_MASK, "Scatter", "Outer")
 CELL_M = 800.0
 DETAIL_RADIUS = 1300.0      # gen_scatter / gen_deadfall inner radius
 LITTER_INNER = 350.0        # gen_litter radius
-MARSH_SPACING = 3.6         # gen_scatter uses 2.2 m; the southern marshes are huge, so bigger clumps further apart
+MARSH_SPACING = 4.6         # gen_scatter uses 2.2 m; since 0.3.24 (real marsh, ~7.6 km2 of it) clumps are 4.6 m apart out here
 LITTER_SPACING = 6.0
 # set: (cull start, cull end) in cm, collision, the same values import_buildings / import_island / import_litter use
 CULL = {
@@ -99,8 +99,14 @@ def main():
         idx = (np.cumsum(W, -1) < rng.random(len(X))[:, None]).sum(-1)
         return X, Y, idx
 
+    REAL = "mclass" in d.files and str(d["source"]) == "real"
+    if REAL:
+        # the real-data rules (gen_scatter.real_vegetation), understory and ground cover only, beyond the radius
+        import gen_scatter as gs
+        gs.real_vegetation(d, sample, lambda spacing, region=None: grid(spacing, DETAIL_RADIUS), emit, pick, F, N, rng,
+                           canopy=False)
     # ---------------- understory (gen_scatter rules)
-    X, Y = grid(4.5, DETAIL_RADIUS)
+    X, Y = grid(4.5, DETAIL_RADIUS) if not REAL else (np.zeros(0), np.zeros(0))
     f, g, sw, s = sample(L[..., 2], X, Y), sample(L[..., 1], X, Y), sample(swamp, X, Y), sample(sd, X, Y)
     p = (np.clip(f, 0, 1) * 0.32 + np.clip(g, 0, 1) * 0.04 * (s > 3)) * (s > 3)
     p = np.clip(p * clump("shrub_big", "shrub_small", X, Y, 1.0, 0.05)
@@ -118,7 +124,7 @@ def main():
         emit(name, Xk[idx == i], Yk[idx == i], 0.7, 1.25, 0.05)
 
     # ---------------- ground cover
-    X, Y = grid(3.0, DETAIL_RADIUS)
+    X, Y = grid(3.0, DETAIL_RADIUS) if not REAL else (np.zeros(0), np.zeros(0))
     f, g, sa, op = (sample(L[..., k], X, Y) for k in range(4))
     sw, s = sample(swamp, X, Y), sample(sd, X, Y)
     fern_c = clump("fern_big", "fern_small", X, Y, 1.3, 0.0)
@@ -178,6 +184,8 @@ def main():
         for nm in names:
             p_ = os.path.join(gi.OUT_MASK, "Scatter", nm + ".csv")
             a = np.loadtxt(p_, delimiter=",", skiprows=1, ndmin=2)
+            if a.size == 0:
+                continue
             pts.append(np.stack([a[:, 0] / 100.0, -a[:, 1] / 100.0], -1))
             kinds += [kind] * len(a)
     dist, idx = cKDTree(np.vstack(pts)).query(np.stack([X, Y], -1))

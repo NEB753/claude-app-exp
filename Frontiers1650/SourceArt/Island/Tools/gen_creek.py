@@ -1,6 +1,7 @@
 """
-A small blackwater creek ("branch") for the Roanoke Island level: a seep spring on the flat ground east-southeast of the
-fort, meandering ~330 m south-west down to the salt marsh, where it becomes a tidal creek.
+A small blackwater creek ("branch") for the Roanoke Island level: a seep spring ~190 m south-south-east of the camp,
+in the head of the real drainage gut the lidar shows there, meandering ~450 m south-west down to the west-shore salt
+marsh, where it becomes a tidal creek.
 
 Why a separate mesh: the terrain grid is 6.4 m, far too coarse for a 1-3 m wide channel. The creek corridor (the
 6.4 m terrain cells the channel touches, plus one ring) is cut out of the LOD0 terrain tiles and replaced by its own
@@ -51,9 +52,11 @@ SCATTER_CREEK = os.path.join(SCATTER, "Creek")
 for d_ in (OUT_CREEK, SCATTER_CREEK):
     os.makedirs(d_, exist_ok=True)
 
-# Course through the low flat ground (Blender metres, +Y north, camp = origin); the last point is in the marsh.
-CONTROL = [(312, -146), (276, -168), (244, -198), (224, -228), (192, -240), (160, -262), (140, -290), (108, -302),
-           (82, -322), (58, -342), (44, -352)]
+# Course (Blender metres, +Y north, camp = origin); the last point is in the marsh. Since 0.3.24 it follows the real
+# drainage gut in the USGS 3DEP lidar south of the camp (least-cost path through the low ground from its head to the
+# west-shore marsh, smoothed, every ~32 m), not an invented line.
+CONTROL = [(64, -178), (58, -209), (48, -240), (29, -266), (10, -291), (1, -322), (0, -354), (0, -386), (-3, -418),
+           (-22, -444), (-45, -467), (-67, -490), (-90, -513), (-113, -535), (-136, -558)]
 SUB = [16, 8, 4, 2]          # creek mesh subdivisions per 6.4 m terrain cell for LOD0..3 (0.4 / 0.8 / 1.6 / 3.2 m)
 CHUNK_M = 40.0               # chunk length along the creek
 SEED = 1650
