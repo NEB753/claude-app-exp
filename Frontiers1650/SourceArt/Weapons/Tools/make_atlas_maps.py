@@ -21,6 +21,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEX = os.path.normpath(os.path.join(HERE, "..", "Textures"))
 
 
+# gen_guns.CELLS["walnut"] (a thin sliver of the warm board) with a margin for mips: gun stocks, rods, bench tops
+WALNUT = (0.0200, 0.2390, 0.2140, 0.2515)
+WALNUT_RGB = np.array([0.36, 0.23, 0.13])     # oiled walnut, sRGB 0-1 (~ #5C3A21)
+
+
+def oiled_walnut(d, sc):
+    """The sliver came out blond and blotchy on a stock (its tone wanders along the board). Pull it to an even oiled
+    walnut: keep the fine grain (70%), replace the slow tone changes along the grain with one walnut colour."""
+    H, W = d.shape[:2]
+    r0, r1, c0, c1 = int(WALNUT[1] * H), int(WALNUT[3] * H), int(WALNUT[0] * W), int(WALNUT[2] * W)
+    reg = d[r0:r1, c0:c1].astype(np.float32)
+    lin = reg ** 2.2
+    slow = ndimage.gaussian_filter(lin, (2 * sc, 40 * sc, 0))
+    grain = np.clip(lin / np.maximum(slow, 1e-4), 0.4, 2.2) ** 0.7
+    out = np.clip((WALNUT_RGB ** 2.2)[None, None, :] * grain, 0, 1) ** (1 / 2.2)
+    d = d.copy()
+    d[r0:r1, c0:c1] = out
+    return d
+
+
 def maps(src_name, tag):
     src = np.asarray(Image.open(os.path.join(TEX, src_name)).convert("RGB")).astype(np.float32) / 255.0
     sc = src.shape[0] / 4096.0                       # blur radii are tuned at 4K
@@ -40,6 +60,7 @@ def maps(src_name, tag):
     n = np.dstack([-gx * k, gy * k, np.ones_like(h)])   # OpenGL green (up); the UE import flips it
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     nimg = ((n * 0.5 + 0.5) * 255).astype(np.uint8)
+    d = oiled_walnut(d, sc)
     dimg = (d * 255).astype(np.uint8)
     Image.fromarray(dimg).save(os.path.join(TEX, "T_NebAtlas_D_%s.png" % tag))
     Image.fromarray(nimg).save(os.path.join(TEX, "T_NebAtlas_N_%s.png" % tag))
