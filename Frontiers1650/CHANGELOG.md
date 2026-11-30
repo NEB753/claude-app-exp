@@ -676,3 +676,15 @@ neb: "convert all the foliage to foliage assets. Same thing with the stones."
   No flicker seen. House floors weren't checked (the camera spot landed outside).
 - **Shot tooling:** `f1650.Fly` shots need about 45 s of settle now; the first coast run captured the camp before the fly command ran.
 
+
+## 0.3.19-dev — 2026-11-30 — instance data out of the map (cloud, uncompiled)
+The island map reached 104,756,059 bytes after the 0.3.14 re-import (GitHub's hard limit is 104,857,600), because all
+~657k instance transforms were saved in it. Any further level save would have made the branch unpushable.
+- `AFrontiersInstanceField.bInstancesFromCache` (default on): the HISM components are transient and built at level
+  load (`PostRegisterAllComponents`, editor, PIE and game) from `Content/Data/Instances/<Level>_<Actor>.f1si`
+  (zlib; per component: set name, near/far, actor-space location/rotation/scale). `Rebuild` writes the file. Content/Data
+  is already staged as non-UFS, like the surface map. Not built during cooking. Pickup/chop matching, saved "taken"
+  instances, clearing and the near/far split work as before.
+- `WriteCacheFromComponents` (CallInEditor) moves an already-built field to the cache without re-reading CSVs;
+  `Content/Python/cache_instances.py` does it for every field and saves the level.
+- Cost: one file read plus the HISM tree builds at load, every load (measure on the PC and on Quest).

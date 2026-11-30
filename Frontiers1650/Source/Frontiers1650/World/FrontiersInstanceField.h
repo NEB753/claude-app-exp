@@ -143,6 +143,26 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Batching", meta = (ClampMin = "0"))
 	int32 TreeInstancesPerLeaf = 0;
 
+	/**
+	 * Build the instance components at load from Content/Data/Instances/<CacheName>.f1si (written by Rebuild) instead of
+	 * saving them in the map. The components are transient, so the map stays small: with every instance saved in it the
+	 * island map reached 104.8 MB, at GitHub's 100 MB file limit (2026-11-30). Costs one file read and the HISM tree
+	 * builds at level load. Off = the old behaviour (components saved in the map).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Cache")
+	bool bInstancesFromCache = true;
+
+	/** File name of this field's cache (set by the first Rebuild / WriteCacheFromComponents: <Level>_<ActorName>). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Instances|Cache")
+	FString CacheName;
+
+	/**
+	 * Writes the cache from the components as they are now (no CSV re-read, nothing moves) and swaps them for transient
+	 * ones built from it. Use once on a map saved before the cache existed, then save the level. Returns the instances.
+	 */
+	UFUNCTION(CallInEditor, BlueprintCallable, Category = "Instances|Cache")
+	int32 WriteCacheFromComponents();
+
 	/** Clears and rebuilds every set from its CSV. Returns the total instance count. */
 	UFUNCTION(CallInEditor, BlueprintCallable, Category = "Instances")
 	int32 Rebuild();
@@ -170,6 +190,8 @@ public:
 	// IFrontiersSaveable
 	virtual void PostRestoreFromSave() override;
 
+	virtual void PostRegisterAllComponents() override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -196,8 +218,21 @@ private:
 	void RestoreInstance(const FFrontiersTakenInstance& T);
 
 
-	UPROPERTY()
+	UPROPERTY(Transient)
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Built;
+
+	struct FCacheEntry
+	{
+		FName Set;
+		bool bNear = false;
+		TArray<FTransform> Xf; // actor space
+	};
+	UHierarchicalInstancedStaticMeshComponent* MakeComponent(const FFrontiersInstanceSet& Set, const TArray<FTransform>& List, bool bNear, bool bWorldSpace);
+	FString GetCachePath() const;
+	bool WriteCache(const TArray<FCacheEntry>& Entries);
+	/** Builds the components from the cache file. INDEX_NONE if there is no valid cache. */
+	int32 BuildFromCache();
+	void RemoveHismComponents();
 
 	static bool LoadCsv(const FString& Path, TArray<FTransform>& Out);
 };

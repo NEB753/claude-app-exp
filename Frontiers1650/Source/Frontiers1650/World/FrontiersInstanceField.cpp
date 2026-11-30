@@ -14,6 +14,12 @@
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/Compression.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
+#include "Engine/Level.h"
+#include "Misc/PackageName.h"
+#include "Misc/CoreMisc.h"
 
 namespace
 {
@@ -87,15 +93,7 @@ bool AFrontiersInstanceField::LoadCsv(const FString& InPath, TArray<FTransform>&
 
 int32 AFrontiersInstanceField::Rebuild()
 {
-	for (UHierarchicalInstancedStaticMeshComponent* H : Built)
-	{
-		if (H)
-		{
-			RemoveInstanceComponent(H);
-			H->DestroyComponent();
-		}
-	}
-	Built.Reset();
+	RemoveHismComponents();
 
 	// Clear zones: tagged actors' local boxes (grown by ClearMargin in X/Y), tested in each actor's local space.
 	struct FZone { FTransform Xf; FBox Local; FBox2D World; };
@@ -165,6 +163,7 @@ int32 AFrontiersInstanceField::Rebuild()
 	int32 TotalCleared = 0;
 
 	int32 Total = 0;
+	TArray<FCacheEntry> CacheOut;
 	for (FFrontiersInstanceSet& Set : Sets)
 	{
 		ApplyFoliageType(Set);
@@ -192,72 +191,27 @@ int32 AFrontiersInstanceField::Rebuild()
 		{
 			(FVector2D::DistSquared(FVector2D(X.GetLocation()), Centre) <= R2 ? Near : Far).Add(X);
 		}
-		auto Make = [&](const TArray<FTransform>& List, bool bNear)
+		const FTransform ActorXf = GetActorTransform();
+		for (int32 Pass = 0; Pass < 2; ++Pass)
 		{
-			if (List.Num() == 0) return;
-			const FName CompName = MakeUniqueObjectName(this, UHierarchicalInstancedStaticMeshComponent::StaticClass(),
-				*FString::Printf(TEXT("HISM_%s_%s"), *Set.Name.ToString(), bNear ? TEXT("Near") : TEXT("Far")));
-			UHierarchicalInstancedStaticMeshComponent* H = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, CompName, RF_Transactional);
-			H->CreationMethod = EComponentCreationMethod::Instance;
-			// Near: static, baked shadows, a tiny per-instance lightmap. Far: movable, so Lightmass ignores it entirely
-			// and it is lit by the volumetric lightmap (ForceVolumetric is not honoured by instanced components:
-			// the 2026-11-29 bake still gave them full lightmaps and ran >30 min).
-			H->SetMobility(bNear ? EComponentMobility::Static : EComponentMobility::Movable);
-			H->SetupAttachment(GetRootComponent());
-			if (bNear)
+			const TArray<FTransform>& List = Pass == 0 ? Near : Far;
+			if (List.Num() == 0)
 			{
-				H->bOverrideLightMapRes = true;
-				H->OverriddenLightMapRes = NearLightmapRes;
+				continue;
 			}
-			H->SetStaticMesh(Set.Mesh);
-			if (const UFoliageType_InstancedStaticMesh* FT = Set.FoliageType)
+			MakeComponent(Set, List, Pass == 0, /*bWorldSpace*/ true);
+			if (bInstancesFromCache)
 			{
-				for (int32 m = 0; m < FT->OverrideMaterials.Num(); ++m)
+				FCacheEntry& E = CacheOut.AddDefaulted_GetRef();
+				E.Set = Set.Name;
+				E.bNear = Pass == 0;
+				E.Xf.Reserve(List.Num());
+				for (const FTransform& X : List)
 				{
-					if (FT->OverrideMaterials[m])
-					{
-						H->SetMaterial(m, FT->OverrideMaterials[m]);
-					}
+					E.Xf.Add(X.GetRelativeTransform(ActorXf));
 				}
-				H->bReceivesDecals = FT->bReceivesDecals != 0;
 			}
-			// Leaf size is MinVertsToSplitNode / LOD0 verts (engine); raise the cvar while this component builds its tree.
-			const int32 PerLeaf = Set.InstancesPerLeaf > 0 ? Set.InstancesPerLeaf : (Set.bCollision ? TreeInstancesPerLeaf : 0);
-			IConsoleVariable* SplitVar = IConsoleManager::Get().FindConsoleVariable(TEXT("foliage.MinVertsToSplitNode"));
-			const int32 OldSplit = SplitVar ? SplitVar->GetInt() : 0;
-			if (PerLeaf > 0 && SplitVar && Set.Mesh->GetRenderData() && Set.Mesh->GetRenderData()->LODResources.Num() > 0)
-			{
-				const int32 Verts = Set.Mesh->GetRenderData()->LODResources[0].GetNumVertices();
-				SplitVar->Set(FMath::Max(OldSplit, Verts * PerLeaf), ECVF_SetByCode);
-			}
-			H->SetCullDistances(FMath::RoundToInt(Set.CullStart), FMath::RoundToInt(Set.CullEnd));
-			// Whole-component distance cull: a set split into map cells (gen_outer.py) skips every cell whose bounds are
-			// farther than CullEnd, so it costs no draw and no GPU culling until the player is near. Island-wide sets
-			// have bounds around the camp, so this never removes them.
-			if (Set.CullEnd > 0.f)
-			{
-				H->SetCullDistance(Set.CullEnd);
-			}
-			H->SetCollisionEnabled(Set.bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
-			if (Set.bCollision)
-			{
-				H->SetCollisionProfileName(TEXT("BlockAll"));
-			}
-			H->SetCanEverAffectNavigation(Set.bCollision);
-			H->SetCastShadow(Set.bCastShadow && bNear);
-			H->bAffectDistanceFieldLighting = false;
-			AddInstanceComponent(H);
-			H->RegisterComponent();
-			H->AddInstances(List, /*bShouldReturnIndices*/ false, /*bWorldSpace*/ true);
-			H->BuildTreeIfOutdated(/*Async*/ false, /*ForceUpdate*/ true);
-			if (SplitVar && SplitVar->GetInt() != OldSplit)
-			{
-				SplitVar->Set(OldSplit, ECVF_SetByCode);
-			}
-			Built.Add(H);
-		};
-		Make(Near, true);
-		Make(Far, false);
+		}
 		Total += Xforms.Num();
 		UE_LOG(LogTemp, Log, TEXT("InstanceField: %s -> %d instances (%d near, %d far)"), *Set.Name.ToString(), Xforms.Num(), Near.Num(), Far.Num());
 
@@ -266,7 +220,317 @@ int32 AFrontiersInstanceField::Rebuild()
 	{
 		UE_LOG(LogTemp, Log, TEXT("InstanceField: %d clear zones removed %d instances"), Zones.Num(), TotalCleared);
 	}
+	if (bInstancesFromCache)
+	{
+		WriteCache(CacheOut);
+	}
 	return Total;
+}
+
+UHierarchicalInstancedStaticMeshComponent* AFrontiersInstanceField::MakeComponent(const FFrontiersInstanceSet& Set,
+	const TArray<FTransform>& List, bool bNear, bool bWorldSpace)
+{
+	if (List.Num() == 0) return nullptr;
+	const FName CompName = MakeUniqueObjectName(this, UHierarchicalInstancedStaticMeshComponent::StaticClass(),
+		*FString::Printf(TEXT("HISM_%s_%s"), *Set.Name.ToString(), bNear ? TEXT("Near") : TEXT("Far")));
+	UHierarchicalInstancedStaticMeshComponent* H = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, CompName,
+		bInstancesFromCache ? RF_Transient : RF_Transactional);
+	H->CreationMethod = EComponentCreationMethod::Instance;
+	// Near: static, baked shadows, a tiny per-instance lightmap. Far: movable, so Lightmass ignores it entirely
+	// and it is lit by the volumetric lightmap (ForceVolumetric is not honoured by instanced components:
+	// the 2026-11-29 bake still gave them full lightmaps and ran >30 min).
+	H->SetMobility(bNear ? EComponentMobility::Static : EComponentMobility::Movable);
+	H->SetupAttachment(GetRootComponent());
+	if (bNear)
+	{
+		H->bOverrideLightMapRes = true;
+		H->OverriddenLightMapRes = NearLightmapRes;
+	}
+	H->SetStaticMesh(Set.Mesh);
+	if (const UFoliageType_InstancedStaticMesh* FT = Set.FoliageType)
+	{
+		for (int32 m = 0; m < FT->OverrideMaterials.Num(); ++m)
+		{
+			if (FT->OverrideMaterials[m])
+			{
+				H->SetMaterial(m, FT->OverrideMaterials[m]);
+			}
+		}
+		H->bReceivesDecals = FT->bReceivesDecals != 0;
+	}
+	// Leaf size is MinVertsToSplitNode / LOD0 verts (engine); raise the cvar while this component builds its tree.
+	const int32 PerLeaf = Set.InstancesPerLeaf > 0 ? Set.InstancesPerLeaf : (Set.bCollision ? TreeInstancesPerLeaf : 0);
+	IConsoleVariable* SplitVar = IConsoleManager::Get().FindConsoleVariable(TEXT("foliage.MinVertsToSplitNode"));
+	const int32 OldSplit = SplitVar ? SplitVar->GetInt() : 0;
+	if (PerLeaf > 0 && SplitVar && Set.Mesh->GetRenderData() && Set.Mesh->GetRenderData()->LODResources.Num() > 0)
+	{
+		const int32 Verts = Set.Mesh->GetRenderData()->LODResources[0].GetNumVertices();
+		SplitVar->Set(FMath::Max(OldSplit, Verts * PerLeaf), ECVF_SetByCode);
+	}
+	H->SetCullDistances(FMath::RoundToInt(Set.CullStart), FMath::RoundToInt(Set.CullEnd));
+	// Whole-component distance cull: a set split into map cells (gen_outer.py) skips every cell whose bounds are
+	// farther than CullEnd, so it costs no draw and no GPU culling until the player is near. Island-wide sets
+	// have bounds around the camp, so this never removes them.
+	if (Set.CullEnd > 0.f)
+	{
+		H->SetCullDistance(Set.CullEnd);
+	}
+	H->SetCollisionEnabled(Set.bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	if (Set.bCollision)
+	{
+		H->SetCollisionProfileName(TEXT("BlockAll"));
+	}
+	H->SetCanEverAffectNavigation(Set.bCollision);
+	H->SetCastShadow(Set.bCastShadow && bNear);
+	H->bAffectDistanceFieldLighting = false;
+	AddInstanceComponent(H);
+	H->RegisterComponent();
+	H->AddInstances(List, /*bShouldReturnIndices*/ false, bWorldSpace);
+	H->BuildTreeIfOutdated(/*Async*/ false, /*ForceUpdate*/ true);
+	if (SplitVar && SplitVar->GetInt() != OldSplit)
+	{
+		SplitVar->Set(OldSplit, ECVF_SetByCode);
+	}
+	Built.Add(H);
+	return H;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Instance cache: the components are transient and rebuilt at load from Content/Data/Instances/<CacheName>.f1si,
+// so the ~650k island instances are not saved in the map (it had reached GitHub's 100 MB file limit).
+// File: 'F1SI', version, raw size, compressed size, zlib( int32 entries; per entry: FString set, uint8 near,
+// int32 n, n x (FVector3f location, FQuat4f rotation, FVector3f scale) in actor space ).
+// ---------------------------------------------------------------------------------------------
+
+namespace
+{
+	constexpr uint32 CacheMagic = 0x49533146; // "F1SI" little-endian
+	constexpr int32 CacheVersion = 1;
+}
+
+FString AFrontiersInstanceField::GetCachePath() const
+{
+	return FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/Instances"), CacheName + TEXT(".f1si"));
+}
+
+bool AFrontiersInstanceField::WriteCache(const TArray<FCacheEntry>& Entries)
+{
+	if (CacheName.IsEmpty())
+	{
+		const ULevel* Level = GetLevel();
+		const FString LevelName = Level && Level->GetOutermost() ? FPackageName::GetShortName(Level->GetOutermost()->GetName()) : TEXT("Level");
+		CacheName = LevelName + TEXT("_") + GetName();
+	}
+	TArray<uint8> Raw;
+	FMemoryWriter W(Raw);
+	int32 Num = Entries.Num();
+	W << Num;
+	for (const FCacheEntry& E : Entries)
+	{
+		FString Name = E.Set.ToString();
+		uint8 bNear = E.bNear ? 1 : 0;
+		int32 N = E.Xf.Num();
+		W << Name << bNear << N;
+		for (const FTransform& X : E.Xf)
+		{
+			FVector3f L(X.GetLocation());
+			FQuat4f Q(X.GetRotation());
+			FVector3f S(X.GetScale3D());
+			W << L << Q << S;
+		}
+	}
+	int32 ZBytes = FCompression::CompressMemoryBound(NAME_Zlib, Raw.Num());
+	TArray<uint8> File;
+	const int32 Header = 16;
+	File.SetNumUninitialized(Header + ZBytes);
+	if (!FCompression::CompressMemory(NAME_Zlib, File.GetData() + Header, ZBytes, Raw.GetData(), Raw.Num()))
+	{
+		UE_LOG(LogTemp, Error, TEXT("InstanceField %s: cache compression failed"), *GetName());
+		return false;
+	}
+	File.SetNum(Header + ZBytes);
+	const int32 RawBytes = Raw.Num();
+	FMemory::Memcpy(File.GetData() + 0, &CacheMagic, 4);
+	FMemory::Memcpy(File.GetData() + 4, &CacheVersion, 4);
+	FMemory::Memcpy(File.GetData() + 8, &RawBytes, 4);
+	FMemory::Memcpy(File.GetData() + 12, &ZBytes, 4);
+	const FString Path = GetCachePath();
+	if (!FFileHelper::SaveArrayToFile(File, *Path))
+	{
+		UE_LOG(LogTemp, Error, TEXT("InstanceField %s: cannot write %s"), *GetName(), *Path);
+		return false;
+	}
+	UE_LOG(LogTemp, Log, TEXT("InstanceField %s: cache %s (%d components, %.1f MB)"), *GetName(), *Path, Num, File.Num() / 1048576.f);
+	return true;
+}
+
+int32 AFrontiersInstanceField::BuildFromCache()
+{
+	TArray<uint8> File;
+	const FString Path = GetCachePath();
+	if (CacheName.IsEmpty() || !FFileHelper::LoadFileToArray(File, *Path, FILEREAD_Silent) || File.Num() < 16)
+	{
+		return INDEX_NONE;
+	}
+	uint32 Magic = 0;
+	int32 Version = 0, RawBytes = 0, ZBytes = 0;
+	FMemory::Memcpy(&Magic, File.GetData() + 0, 4);
+	FMemory::Memcpy(&Version, File.GetData() + 4, 4);
+	FMemory::Memcpy(&RawBytes, File.GetData() + 8, 4);
+	FMemory::Memcpy(&ZBytes, File.GetData() + 12, 4);
+	if (Magic != CacheMagic || Version != CacheVersion || RawBytes <= 0 || ZBytes <= 0 || 16 + ZBytes > File.Num())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("InstanceField %s: %s is not a valid cache"), *GetName(), *Path);
+		return INDEX_NONE;
+	}
+	TArray<uint8> Raw;
+	Raw.SetNumUninitialized(RawBytes);
+	if (!FCompression::UncompressMemory(NAME_Zlib, Raw.GetData(), RawBytes, File.GetData() + 16, ZBytes))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("InstanceField %s: %s failed to decompress"), *GetName(), *Path);
+		return INDEX_NONE;
+	}
+	FMemoryReader R(Raw);
+	int32 Num = 0;
+	R << Num;
+	int32 Total = 0;
+	TArray<FTransform> List;
+	for (int32 e = 0; e < Num && !R.IsError(); ++e)
+	{
+		FString Name;
+		uint8 bNear = 0;
+		int32 N = 0;
+		R << Name << bNear << N;
+		if (N < 0 || R.IsError())
+		{
+			break;
+		}
+		List.Reset(N);
+		for (int32 i = 0; i < N; ++i)
+		{
+			FVector3f L;
+			FQuat4f Q;
+			FVector3f S;
+			R << L << Q << S;
+			List.Add(FTransform(FQuat(Q), FVector(L), FVector(S)));
+		}
+		FFrontiersInstanceSet* Set = Sets.FindByPredicate([&Name](const FFrontiersInstanceSet& X) { return X.Name.ToString() == Name; });
+		if (!Set || !Set->Mesh)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("InstanceField %s: cache set %s has no matching set/mesh; skipped"), *GetName(), *Name);
+			continue;
+		}
+		ApplyFoliageType(*Set);
+		MakeComponent(*Set, List, bNear != 0, /*bWorldSpace*/ false);
+		Total += N;
+	}
+	return Total;
+}
+
+void AFrontiersInstanceField::RemoveHismComponents()
+{
+	TArray<UHierarchicalInstancedStaticMeshComponent*> Old;
+	GetComponents(Old);
+	for (UHierarchicalInstancedStaticMeshComponent* H : Old)
+	{
+		if (H && H->GetName().StartsWith(TEXT("HISM_")))
+		{
+			RemoveInstanceComponent(H);
+			H->DestroyComponent();
+		}
+	}
+	Built.Reset();
+}
+
+int32 AFrontiersInstanceField::WriteCacheFromComponents()
+{
+	TArray<UHierarchicalInstancedStaticMeshComponent*> Comps;
+	GetComponents(Comps);
+	TArray<FCacheEntry> Entries;
+	int32 Total = 0;
+	for (UHierarchicalInstancedStaticMeshComponent* H : Comps)
+	{
+		if (!H || !H->GetName().StartsWith(TEXT("HISM_")) || !H->GetStaticMesh())
+		{
+			continue;
+		}
+		// HISM_<Set>_<Near|Far>[_N]: the longest set name that prefixes it and uses the same mesh
+		const FString CName = H->GetName();
+		const FFrontiersInstanceSet* Best = nullptr;
+		for (const FFrontiersInstanceSet& S : Sets)
+		{
+			const FString Prefix = TEXT("HISM_") + S.Name.ToString() + TEXT("_");
+			if (S.Mesh == H->GetStaticMesh() && CName.StartsWith(Prefix) && (!Best || S.Name.ToString().Len() > Best->Name.ToString().Len()))
+			{
+				Best = &S;
+			}
+		}
+		if (!Best)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("InstanceField %s: %s matches no set; not cached"), *GetName(), *CName);
+			continue;
+		}
+		FCacheEntry& E = Entries.AddDefaulted_GetRef();
+		E.Set = Best->Name;
+		E.bNear = H->Mobility == EComponentMobility::Static;
+		const int32 N = H->GetInstanceCount();
+		E.Xf.Reserve(N);
+		for (int32 i = 0; i < N; ++i)
+		{
+			FTransform T;
+			H->GetInstanceTransform(i, T, /*bWorldSpace*/ false);
+			// instance transforms are component-relative; components sit at the actor origin (SetupAttachment, no offset)
+			E.Xf.Add(T * H->GetRelativeTransform());
+		}
+		Total += N;
+	}
+	if (Entries.Num() == 0 || !WriteCache(Entries))
+	{
+		return 0;
+	}
+	bInstancesFromCache = true;
+	// Swap the saved components for transient ones built from the file just written, so the next level save drops them.
+	RemoveHismComponents();
+	const int32 Rebuilt = BuildFromCache();
+	UE_LOG(LogTemp, Log, TEXT("InstanceField %s: %d instances cached, %d rebuilt from the cache"), *GetName(), Total, Rebuilt);
+	MarkPackageDirty();
+	return Rebuilt;
+}
+
+void AFrontiersInstanceField::PostRegisterAllComponents()
+{
+	Super::PostRegisterAllComponents();
+	if (IsTemplate() || !GetWorld() || IsRunningCookCommandlet())
+	{
+		return;
+	}
+	// Already built for this load (components re-register on every edit in the editor).
+	if (Built.Num() > 0 && Built[0] && Built[0]->IsRegistered())
+	{
+		return;
+	}
+	if (bInstancesFromCache && !CacheName.IsEmpty() && FPaths::FileExists(GetCachePath()))
+	{
+		const double T0 = FPlatformTime::Seconds();
+		RemoveHismComponents(); // stale copies saved in older maps, or duplicated into a PIE world
+		const int32 N = BuildFromCache();
+		UE_LOG(LogTemp, Log, TEXT("InstanceField %s: %d instances in %d components from cache (%.2f s)"), *GetName(), N, Built.Num(), FPlatformTime::Seconds() - T0);
+		return;
+	}
+	// No cache (older map, or caching off): use the components saved in the map.
+	TArray<UHierarchicalInstancedStaticMeshComponent*> Comps;
+	GetComponents(Comps);
+	for (UHierarchicalInstancedStaticMeshComponent* H : Comps)
+	{
+		if (H && H->GetName().StartsWith(TEXT("HISM_")))
+		{
+			Built.Add(H);
+		}
+	}
+	if (bInstancesFromCache && Built.Num() > 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("InstanceField %s: no instance cache yet; using %d components saved in the map (run WriteCacheFromComponents)"), *GetName(), Built.Num());
+	}
 }
 
 int32 AFrontiersInstanceField::GetInstanceCount() const
