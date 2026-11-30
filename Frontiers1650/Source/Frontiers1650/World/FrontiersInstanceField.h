@@ -8,6 +8,7 @@
 class UHierarchicalInstancedStaticMeshComponent;
 class UStaticMesh;
 class AFrontiersPickup;
+class AFrontiersTree;
 
 /** One species / mesh placed from a pre-computed point list (SourceArt/Island/Masks/Scatter/<Species>.csv). */
 USTRUCT(BlueprintType)
@@ -57,6 +58,17 @@ struct FFrontiersInstanceSet
 	/** Weight feel of a picked-up instance: 0 = rigid in the hand, higher = trails the hand (heavier). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Pickup", meta = (ClampMin = "0"))
 	float PickupFollowSpeed = 0.f;
+
+	/**
+	 * Trees that can be chopped down: the first axe hit swaps the instance for an AFrontiersTree (the field's TreeClass),
+	 * which is felled, limbed and bucked from there. Which instances became trees is saved. Needs bCollision.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Chop")
+	bool bChoppable = false;
+
+	/** Species toughness for chopping (pines ~0.8, gums 1.0, cypress 1.1, oaks and cedar 1.3). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Chop", meta = (ClampMin = "0.1"))
+	float ChopHardness = 1.f;
 };
 
 /** An instance of a pickup set that was turned into an actor. Matched back by set name and position on load. */
@@ -132,6 +144,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Pickup")
 	TSubclassOf<AFrontiersPickup> PickupClass;
 
+	/** Actor a choppable-set instance becomes on the first axe hit. Blueprint children add sounds, chips and cut material. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Chop")
+	TSubclassOf<AFrontiersTree> TreeClass;
+
+	/** An axe hit on a choppable instance turns it into a tree actor and passes the hit on. */
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
 	/**
 	 * Turns every pickup-set instance whose bounds reach within Radius of Location into an AFrontiersPickup.
 	 * Called by the hands a few times a second (UFrontiersPickupSubsystem). Returns how many were spawned.
@@ -146,13 +165,14 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/** Instances turned into actors so far (saved). */
+	/** Instances turned into actors so far (pickups and chopped trees; saved). */
 	UPROPERTY(SaveGame)
 	TArray<FFrontiersTakenInstance> Taken;
 
 	/** What is actually removed from the components right now (differs from Taken just after a load). */
 	TArray<FFrontiersTakenInstance> Applied;
 
+	/** Components of sets whose instances can become actors (pickup or choppable sets). */
 	struct FPickupComp
 	{
 		TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> Comp;

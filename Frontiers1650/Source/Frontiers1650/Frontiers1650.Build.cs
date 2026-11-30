@@ -18,6 +18,7 @@ public class Frontiers1650 : ModuleRules
 			"HeadMountedDisplay",
 			"XRBase",
 			"Niagara",
+			"ProceduralMeshComponent",
 			"PhysicsCore",
 			"AssetRegistry",
 			"UMG",

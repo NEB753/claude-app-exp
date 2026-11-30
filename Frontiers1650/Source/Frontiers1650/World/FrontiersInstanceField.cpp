@@ -1,6 +1,9 @@
 #include "World/FrontiersInstanceField.h"
 #include "World/FrontiersPickup.h"
 #include "World/FrontiersPickupSubsystem.h"
+#include "World/FrontiersTree.h"
+#include "Core/FrontiersTypes.h"
+#include "Engine/DamageEvents.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -18,6 +21,7 @@ AFrontiersInstanceField::AFrontiersInstanceField()
 	Root->SetMobility(EComponentMobility::Static);
 	SetRootComponent(Root);
 	PickupClass = AFrontiersPickup::StaticClass();
+	TreeClass = AFrontiersTree::StaticClass();
 }
 
 bool AFrontiersInstanceField::LoadCsv(const FString& InPath, TArray<FTransform>& Out)
@@ -254,11 +258,15 @@ void AFrontiersInstanceField::CachePickupComps()
 		}
 		for (int32 i = 0; i < Sets.Num(); ++i)
 		{
-			if (Sets[i].bPickup && Sets[i].Mesh == H->GetStaticMesh())
+			if ((Sets[i].bPickup || Sets[i].bChoppable) && Sets[i].Mesh == H->GetStaticMesh())
 			{
 				FPickupComp& PC = PickupComps.AddDefaulted_GetRef();
 				PC.Comp = H;
 				PC.SetIndex = i;
+				if (Sets[i].bChoppable)
+				{
+					H->SetGenerateOverlapEvents(true); // the axe head finds trunks by overlap
+				}
 				break;
 			}
 		}
@@ -269,7 +277,7 @@ void AFrontiersInstanceField::BeginPlay()
 {
 	Super::BeginPlay();
 	CachePickupComps();
-	if (PickupComps.Num() > 0)
+	if (PickupComps.ContainsByPredicate([this](const FPickupComp& PC) { return Sets.IsValidIndex(PC.SetIndex) && Sets[PC.SetIndex].bPickup; }))
 	{
 		if (UFrontiersPickupSubsystem* Sub = GetWorld()->GetSubsystem<UFrontiersPickupSubsystem>())
 		{
@@ -301,7 +309,7 @@ int32 AFrontiersInstanceField::WakePickupsNear(const FVector& Location, float Ra
 	for (const FPickupComp& PC : PickupComps)
 	{
 		UHierarchicalInstancedStaticMeshComponent* H = PC.Comp.Get();
-		if (!H || !Sets.IsValidIndex(PC.SetIndex))
+		if (!H || !Sets.IsValidIndex(PC.SetIndex) || !Sets[PC.SetIndex].bPickup)
 		{
 			continue;
 		}
@@ -340,6 +348,79 @@ int32 AFrontiersInstanceField::WakePickupsNear(const FVector& Location, float Ra
 		H->RemoveInstances(Hits); // removes highest index first, so the hit indices stay valid
 	}
 	return Spawned;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chopping: an axe hit on a choppable instance becomes an AFrontiersTree
+// ---------------------------------------------------------------------------------------------
+
+float AFrontiersInstanceField::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	UWorld* World = GetWorld();
+	if (!World || !TreeClass || !DamageCauser || !DamageCauser->ActorHasTag(FrontiersTags::Axe) || !DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		return 0.f;
+	}
+	const FPointDamageEvent& Point = static_cast<const FPointDamageEvent&>(DamageEvent);
+	UHierarchicalInstancedStaticMeshComponent* Hit = Cast<UHierarchicalInstancedStaticMeshComponent>(Point.HitInfo.GetComponent());
+	if (PickupComps.Num() == 0)
+	{
+		CachePickupComps();
+	}
+	const FPickupComp* Found = PickupComps.FindByPredicate([Hit](const FPickupComp& PC) { return PC.Comp.Get() == Hit; });
+	if (!Hit || !Found || !Sets.IsValidIndex(Found->SetIndex) || !Sets[Found->SetIndex].bChoppable)
+	{
+		return 0.f;
+	}
+	const FFrontiersInstanceSet& Set = Sets[Found->SetIndex];
+	// The overlapped instance (Item = body index), or else the nearest trunk to the impact.
+	const FVector At = Point.HitInfo.ImpactPoint.IsNearlyZero() ? FVector(Point.HitInfo.Location) : FVector(Point.HitInfo.ImpactPoint);
+	int32 Index = Point.HitInfo.Item;
+	FTransform Xf;
+	if (Index == INDEX_NONE || !Hit->GetInstanceTransform(Index, Xf, true))
+	{
+		Index = INDEX_NONE;
+		float Best = TNumericLimits<float>::Max();
+		for (const int32 I : Hit->GetInstancesOverlappingSphere(At, 250.f, true))
+		{
+			FTransform T;
+			if (Hit->GetInstanceTransform(I, T, true))
+			{
+				const float D = FVector::DistSquared2D(T.GetLocation(), At);
+				if (D < Best)
+				{
+					Best = D;
+					Index = I;
+					Xf = T;
+				}
+			}
+		}
+	}
+	if (Index == INDEX_NONE)
+	{
+		return 0.f;
+	}
+	UStaticMesh* Branch = nullptr;
+	UStaticMesh* Twig = nullptr;
+	for (const FFrontiersInstanceSet& S : Sets)
+	{
+		if (!Branch && S.Name == TEXT("DeadfallBranch")) Branch = S.Mesh;
+		if (!Twig && S.Name == TEXT("DeadfallTwigs")) Twig = S.Mesh;
+	}
+	AFrontiersTree* Tree = World->SpawnActorDeferred<AFrontiersTree>(TreeClass, Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Tree)
+	{
+		return 0.f;
+	}
+	Tree->InitFromInstance(Set.Mesh, Set.ChopHardness, Branch, Twig, PickupClass);
+	Tree->FinishSpawning(Xf);
+	Hit->RemoveInstance(Index);
+	FFrontiersTakenInstance T;
+	T.Set = Set.Name;
+	T.Xf = Xf;
+	Taken.Add(T);
+	Applied.Add(T);
+	return Tree->TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 }
 
 static bool SameInstance(const FFrontiersTakenInstance& A, const FFrontiersTakenInstance& B)
