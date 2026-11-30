@@ -466,3 +466,15 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
   - each set's component now gets `SetCullDistance(CullEnd)`, so a cell set is skipped whole until the player is within its cull distance (the spawn sees none of them);
   - pickup waking skips components whose bounds are far from the hand.
 - `Content/Python/import_outer.py` adds the cell sets to Island_Vegetation, copying mesh, culls, collision, shadows and pickup flags from the level's existing set of the same name. `remove()` undoes it.
+
+## 0.3.13-dev — 2026-11-29 — Roanoke's shore "stones" (cloud, not imported)
+- neb asked for "stones like Roanoke actually looked like". Roanoke has no native rock (see HISTORICAL_REFERENCES, "Stone and shell"), so the stones are what really lies there. `SourceArt/Island/Tools/gen_shore.py` builds them:
+  - **Oyster reef clumps:** 3 meshes of 12-20 cupped, ruffle-edged valves standing upright, 2.1-3k tris at LOD0. 13.2k clumps in reef patches on the shallow sound flats, mostly off the marsh edges.
+  - **Shell drifts:** masked 1.6 m patches of broken oyster and quahog shell with a purple edge. 4,034 of them on the sound beaches' swash line and around middens.
+  - **Shell middens:** low mounds 5 x 3.5 m, 0.35-0.55 m tall, 884 tris, walkable. 19 of them on the upland edge just above the water, 250 m apart or more, weighted toward the south end. Each has oyster clumps and drifts around it.
+  - **Eroding shores:** where the forest runs to the water, there are 114 peat blocks (rounded slabs of fibrous peat with roots), 56 stumps and 45 fallen logs on the beach. The logs and stumps reuse the deadfall meshes.
+  - **Ballast cobbles:** 4 rounded stones (flint, granite, sandstone, greenstone), 80 tris each. About 200 of them in the swash zone at the wharf landing plus a small dumped heap. This is plausible but not attested for Roanoke.
+- **Textures** are procedural and original, so there's nothing to attribute: `T_ShoreProps_D/N` (4096 2x2 atlas) and `T_ShellHash_D/N` (2048 RGBA).
+- **Placement** is in `Masks/Scatter/Shore/`, in 800 m cells (17,673 instances).
+- **Preview:** a Cycles render, `SourceArt/Island/Previews/Shore_Props.png`.
+- `Content/Python/import_shore.py` imports the textures, MI_ShoreProps (M_Buildings_Trim) and MI_ShellHash (MI_Leaf_Base), the meshes with collision on middens and peat, and the cell sets. `remove()` undoes it.
