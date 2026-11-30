@@ -252,6 +252,13 @@ void AFrontiersVRCharacter::BeginPlay()
 	ShotBagZone->Inventory = Inventory;
 	Construction->AimSource = RightController;
 
+	// No gravity while the game mode's startup hold waits for the terrain collision (a pawn that moves in the first,
+	// long frames after a cold load falls under the island before the ground exists).
+	if (const AFrontiersGameMode* GM = GetWorld()->GetAuthGameMode<AFrontiersGameMode>())
+	{
+		if (GM->IsStartupHoldActive()) GetCharacterMovement()->DisableMovement();
+	}
+
 	UHeadMountedDisplayFunctionLibrary::SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
 	if (!UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
 	{

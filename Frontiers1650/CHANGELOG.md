@@ -716,3 +716,37 @@ neb: "we need better ways of loading the game and shaders in on boot up".
   which could also land the player before the terrain collision existed. Logs the hold time and what it waited on.
 - Needs the bundled PSO cache from a recorded VR session to have anything to precompile (PC: package, play with
   `-logPSO`, expand into `Build/Windows/PipelineCaches`, repackage). Module deps `RenderCore`, `RHI`.
+
+## Packaged PCVR build, driver 621.01 — 2026-11-30 (PC)
+- **Driver:**
+  - nvidia-smi reports 621.01, and the RTX 4050 Laptop GPU is OK with no problem code.
+  - Meta Horizon Link's log: "CheckGPUDriverVersion: OafGPUDriverVersionStatus: good".
+  - OpenXR answers again: an Unreal launch connects in about 2 s, where before it hung at `OpenXRHMDModule::InitInstance`.
+- **New `Tools/package_win64.ps1`:**
+  - Steps: git pull --ff-only, then the Frontiers1650 Win64 Development game target, then BuildCookRun (cook -iterate, stage, pak, IoStore, compressed, prereqs, archive to `Builds/`, which is ignored by git).
+  - It checks that Content/Data is staged and prints the exe path, size and time.
+- **First build:**
+  - "BUILD SUCCESSFUL" in 65.0 min (54 min of that is the cook, mostly the first shader compile).
+  - Cook: 0 errors and 3 warnings. Two are SM_WaterPlane having no convex geometry and one is a zero-particle convex hull, all harmless.
+  - The OpenXR loader logs "xrCreateInstance called with invalid API version 1.1" during the cook commandlet; it falls back to 1.0.
+  - Size 1.21 GB.
+  - Staged in the build: SurfaceMap.f1sm (73,937 B), VerticalSlice_FrontiersInstanceField_0.f1si (9,911,214 B) and _1.f1si (939 B).
+  - Update builds with `-iterate` took 11.6 and 5.8 min.
+- **Packaged smoke tests** (desktop, `-nohmd`, `?NewGame`):
+  - It renders on the RTX 4050 ("Chosen D3D12 Adapter Id = 0").
+  - The map loads in 3.2 s warm and 7.2 s on the first run. Island_Vegetation builds from its cache in 2.1-4.0 s.
+  - 0 errors in the game log.
+- **Fixed: the startup hold missed the ground in the packaged build.** The first run logged "Startup hold: 20.00 s (ground NOT ready, 281 PSOs ...)", and a cold run left the pawn held at Z -923.
+  - **Cause:** in the long first frames after a cold load the pawn fell under the terrain before the hold froze it. The hold then traced from the pawn, which was already under the ground.
+  - **Fix:**
+    - The pawn now turns its movement off in its own BeginPlay while the hold is active.
+    - The hold keeps it off every tick and traces at the PlayerStart.
+    - The hold re-places the pawn on the ground if it is below it.
+  - **After the fix:** "Startup hold: 0.00 s (ground ready, 0 PSOs still to compile; pawn Z 94, ground Z 4)", and the player stood at the camp for the whole run.
+- **PSO recording** (`Config/Windows/WindowsEngine.ini`, Win64 only):
+  - `r.ShaderPipelineCache.Enabled=1`, `LogPSO=1`, `SaveBoundPSOLog=1`, `SaveAfterPSOsLogged=25`.
+  - A clean quit wrote `Saved/CollectedPSOs/*.rec.upipelinecache` (108 PSOs, desktop). I deleted that test file, because the real recording has to come from VR.
+  - `.gitignore` now lets `Build/Windows/PipelineCaches/` through for the .spc.
+- **Desktop shortcut** "Frontiers 1650" points to `Builds\Windows\Frontiers1650.exe` (bStartInVR=True).
+- The editor target is recompiled with the same code: Result: Succeeded.
+

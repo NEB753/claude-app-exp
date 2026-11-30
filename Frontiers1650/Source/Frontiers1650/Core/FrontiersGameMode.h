@@ -60,6 +60,9 @@ public:
 	/** URL option that RestartAsNewGame passes; also usable from the command line (Map?NewGame). */
 	static const TCHAR* NewGameOption;
 
+	/** True from level start until the startup hold ends; the player pawn keeps its movement off meanwhile. */
+	bool IsStartupHoldActive() const { return MaxStartupHoldSeconds > 0.f && !bHoldDone; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -69,6 +72,7 @@ private:
 	/** Startup hold (see MaxStartupHoldSeconds); calls StartFlow when ready. */
 	void WaitForWorldReady();
 	double HoldStartSeconds = 0.0;
+	bool bHoldDone = false;
 	/** New game without DebugSpawn: stand the player on the ground under the PlayerStart once its collision exists. */
 	void SnapToGroundAtStart(class AFrontiersVRCharacter* Player, int32 Attempt);
 	void StartAutosave();

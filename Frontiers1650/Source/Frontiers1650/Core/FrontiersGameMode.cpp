@@ -25,6 +25,16 @@ const TCHAR* AFrontiersGameMode::NewGameOption = TEXT("NewGame");
 void AFrontiersGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	// Freeze the pawn now, before its first movement tick: in a packaged build the first frames after the map load are
+	// long, and a pawn left falling there drops several metres under the not-yet-collidable terrain before the hold
+	// below even starts (seen 2026-11-30: "ground NOT ready" for the whole 20 s hold).
+	if (MaxStartupHoldSeconds > 0.f)
+	{
+		if (AFrontiersVRCharacter* Player = GetPlayer())
+		{
+			if (UCharacterMovementComponent* Move = Player->GetCharacterMovement()) Move->DisableMovement();
+		}
+	}
 	// Wait one tick so the pawn is possessed and every level actor has begun play, then hold until the world is ready.
 	GetWorldTimerManager().SetTimerForNextTick(this, &AFrontiersGameMode::WaitForWorldReady);
 }
@@ -51,12 +61,20 @@ void AFrontiersGameMode::WaitForWorldReady()
 			}
 		}
 	}
+	if (Move && Move->MovementMode != MOVE_None)
+	{
+		Move->DisableMovement();	// possession / restart can reset the mode after BeginPlay: keep the pawn still
+	}
 	bool bGround = true;
+	FHitResult Hit;
+	const AActor* Start = nullptr;
 	if (Player)
 	{
-		FHitResult Hit;
+		// Trace at the PlayerStart (where the player should stand), not at the pawn: if it slipped under the terrain
+		// before it was frozen, a trace from the pawn starts below the ground and never hits it.
+		Start = Player->GetController() ? FindPlayerStart(Player->GetController()) : nullptr;
+		const FVector At = Start ? Start->GetActorLocation() : Player->GetActorLocation();
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(StartupHold), true, Player);
-		const FVector At = Player->GetActorLocation();
 		bGround = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 300.f), At - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Q);
 	}
 	const uint32 PsoLeft = FShaderPipelineCache::NumPrecompilesRemaining();
@@ -64,6 +82,11 @@ void AFrontiersGameMode::WaitForWorldReady()
 	if ((bGround && PsoLeft == 0) || Waited >= MaxStartupHoldSeconds)
 	{
 		FShaderPipelineCache::SetBatchMode(FShaderPipelineCache::BatchMode::Background);
+		if (Player && bGround && Player->GetActorLocation().Z < Hit.ImpactPoint.Z + 20.f)
+		{
+			// The pawn is under the ground (it fell before the freeze): stand it back on it at the PlayerStart.
+			Player->TeleportPlayerTo(Hit.ImpactPoint, Start ? Start->GetActorRotation().Yaw : 0.f, Start != nullptr);
+		}
 		if (Move)
 		{
 			Move->SetMovementMode(MOVE_Walking);
@@ -72,7 +95,9 @@ void AFrontiersGameMode::WaitForWorldReady()
 		{
 			Player->FadeView(1.f, 0.f, 0.5f, false); // the start menu shows straight away; new game / continue fade again
 		}
-		UE_LOG(LogTemp, Log, TEXT("Startup hold: %.2f s (ground %s, %u PSOs still to compile)"), Waited, bGround ? TEXT("ready") : TEXT("NOT ready"), PsoLeft);
+		bHoldDone = true;
+		UE_LOG(LogTemp, Log, TEXT("Startup hold: %.2f s (ground %s, %u PSOs still to compile; pawn Z %.0f, ground Z %.0f)"), Waited,
+			bGround ? TEXT("ready") : TEXT("NOT ready"), PsoLeft, Player ? Player->GetActorLocation().Z : 0.f, bGround ? Hit.ImpactPoint.Z : 0.f);
 		StartFlow();
 		return;
 	}

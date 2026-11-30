@@ -3,7 +3,8 @@ DerivedDataCache/
 Intermediate/
 Saved/
 Build/Android/
-Build/Windows/
+Build/Windows/*
+!Build/Windows/PipelineCaches/
 .vs/
 .vscode/
 .idea/
