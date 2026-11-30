@@ -503,6 +503,21 @@ void AFrontiersVRCharacter::OnRightStickReleased(const FInputActionValue& V)
 void AFrontiersVRCharacter::HandleMoveStick(const FVector2D& Axis)
 {
 	if (bClimbingActive) return;
+	// The game mode holds the pawn with DisableMovement (MOVE_None) until the title board is answered; if that flow
+	// never re-enabled walking, the stick did nothing (neb, 2026-11-30: "I still can't move"). Once the startup hold
+	// is over, the stick always walks.
+	if (UCharacterMovementComponent* Move = GetCharacterMovement())
+	{
+		if (Move->MovementMode == MOVE_None)
+		{
+			const AFrontiersGameMode* GM = GetWorld()->GetAuthGameMode<AFrontiersGameMode>();
+			if (!GM || !GM->IsStartupHoldActive())
+			{
+				Move->SetMovementMode(MOVE_Walking);
+				UE_LOG(LogFrontiers, Log, TEXT("Input: move stick found movement off (MOVE_None); walking re-enabled"));
+			}
+		}
+	}
 	FRotator Basis;
 	if (MoveOrientation == EFrontiersMoveOrientation::Hand)
 	{
@@ -868,7 +883,10 @@ void AFrontiersVRCharacter::AttachMenuPointer()
 	if (bHMD) Parent = bLeftHanded ? LeftAim.Get() : RightAim.Get();
 	MenuPointer->AttachToComponent(Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	// Desktop (no headset): click with the mouse cursor instead of a laser.
-	MenuPointer->InteractionSource = bHMD ? EWidgetInteractionSource::World : EWidgetInteractionSource::Mouse;
+	// VR: Custom. The menu actor traces only its own board each frame and hands the hit to the pointer
+	// (SetCustomHitResult), so the hands, palm sensors or anything else on the Visibility channel can't swallow the
+	// laser (neb's PCVR test 2026-11-30: the laser showed but no button could be clicked).
+	MenuPointer->InteractionSource = bHMD ? EWidgetInteractionSource::Custom : EWidgetInteractionSource::Mouse;
 }
 
 bool AFrontiersVRCharacter::IsMenuOpen() const

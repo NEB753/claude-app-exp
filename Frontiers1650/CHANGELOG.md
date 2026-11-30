@@ -1085,3 +1085,8 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
   - The grip offset and curl axes come from the reference pose; it is scaled to an 18.5 cm hand.
 - **Not done:** cloud panning, the grass "mush" (only probed), the stutter (PSO caching was already on), and tree/grass wind (the island meshes' vertex colours or WPO still need checking).
 - **Not checked in the headset yet.**
+
+## 0.3.35 — laser clicks and walking (2026-11-30, cloud, uncompiled)
+- neb's third PCVR test: the laser showed on the board but no button clicked, and the stick didn't walk (the gatehouse frame was reached another way).
+- Menu laser: VR pointer uses EWidgetInteractionSource::Custom. AFrontiersMenuActor traces only its own board every frame and passes the hit with SetCustomHitResult, so hand meshes, palm sensors or anything else blocking Visibility can't swallow the trace.
+- Walking: the move stick re-enables MOVE_Walking if the pawn is still in MOVE_None after the startup hold (the title flow could leave it off). Logged once.
