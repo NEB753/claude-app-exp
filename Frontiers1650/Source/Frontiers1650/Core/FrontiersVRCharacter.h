@@ -145,6 +145,9 @@ public:
 	// ---------- Input assets (optional; defaults are built in code) ----------
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputMappingContext> InputMapping;
+	/** Desktop keys, a runtime context on top of the asset one (OpenXR only needs the asset). */
+	UPROPERTY(Transient)
+	TObjectPtr<UInputMappingContext> DesktopMapping;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> IA_LeftStick;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
@@ -217,6 +220,8 @@ protected:
 
 private:
 	void BuildDefaultInput();
+	/** Desktop fallback keys (WASD, Q/E, Shift, F5/F9, Tab, mouse) onto the given actions. */
+	void AddDesktopKeys(UInputMappingContext* Ctx);
 	void FollowHMD();
 	void UpdateClimbing();
 	void UpdateBody();
@@ -276,6 +281,8 @@ private:
 	FTimerHandle ReadoutTimer;
 	FTimerHandle MouthTimer;
 	FTimerHandle MessageTimer;
+	FTimerHandle MenuPlaceTimer;
+	int32 MenuPlaceTries = 0;
 	FTimerHandle RespawnTimer;
 
 	UPROPERTY(Transient)

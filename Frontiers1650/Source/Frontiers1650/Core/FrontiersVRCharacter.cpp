@@ -299,6 +299,38 @@ void AFrontiersVRCharacter::BuildDefaultInput()
 {
 	if (InputMapping) return;
 
+	// 0.3.30: OpenXR builds its actions at session start from EnhancedInputDeveloperSettings.DefaultMappingContexts
+	// (Config/DefaultInput.ini). A context built here at runtime is never seen by it, so in PCVR no controller input
+	// arrived ("No mapping context provided in the OpenXR Input project settings"). Use the cooked assets
+	// (/Game/Frontiers/Input, made by make_input_assets.py) when they exist; the runtime build below stays as a fallback.
+	if (UInputMappingContext* Asset = LoadObject<UInputMappingContext>(nullptr, TEXT("/Game/Frontiers/Input/IMC_Frontiers_Default.IMC_Frontiers_Default")))
+	{
+		auto L = [](const TCHAR* N) { return LoadObject<UInputAction>(nullptr, *FString::Printf(TEXT("/Game/Frontiers/Input/%s.%s"), N, N)); };
+		IA_LeftStick = L(TEXT("IA_LeftStick"));
+		IA_RightStick = L(TEXT("IA_RightStick"));
+		IA_GrabLeft = L(TEXT("IA_GrabLeft"));
+		IA_GrabRight = L(TEXT("IA_GrabRight"));
+		IA_TriggerLeft = L(TEXT("IA_TriggerLeft"));
+		IA_TriggerRight = L(TEXT("IA_TriggerRight"));
+		IA_PrimaryLeft = L(TEXT("IA_PrimaryLeft"));
+		IA_PrimaryRight = L(TEXT("IA_PrimaryRight"));
+		IA_Sprint = L(TEXT("IA_Sprint"));
+		IA_BuildMode = L(TEXT("IA_BuildMode"));
+		IA_QuickSave = L(TEXT("IA_QuickSave"));
+		IA_QuickLoad = L(TEXT("IA_QuickLoad"));
+		IA_Menu = L(TEXT("IA_Menu"));
+		if (IA_LeftStick && IA_RightStick && IA_GrabLeft && IA_GrabRight && IA_TriggerLeft && IA_TriggerRight && IA_PrimaryLeft
+			&& IA_PrimaryRight && IA_Sprint && IA_BuildMode && IA_QuickSave && IA_QuickLoad && IA_Menu)
+		{
+			InputMapping = Asset;
+			DesktopMapping = NewObject<UInputMappingContext>(this, TEXT("IMC_Frontiers_Desktop"));
+			AddDesktopKeys(DesktopMapping);
+			UE_LOG(LogFrontiers, Log, TEXT("Input: asset mapping context %s (OpenXR-visible) + runtime desktop keys"), *Asset->GetPathName());
+			return;
+		}
+		UE_LOG(LogFrontiers, Warning, TEXT("Input: IMC asset found but some IA_* assets are missing; building the input at runtime"));
+	}
+
 	InputMapping = NewObject<UInputMappingContext>(this, TEXT("IMC_Frontiers_Default"));
 	IA_LeftStick = MakeAction(this, TEXT("IA_LeftStick"), EInputActionValueType::Axis2D);
 	IA_RightStick = MakeAction(this, TEXT("IA_RightStick"), EInputActionValueType::Axis2D);
@@ -337,32 +369,38 @@ void AFrontiersVRCharacter::BuildDefaultInput()
 	InputMapping->MapKey(IA_Sprint, FKey(KeyName_LStickClick));
 
 	// Desktop fallback (no HMD): WASD move, Q/E turn, Shift sprint, F5/F9 save/load.
+	AddDesktopKeys(InputMapping);
+}
+
+void AFrontiersVRCharacter::AddDesktopKeys(UInputMappingContext* Ctx)
+{
+	if (!Ctx) return;
 	{
-		FEnhancedActionKeyMapping& W = InputMapping->MapKey(IA_LeftStick, EKeys::W);
-		UInputModifierSwizzleAxis* Swz = NewObject<UInputModifierSwizzleAxis>(InputMapping);
+		FEnhancedActionKeyMapping& W = Ctx->MapKey(IA_LeftStick, EKeys::W);
+		UInputModifierSwizzleAxis* Swz = NewObject<UInputModifierSwizzleAxis>(Ctx);
 		Swz->Order = EInputAxisSwizzle::YXZ;
 		W.Modifiers.Add(Swz);
 
-		FEnhancedActionKeyMapping& S = InputMapping->MapKey(IA_LeftStick, EKeys::S);
-		UInputModifierSwizzleAxis* Swz2 = NewObject<UInputModifierSwizzleAxis>(InputMapping);
+		FEnhancedActionKeyMapping& S = Ctx->MapKey(IA_LeftStick, EKeys::S);
+		UInputModifierSwizzleAxis* Swz2 = NewObject<UInputModifierSwizzleAxis>(Ctx);
 		Swz2->Order = EInputAxisSwizzle::YXZ;
 		S.Modifiers.Add(Swz2);
-		S.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping));
+		S.Modifiers.Add(NewObject<UInputModifierNegate>(Ctx));
 
-		InputMapping->MapKey(IA_LeftStick, EKeys::D);
-		FEnhancedActionKeyMapping& A = InputMapping->MapKey(IA_LeftStick, EKeys::A);
-		A.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping));
+		Ctx->MapKey(IA_LeftStick, EKeys::D);
+		FEnhancedActionKeyMapping& A = Ctx->MapKey(IA_LeftStick, EKeys::A);
+		A.Modifiers.Add(NewObject<UInputModifierNegate>(Ctx));
 
-		InputMapping->MapKey(IA_RightStick, EKeys::E);
-		FEnhancedActionKeyMapping& Q = InputMapping->MapKey(IA_RightStick, EKeys::Q);
-		Q.Modifiers.Add(NewObject<UInputModifierNegate>(InputMapping));
+		Ctx->MapKey(IA_RightStick, EKeys::E);
+		FEnhancedActionKeyMapping& Q = Ctx->MapKey(IA_RightStick, EKeys::Q);
+		Q.Modifiers.Add(NewObject<UInputModifierNegate>(Ctx));
 
-		InputMapping->MapKey(IA_Sprint, EKeys::LeftShift);
-		InputMapping->MapKey(IA_QuickSave, EKeys::F5);
-		InputMapping->MapKey(IA_QuickLoad, EKeys::F9);
-		InputMapping->MapKey(IA_Menu, EKeys::Tab);
+		Ctx->MapKey(IA_Sprint, EKeys::LeftShift);
+		Ctx->MapKey(IA_QuickSave, EKeys::F5);
+		Ctx->MapKey(IA_QuickLoad, EKeys::F9);
+		Ctx->MapKey(IA_Menu, EKeys::Tab);
 		// Mouse click acts as the right trigger: clicks menu buttons when the cursor is shown.
-		InputMapping->MapKey(IA_TriggerRight, EKeys::LeftMouseButton);
+		Ctx->MapKey(IA_TriggerRight, EKeys::LeftMouseButton);
 	}
 }
 
@@ -375,6 +413,10 @@ void AFrontiersVRCharacter::NotifyControllerChanged()
 		if (UEnhancedInputLocalPlayerSubsystem* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
 		{
 			Sub->AddMappingContext(InputMapping, 0);
+			if (DesktopMapping)
+			{
+				Sub->AddMappingContext(DesktopMapping, 1);
+			}
 		}
 	}
 }
@@ -811,6 +853,25 @@ void AFrontiersVRCharacter::OpenMenu(EFrontiersMenuPage Page)
 	GetWorldTimerManager().ClearTimer(MessageTimer);
 	MenuActor->SetMenuVisible(true);
 	MenuActor->PlaceInFrontOf(Camera->GetComponentLocation(), Camera->GetComponentRotation().Yaw);
+	// 0.3.30 (neb's PCVR test: the start menu sat at knee height): the start menu opens before the headset reports a
+	// pose, when the camera is still at the floor-level VR origin. While the head is less than 1 m above the origin,
+	// keep re-placing the menu (5 Hz, up to 10 s) until a real head height arrives.
+	if (UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled())
+	{
+		MenuPlaceTries = 0;
+		GetWorldTimerManager().SetTimer(MenuPlaceTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			const float HeadAboveFloor = Camera->GetComponentLocation().Z - VROrigin->GetComponentLocation().Z;
+			if (MenuActor && MenuActor->IsHidden() == false)
+			{
+				MenuActor->PlaceInFrontOf(Camera->GetComponentLocation(), Camera->GetComponentRotation().Yaw);
+			}
+			if (HeadAboveFloor > 100.f || ++MenuPlaceTries > 50)
+			{
+				GetWorldTimerManager().ClearTimer(MenuPlaceTimer);
+			}
+		}), 0.2f, true);
+	}
 
 	if (UFrontiersMenuWidget* Menu = MenuActor->GetMenu())
 	{

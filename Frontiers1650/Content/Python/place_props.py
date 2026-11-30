@@ -57,7 +57,8 @@ YARD = [("chopping_block", 350, 0, 1), ("billet", 420, 60, 14), ("sack", 300, -1
         ("crate_small", -560, -440, 2), ("bales", -150, -500, 1), ("fence_wattle", -360, -760, 3),
         ("fence_post_rail", -450, 800, 3)]
 GATE = [("signpost", 320, -420, 1), ("cannon", -460, -380, 1), ("cannonballs", -360, -470, 1), ("powder_keg", -560, -480, 1)]
-CAMP = [("well", 650, -520, 1), ("wash_tub", 560, -380, 1)]
+# the far side of the tripod from the PlayerStart (neb spawned facing into the well, 2026-11-30)
+CAMP = [("well", -650, 520, 1), ("wash_tub", -560, 380, 1)]
 WHARF = [("cask", 0, 0, 4), ("sack", 120, 140, 4), ("rope", -80, 160, 1), ("bottle", 60, -120, 2), ("jug", 30, -160, 1)]
 HOUSE_DIMS = {"SmallHouse": (600, 450), "WattleDaubCottage": (560, 420), "Farmhouse": (840, 520),
               "GovernorsHouse": (960, 600), "MeetingHouse": (1100, 720)}
@@ -277,6 +278,10 @@ def build(seed=1650):
     log("cleared %d old props" % clear())
     done, placed, occupied = set(), [], []
     actors = {a.get_actor_label(): a for a in actor_sub.get_all_level_actors()}
+    for a in actor_sub.get_all_level_actors():
+        if isinstance(a, unreal.PlayerStart):   # keep 3 m clear round the spawn
+            p = a.get_actor_location()
+            occupied.append((p.x, p.y, 300.0))
     for label, a in sorted(actors.items()):
         if label == "Stl_CookTripod":
             # the tripod's collision is one 1.8 m box over the hearth: nothing may start inside it
