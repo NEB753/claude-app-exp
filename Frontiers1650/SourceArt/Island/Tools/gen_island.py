@@ -74,17 +74,39 @@ def fbm(shape, rng, octaves, base_cells, gain=0.5):
 
 # ----------------------------------------------------------------------------- 1-2. classify the map
 
+def disk(r):
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    return x * x + y * y <= r * r + 0.5
+
+
+COAST_NOISE_PX = (5.0, 1.8)          # shoreline displacement amplitudes (map px, 3.5 m each): ~150 m and ~35 m waves
+NORTH_GROW_PX = 14.0                  # 1650 north shore pushed out ~100 m real (erosion since the 1580s; approximate)
+
+
 def classify():
+    """Returns land, marsh, swamp (bool, map px) and sd_px: smooth signed distance to the shore in map px (+ inland).
+
+    The shoreline is the zero line of sd_px, so it is continuous (no pixel stairs): build_fields samples sd_px
+    bilinearly. Round structuring elements only (square ones made straight edges and right-angled corners),
+    and a fBm displacement so the coast wanders at 30-150 m scales like the real sound shores.
+    """
     im = np.asarray(Image.open(REF).convert("RGB")).astype(np.int32)
     H, W, _ = im.shape
     water = np.abs(im - np.array([163, 220, 229])).sum(-1) < 40
-    water[:118, 1120:] = True                 # title box
-    land = ~water
-    land[:6, :] = land[-6:, :] = False
-    land[:, :6] = land[:, -6:] = False
-    # bridges/causeways are ~6-9 px wide lines: an 11 px opening removes them, then restore real shores
-    opened = ndimage.binary_opening(land, structure=np.ones((11, 11)))
-    land = ndimage.binary_closing(opened, structure=np.ones((5, 5)))
+    # the map's 5 px green frame: carry the coast out to the edge instead of cutting it (SM_FarLand continues it)
+    B = 8
+    water[:B] = water[B]
+    water[-B:] = water[-B - 1]
+    water[:, :B] = water[:, B:B + 1]
+    water[:, -B:] = water[:, -B - 1:-B]
+    # title box (top right): extend the shore below it straight up (Bodie Island runs nearly N-S there)
+    water[:120, 1120:] = water[120:121, 1120:]
+    # salt-marsh hatching is drawn with water-blue gaps: average it out before thresholding
+    landf = ndimage.gaussian_filter((~water).astype(np.float32), 2.5)
+    land = landf > 0.42
+    # bridges/causeways are ~6-9 px wide lines: a round 11 px opening removes them; round closing heals shores
+    land = ndimage.binary_opening(land, structure=disk(5))
+    land = ndimage.binary_closing(land, structure=disk(3))
     lab, n = ndimage.label(land)
     sizes = ndimage.sum(land, lab, range(1, n + 1))
     keep = np.zeros(n + 1, bool)
@@ -96,11 +118,8 @@ def classify():
     lab2, n2 = ndimage.label(land)
     for i in range(1, n2 + 1):
         comp = lab2 == i
-        area = comp.sum()
-        if area < 4000 and d_main[comp].min() > 45:
+        if comp.sum() < 4000 and d_main[comp].min() > 45:
             land[comp] = False
-    # smooth stair-stepped edges
-    land = ndimage.gaussian_filter(land.astype(np.float32), 2.0) > 0.5
     # fill small holes (map labels, icons, modern ponds/pits), keep larger ponds
     holes = ndimage.binary_fill_holes(land) & ~land
     hl, hn = ndimage.label(holes)
@@ -109,39 +128,53 @@ def classify():
     small[1:] = hs < 600
     land |= small[hl]
 
-    # salt marsh: map draws it as pale green with a darker teal hatch
-    def near(c, tol):
-        return np.abs(im - np.array(c)).sum(-1) < tol
-    marshpix = near((207, 238, 170), 30) | near((139, 191, 178), 40) | near((173, 219, 209), 30) | near((198, 238, 188), 20)
-    frac = ndimage.uniform_filter(marshpix.astype(np.float32), 21)
-    marsh = (frac > 0.38) & land
-    marsh = ndimage.binary_opening(marsh, np.ones((5, 5)))
-    # modern Pirate's Cove canal estate (dredged 1970s) -> marsh in 1650
+    # smooth signed distance (px), then the 1650 north shore and the natural shoreline wander
+    sd = ndimage.distance_transform_edt(land) - ndimage.distance_transform_edt(~land)
+    sd = ndimage.gaussian_filter(sd, 2.0)
     yy, xx = np.mgrid[0:H, 0:W]
-    pc = (xx > 995) & (xx < 1165) & (yy > 480) & (yy < 745)
-    marsh |= pc & land
+    north_w = smoothstep(390, 290, yy) * smoothstep(960, 860, xx)
+    sd = sd + NORTH_GROW_PX * north_w * smoothstep(-40, -5, sd)            # only near the shore
+    rng = np.random.default_rng(16501)
+    near = smoothstep(30, 4, np.abs(sd))
+    sd = sd + near * (COAST_NOISE_PX[0] * fbm((H, W), rng, 3, 14) / 0.5 + COAST_NOISE_PX[1] * fbm((H, W), rng, 2, 70) / 0.5)
+    land = sd > 0
+    # the noise can pinch off specks: drop land specks and water pin-holes under ~600 m2
+    lab, n = ndimage.label(land)
+    sizes = ndimage.sum(land, lab, range(1, n + 1))
+    land = np.concatenate([[False], sizes >= 50])[lab]
+    hl, hn = ndimage.label(~land)
+    hs = ndimage.sum(~land, hl, range(1, hn + 1))
+    land |= np.concatenate([[False], hs < 50])[hl]
+    fix = land != (sd > 0)
+    sd[fix] = np.where(land[fix], 0.5, -0.5)
 
-    # 1650 shoreline: north end ~100 m real further out (erosion since the 1580s; approximate)
-    north = (yy < 330) & (xx < 900)
-    grow = ndimage.binary_dilation(land, iterations=14) & north & ~land
-    land |= grow
+    # salt marsh: map draws it as pale green with a darker teal hatch
+    def near_c(c, tol):
+        return np.abs(im - np.array(c)).sum(-1) < tol
+    marshpix = near_c((207, 238, 170), 30) | near_c((139, 191, 178), 40) | near_c((173, 219, 209), 30) | near_c((198, 238, 188), 20)
+    frac = ndimage.gaussian_filter(marshpix.astype(np.float32), 7.0)
+    # modern Pirate's Cove canal estate (dredged 1970s) -> marsh in 1650: a soft, noisy blob, not a rectangle
+    cx, cy, rx, ry = 1080.0, 612.0, 95.0, 140.0
+    pc = 1.0 - np.hypot((xx - cx) / rx, (yy - cy) / ry)
+    edge_n = fbm((H, W), rng, 3, 20) / 0.5
+    frac = np.maximum(frac, smoothstep(-0.05, 0.12, pc + 0.12 * edge_n))
+    marsh = ((frac + 0.10 * edge_n) > 0.38) & land
+    marsh = ndimage.binary_opening(marsh, disk(2))
     # The map draws every wetland the same way. Only the fringe along open water is salt marsh;
     # the wet interior of the island is swamp forest (bald cypress, black gum, red bay, wax myrtle).
-    d_water_px = ndimage.distance_transform_edt(land)
-    swamp = marsh & (d_water_px * M_PER_PX_REAL > 380)
+    d_water_px = np.clip(sd, 0, None)
+    swamp = marsh & (d_water_px * M_PER_PX_REAL > 380 + 120 * edge_n)
     marsh = marsh & ~swamp
-    swamp = ndimage.binary_opening(swamp, np.ones((3, 3)))
-    return land, marsh, swamp
+    swamp = ndimage.binary_opening(swamp, disk(1))
+    return land, marsh, swamp, sd
 
 
 # ----------------------------------------------------------------------------- 3-4. heights + layers on the world grid
 
-def build_fields(land, marsh, swamp, grid):
+def build_fields(land, marsh, swamp, sd_px, grid):
     H, W = land.shape
-    # signed distance in game metres (positive inland)
-    d_in = ndimage.distance_transform_edt(land) * M_PER_PX
-    d_out = ndimage.distance_transform_edt(~land) * M_PER_PX
-    sd = d_in - d_out
+    # signed distance in game metres (positive inland), smooth: the shoreline is its zero line
+    sd = sd_px * M_PER_PX
     marsh_f = ndimage.gaussian_filter(marsh.astype(np.float32), 2.0)
     # distance from marsh (to place swamp-edge forest and muddy shores)
     d_marsh = ndimage.distance_transform_edt(~marsh) * M_PER_PX
@@ -158,6 +191,12 @@ def build_fields(land, marsh, swamp, grid):
         return ndimage.map_coordinates(a, coords, order=order, mode="nearest").reshape(WX.shape)
 
     sd_w = samp(sd)
+    # beyond the reference map the nearest-edge samples would repeat as stripes: taper land off to water within
+    # ~100 m of the map edge with a wandering end (SM_FarLand carries the coast on from there)
+    out_px = np.hypot(np.clip(-PX, 0, None) + np.clip(PX - (W - 1), 0, None),
+                      np.clip(-PY, 0, None) + np.clip(PY - (H - 1), 0, None))
+    taper_n = fbm(WX.shape, np.random.default_rng(7), 3, 30)
+    sd_w = sd_w - (out_px * (1.4 + 0.8 * taper_n)) * M_PER_PX
     marsh_w = np.clip(samp(marsh_f), 0, 1)
     dmarsh_w = samp(d_marsh)
     swamp_w = np.clip(samp(ndimage.gaussian_filter(swamp.astype(np.float32), 2.0)), 0, 1)
@@ -186,7 +225,9 @@ def build_fields(land, marsh, swamp, grid):
     # swamp forest: low, wet ground (0.6-1.2 m) with hummocks
     up = up * (1 - swamp_w) + (0.85 + 0.25 * n_mid + 0.15 * n_hi) * swamp_w
     # salt marsh: flat, just above mean water, with micro-relief
-    mh = 0.28 + 0.12 * n_mid + 0.06 * n_hi
+    # kept at least ~0.2 m above the water plane: wide flats within a few cm of it flicker against it at a distance
+    mh = 0.34 + 0.10 * n_mid + 0.05 * n_hi
+    mh = 0.2 + np.log1p(np.exp((mh - 0.2) * 25.0)) / 25.0                 # soft floor at 0.2 m
     h_land = up * (1 - marsh_w) + mh * marsh_w
     # wet ground grades down into the marsh
     h_land = np.where(marsh_w < 0.5, h_land - 0.8 * smoothstep(40, 0, dmarsh_w) * (h_land - 0.5).clip(0), h_land)
@@ -196,7 +237,7 @@ def build_fields(land, marsh, swamp, grid):
     h_water = -depth
     h = np.where(sd_w >= 0, h_land, h_water)
     # blend across the shoreline so there is no step
-    t = smoothstep(-6, 6, sd_w)
+    t = smoothstep(-4, 4, sd_w)
     h = h_water * (1 - t) + h_land * t
 
     # camp: flatten for the 250 m vertical slice and record its elevation
@@ -420,7 +461,7 @@ def preview_map(f):
 
 
 def main(export_fbx=True):
-    land, marsh, swamp = classify()
+    land, marsh, swamp, sd_px = classify()
     Hm, Wm = land.shape
     # world extent of the map, snapped to tiles
     x0 = (0 - CAMP_PX[0]) * M_PER_PX
@@ -433,7 +474,7 @@ def main(export_fbx=True):
     y1 = math.ceil(y1 / TILE) * TILE
     step = TILE / LOD_N[0]
     grid = dict(x0=x0, x1=x1, y0=y0, y1=y1, step=step)
-    f = build_fields(land, marsh, swamp, grid)
+    f = build_fields(land, marsh, swamp, sd_px, grid)
     print("grid", f["h"].shape, "camp ground %.2f m above sea" % f["camp_h"], "h range", float(f["h"].min()), float(f["h"].max()))
     save_masks(f, grid)
     preview_map(f)

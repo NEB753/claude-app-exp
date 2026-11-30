@@ -513,3 +513,40 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
   - **Water plane vs flats:** about 1.0 km² of terrain lay within ±20 cm of the water plane (0.01 km² within ±2 cm). From 27 m over the east shore the waterline looked clean in 4 steps (`zfight_check_east_shore_30m.jpg`). 0.3.14 lifts the flats ≥0.2 m.
   - **Overlapping litter and shell-hash patches** at the same z are coplanar, a classic z-fight. 0.3.14 puts them on separate 3 mm layers. Not caught on camera (a bush blocked the stepping sequence).
   - Creek and house floors weren't re-checked this round. Neb's exact flicker location would settle it.
+## 0.3.14-dev — 2026-11-30 — natural coastlines, natural tree spacing, z-fight fixes (cloud, not imported)
+neb: "fix the z fighting and weird tree spacing and placement also fix the jagged coastlines too and straight areas".
+Everything under `SourceArt/Island` was regenerated in the cloud (gen_island → ground_layers → far → shore_points →
+scatter → deadfall → creek → litter → canopy_shadow → outer → shore). Proof sheet: plan view before/after and a 200 m
+canopy plot, `Island_Coast_Trees_BeforeAfter.jpg` in the project files. Nothing below has been imported or seen in UE yet.
+
+**Coastlines** (`gen_island.classify`, `build_fields`)
+- Causes found: square 11x11 / 5x5 morphology (axis-aligned straight shores and right-angled corners); the map's
+  salt-marsh hatching read as water, so the south end broke into blocky fragments; a 14-step binary dilation for the
+  1650 north shore (diamond-shaped straight edges); the title box and the 6 px map frame cut land in straight lines;
+  the Pirate's Cove marsh was a rectangle; the shoreline came from a binary mask (pixel stairs).
+- Now: hatching averaged out (Gaussian land fraction), round structuring elements, frame and title box filled from the
+  adjacent map, then a smooth signed-distance field whose zero line is the shore, displaced by fBm (~17 m at 150 m
+  wavelength, ~6 m at 35 m) so it wanders like the real sound shores. North growth is a smooth offset of that field.
+  Land past the map edge tapers off with a wandering end instead of a straight cut. Pirate's Cove marsh is a noisy blob.
+  Marsh and swamp-forest edges use round, noise-warped boundaries.
+- 145 tiles (was 141: land now reaches the map edges), 1.59M LOD0 tris.
+
+**Tree spacing** (new `Tools/natural_scatter.py`, used by gen_scatter, gen_deadfall, gen_outer, gen_litter, gen_shore)
+- Cause: every set was a jittered square grid (+-45 %), which reads as rows and "orchard" spacing at eye height.
+- Now: uniform random candidates (no lattice), a clump field (groves, thickets, small gaps at 25-150 m), Poisson-disc
+  minimum distances (canopy 3.4 m, shrubs 1.6 m, ground cover 0.9 m, logs 2.5 m), and species stands (each species
+  favoured in its own ~90 m patches; shrubs ~40 m). Shrubs are denser in canopy gaps. Deadfall follows the groves.
+  The Spartina/needlerush boundary wanders instead of following a contour. gen_scatter and gen_outer share the same
+  noise fields, so there is no seam at 1.3 km.
+- Counts: canopy 91.7k (was 96.6k), inner detail 61.4k, outer 457k (was 418k; more land in the south end),
+  deadfall 13.9k, litter 18.3k inside 350 m, shore 14.5k (19 middens).
+
+**Z-fighting** (fixes for the causes found so far; the PC is still locating what neb saw)
+- Salt-marsh flats sat 0.10-0.46 m above the water plane over wide areas. Now a soft floor at 0.2 m (typ. 0.34 m),
+  and the shore crosses sea level within +-4 m. Land within +-20 cm of sea level more than 8 m from the shore: 0.087 km²
+  before, 0 now.
+- Overlapping litter patches and shell-drift patches were all at the same height above the ground, so where two
+  overlapped they were coplanar. Now each overlapping neighbour gets its own layer, 3 mm apart (greedy colouring,
+  `natural_scatter.stack_layers`), and patch centres are at least 1.2-1.3 m apart. Litter only on slopes under 7 % (was
+  12 %), because the patches are placed level.
+- CSV z values now carry one decimal (mm), so the layer offsets survive.

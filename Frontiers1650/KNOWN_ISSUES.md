@@ -159,3 +159,12 @@
     5. Merging the deadfall and litter types.
     6. Dithered LOD off or occlusion queries off, measured earlier; occlusion queries are already off on Quest.
   - None applied.
+
+## Island regeneration 0.3.14 (2026-11-30, cloud, not imported)
+- Tiles, distance meshes, masks and every scatter set changed together. Importing only some of them would put trees in
+  water or on old shorelines: re-import all of them in one pass.
+- Positions of trees, plants and deadfall all moved, so any hand placement on the old sets is lost (none known).
+- The south end is now mostly continuous marsh with a large swamp-forest interior. The map's thin tidal channels in
+  the marsh are averaged away; real marsh creeks there would need their own pass.
+- Z-fighting neb reported: two causes fixed blind (marsh flats near the water plane, coplanar overlapping ground
+  patches). The PC is still checking which surfaces neb actually saw.
