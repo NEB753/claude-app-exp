@@ -97,6 +97,25 @@ void AFrontiersMenuActor::Tick(float DeltaSeconds)
 	}
 
 	UWidgetInteractionComponent* P = Pointer.Get();
+	if (P && P->InteractionSource == EWidgetInteractionSource::Custom)
+	{
+		// Trace the board alone and give the pointer that hit (see AFrontiersVRCharacter::AttachMenuPointer).
+		const FVector Start = P->GetComponentLocation();
+		const FVector End = Start + P->GetForwardVector() * P->InteractionDistance;
+		FHitResult H;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(FrontiersMenuPointer), false);
+		if (Widget->IsVisible() && Widget->LineTraceComponent(H, Start, End, Q))
+		{
+			H.bBlockingHit = true;
+			H.Component = TWeakObjectPtr<UPrimitiveComponent>(Widget.Get());
+			H.Distance = FVector::Dist(Start, H.ImpactPoint);
+		}
+		else
+		{
+			H = FHitResult();
+		}
+		P->SetCustomHitResult(H);
+	}
 	UStaticMeshComponent* B = Beam.Get();
 	if (!P || !B) return;
 
