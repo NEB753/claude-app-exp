@@ -112,6 +112,8 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 	};
 	LeftController = MakeController(TEXT("LeftController"), FName(TEXT("Left")));
 	RightController = MakeController(TEXT("RightController"), FName(TEXT("Right")));
+	LeftAim = MakeController(TEXT("LeftAim"), FName(TEXT("LeftAim")));
+	RightAim = MakeController(TEXT("RightAim"), FName(TEXT("RightAim")));
 
 	auto MakeHand = [this](const TCHAR* Name, UMotionControllerComponent* Parent, EFrontiersHand Which) -> UFrontiersHandComponent*
 	{
@@ -322,6 +324,9 @@ void AFrontiersVRCharacter::BuildDefaultInput()
 		if (IA_LeftStick && IA_RightStick && IA_GrabLeft && IA_GrabRight && IA_TriggerLeft && IA_TriggerRight && IA_PrimaryLeft
 			&& IA_PrimaryRight && IA_Sprint && IA_BuildMode && IA_QuickSave && IA_QuickLoad && IA_Menu)
 		{
+			IA_TriggerLeft->bTriggerWhenPaused = true;    // menu clicks and the menu button work in any state
+			IA_TriggerRight->bTriggerWhenPaused = true;
+			IA_Menu->bTriggerWhenPaused = true;
 			InputMapping = Asset;
 			DesktopMapping = NewObject<UInputMappingContext>(this, TEXT("IMC_Frontiers_Desktop"));
 			AddDesktopKeys(DesktopMapping);
@@ -433,6 +438,23 @@ void AFrontiersVRCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 		return;
 	}
 
+	// Playtest aid: log the first time each action fires, so a headset session's log shows which inputs arrive.
+	for (UInputAction* A : { IA_LeftStick.Get(), IA_RightStick.Get(), IA_GrabLeft.Get(), IA_GrabRight.Get(), IA_TriggerLeft.Get(),
+		IA_TriggerRight.Get(), IA_PrimaryLeft.Get(), IA_PrimaryRight.Get(), IA_Sprint.Get(), IA_BuildMode.Get(), IA_QuickSave.Get(),
+		IA_Menu.Get() })
+	{
+		if (!A) continue;
+		const FString N = A->GetName();
+		EIC->BindActionValueLambda(A, ETriggerEvent::Started, [N](const FInputActionValue& V)
+		{
+			static TSet<FString> Seen;
+			if (!Seen.Contains(N))
+			{
+				Seen.Add(N);
+				UE_LOG(LogFrontiers, Log, TEXT("Input seen: %s (%s)"), *N, *V.ToString());
+			}
+		});
+	}
 	EIC->BindAction(IA_LeftStick, ETriggerEvent::Triggered, this, &AFrontiersVRCharacter::OnLeftStick);
 	EIC->BindAction(IA_LeftStick, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::OnLeftStickReleased);
 	EIC->BindAction(IA_RightStick, ETriggerEvent::Triggered, this, &AFrontiersVRCharacter::OnRightStick);
@@ -543,8 +565,24 @@ void AFrontiersVRCharacter::TriggerLeftStarted(const FInputActionValue& V) { if 
 void AFrontiersVRCharacter::TriggerLeftCompleted(const FInputActionValue& V) { if (!MenuPointerPress(false)) HandTrigger(LeftHand, false); }
 void AFrontiersVRCharacter::TriggerRightStarted(const FInputActionValue& V) { if (!MenuPointerPress(true)) HandTrigger(RightHand, true); }
 void AFrontiersVRCharacter::TriggerRightCompleted(const FInputActionValue& V) { if (!MenuPointerPress(false)) HandTrigger(RightHand, false); }
-void AFrontiersVRCharacter::PrimaryLeft(const FInputActionValue& V) { LeftHand->PrimaryButtonPressed(); }
-void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V) { RightHand->PrimaryButtonPressed(); }
+void AFrontiersVRCharacter::PrimaryLeft(const FInputActionValue& V)
+{
+	if (IsMenuOpen() && MenuActor->GetMenu() && MenuActor->GetMenu()->GetPage() == EFrontiersMenuPage::Start)
+	{
+		HandleMenuCommand(FrontiersMenuCommands::Continue);   // X on the title board = Continue
+		return;
+	}
+	LeftHand->PrimaryButtonPressed();
+}
+void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V)
+{
+	if (IsMenuOpen() && MenuActor->GetMenu() && MenuActor->GetMenu()->GetPage() == EFrontiersMenuPage::Start)
+	{
+		HandleMenuCommand(FrontiersMenuCommands::Continue);   // A on the title board = Continue
+		return;
+	}
+	RightHand->PrimaryButtonPressed();
+}
 
 void AFrontiersVRCharacter::HandTrigger(UFrontiersHandComponent* Hand, bool bPressed)
 {
@@ -827,7 +865,7 @@ void AFrontiersVRCharacter::AttachMenuPointer()
 {
 	const bool bHMD = UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
 	USceneComponent* Parent = Camera.Get();
-	if (bHMD) Parent = bLeftHanded ? LeftController.Get() : RightController.Get();
+	if (bHMD) Parent = bLeftHanded ? LeftAim.Get() : RightAim.Get();
 	MenuPointer->AttachToComponent(Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	// Desktop (no headset): click with the mouse cursor instead of a laser.
 	MenuPointer->InteractionSource = bHMD ? EWidgetInteractionSource::World : EWidgetInteractionSource::Mouse;
@@ -883,7 +921,10 @@ void AFrontiersVRCharacter::OpenMenu(EFrontiersMenuPage Page)
 	if (bInteractive)
 	{
 		APlayerController* PC = Cast<APlayerController>(Controller);
-		if (!bMenuPaused)
+		// 0.3.34 (neb, PCVR: "could not move, could not toggle the menu"): in VR the menus no longer pause the game. A
+		// paused world stopped movement, the finger animation and every input not flagged trigger-when-paused, so a
+		// title menu whose pointer click didn't land left the player frozen. Desktop keeps the pause.
+		if (!bMenuPaused && !bHMD)
 		{
 			// A camera fade doesn't advance while the game is paused: a menu opened mid-fade (the title screen right
 			// after the startup hold, or any menu during the spawn fade-in) stayed black. Clear the fade first.
@@ -986,8 +1027,13 @@ void AFrontiersVRCharacter::ToggleMenu(const FInputActionValue& V)
 	if (IsMenuOpen() && Menu && Menu->GetPage() != EFrontiersMenuPage::Message)
 	{
 		// The title screen cannot be dismissed: pick Continue or New Game.
-		if (Menu->GetPage() == EFrontiersMenuPage::Start ||
-			(Menu->GetPage() == EFrontiersMenuPage::Settings && MenuReturnPage == EFrontiersMenuPage::Start)) return;
+		// 0.3.34: in VR the menu button on the title board means Continue, so a missed laser click can't strand anyone.
+		if (Menu->GetPage() == EFrontiersMenuPage::Start)
+		{
+			HandleMenuCommand(FrontiersMenuCommands::Continue);
+			return;
+		}
+		if (Menu->GetPage() == EFrontiersMenuPage::Settings && MenuReturnPage == EFrontiersMenuPage::Start) return;
 		CloseMenu();
 		return;
 	}

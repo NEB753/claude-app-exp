@@ -135,6 +135,11 @@ FFrontiersFingerCurls UFrontiersHandVisualComponent::ComputeTarget() const
 void UFrontiersHandVisualComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	// a two-hand mesh: keep the other hand hidden (BeginPlay can run before the mesh is ready; playtest2 showed both)
+	if (!HideBone.IsNone() && GetBoneIndex(HideBone) != INDEX_NONE && !IsBoneHiddenByName(HideBone))
+	{
+		HideBoneByName(HideBone, EPhysBodyOp::PBO_None);
+	}
 	if (!bBonesCached || BoneSpaceTransforms.Num() == 0) return;
 
 	const FFrontiersFingerCurls Target = ComputeTarget();

@@ -24,6 +24,8 @@ PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_di
 SRC = os.path.join(PROJECT_DIR, "SourceArt", "Hands", "Poly1_VRHands")
 DEST = "/Game/Art/Hands/Poly1"
 SIDE = {"l": "Left", "r": "Right"}
+HAND_ROLL = {"r": 90.0, "l": -90.0}
+SKIN_TINT = unreal.LinearColor(0.78, 0.58, 0.47, 1.0)   # the pack's colour map is near-white; a weathered settler tone
 FING = {"thumb": "Thumb", "index": "Index", "middle": "Middle", "ring": "Ring", "pinky": "Pinky"}
 
 
@@ -80,8 +82,12 @@ def import_assets():
             mesh = a
     # material: the pack's colour map, fully rough skin
     mpath = DEST + "/M_VRHands"
-    if not EAL.does_asset_exist(mpath):
-        m = AT.create_asset("M_VRHands", DEST, unreal.Material, unreal.MaterialFactoryNew())
+    if True:
+        if EAL.does_asset_exist(mpath):
+            m = EAL.load_asset(mpath)
+            MEL.delete_all_material_expressions(m)
+        else:
+            m = AT.create_asset("M_VRHands", DEST, unreal.Material, unreal.MaterialFactoryNew())
         m.set_editor_property("used_with_skeletal_mesh", True)
         ts = MEL.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -500, 0)
         ts.set_editor_property("parameter_name", "BaseColor")
@@ -91,7 +97,13 @@ def import_assets():
         r.set_editor_property("r", 0.85)
         sp = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 300)
         sp.set_editor_property("r", 0.3)
-        MEL.connect_material_property(ts, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+        tint = MEL.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -500, 250)
+        tint.set_editor_property("parameter_name", "SkinTint")
+        tint.set_editor_property("default_value", SKIN_TINT)
+        mul = MEL.create_material_expression(m, unreal.MaterialExpressionMultiply, -250, 0)
+        MEL.connect_material_expressions(ts, "RGB", mul, "A")
+        MEL.connect_material_expressions(tint, "", mul, "B")
+        MEL.connect_material_property(mul, "", unreal.MaterialProperty.MP_BASE_COLOR)
         MEL.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
         MEL.connect_material_property(sp, "", unreal.MaterialProperty.MP_SPECULAR)
         MEL.recompile_material(m)
@@ -148,6 +160,10 @@ def build():
         except Exception:  # noqa: BLE001
             c.set_editor_property("skeletal_mesh", mesh)
         rot, loc = sh.grip_offset(a, side)
+        # playtest2 (2026-11-30): the palms faced up instead of inward; roll the hand about the controller's forward axis
+        extra = unreal.Rotator(roll=HAND_ROLL[side], pitch=0.0, yaw=0.0)
+        rot = unreal.MathLibrary.compose_rotators(rot, extra)
+        loc = extra.quaternion().rotate_vector(loc)
         c.set_editor_property("relative_location", loc)
         c.set_editor_property("relative_rotation", rot)
         # a hand about 18-19 cm from wrist to middle fingertip

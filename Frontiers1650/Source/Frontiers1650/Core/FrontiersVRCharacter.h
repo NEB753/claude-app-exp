@@ -48,6 +48,11 @@ public:
 	TObjectPtr<UMotionControllerComponent> LeftController;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UMotionControllerComponent> RightController;
+	/** Aim poses (OpenXR LeftAim / RightAim): where the menu laser points from. The grip pose aimed the beam up and away. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UMotionControllerComponent> LeftAim;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UMotionControllerComponent> RightAim;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UFrontiersHandComponent> LeftHand;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
