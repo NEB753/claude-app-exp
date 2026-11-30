@@ -325,3 +325,24 @@ All numbers are at the spawn, from `ProfileGPU` with `-FeatureLevelES31 -DeviceP
   - ~22,500 patches within 350 m of the camp on forest floor, typed by the nearest tree, kept off the camp, the creek and slopes.
   - `import_litter.py` adds them to Island_Vegetation, culled at 22-30 m with no shadows.
 
+
+## 0.3.9-dev — 2026-11-29 — flowing creek water, grabbable deadfall with hover outline and magnetic grab (cloud, uncompiled)
+Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0 warnings. That is not a compile. Nothing here has been compiled, run or seen in the engine.
+- **Creek water flows downstream:** new `Content/Python/build_creek_water.py` makes `M_CreekWater`. `M_Water` and the sound's instances are not changed.
+  - Ripples are sampled in the ribbon's own UVs, so they follow the channel round bends.
+  - They pan downstream with a two-phase flow-map blend, so speed can vary without the texture stretching: faster on riffles (vertex G), slower at the banks (vertex B).
+  - Two layers (0.9 m and 2.6 m tiles), 4 normal samples, no scene-depth read, so Quest uses the same path as PC.
+  - `MI_Creek_Water` is re-parented onto it. `import_creek.py` now builds it too.
+- **Grabbable deadfall (neb's "interactable twigs/branches with a faded white outline and magnetic grab"):**
+  - `FFrontiersInstanceSet.bPickup` / `PickupFollowSpeed`. When an empty hand comes within ~60 cm, an instance of a pickup set becomes an `AFrontiersPickup` actor (new; `World/FrontiersPickup.*`). The actor simulates physics but starts asleep where the instance lay. Until touched, the ~12,800 branches and twig bundles cost what they did before.
+  - Taken instances are saved on the field (`IFrontiersSaveable`). The pickups are saved as dynamic actors. Loading reconciles both ways.
+  - New `UFrontiersPickupSubsystem` (world subsystem) lists the fields that have pickup sets.
+- **Hover outline:** an empty hand checks 15 times a second (`HoverRate`) for what it would take. That actor gets `HoverOverlayMaterial` as a mesh overlay material, plus a faint haptic tick.
+  - The material is `M_HoverOutline`, made by `import_pickups.py`: an unlit soft white fresnel rim on a shell pushed out 0.35 cm, with a slow breath.
+  - It works on every grabbable (`bHighlightOnHover`, default on). It uses no post-process or custom depth.
+- **Magnetic grab:** new `UGrabbableComponent.bMagnetic`. If nothing is in normal reach, closing the hand within `MagnetRadius` (45 cm, palm to the collision surface) pulls the object in over 0.14 s. The touched point lands in the palm. Rigid objects then attach.
+  - New `bSurfaceDistance`: long Free-grip things are taken where the hand touches them, not only near their grip point.
+- `Content/Python/import_pickups.py` does three things:
+  - builds `M_HoverOutline`;
+  - gives the branch and twig meshes convex collision;
+  - marks the `DeadfallBranch` (trails the hand a little) and `DeadfallTwigs` (rigid) sets as pickups.

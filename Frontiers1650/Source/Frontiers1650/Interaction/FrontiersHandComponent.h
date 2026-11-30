@@ -9,6 +9,7 @@ class UGrabbableComponent;
 class UHapticFeedbackEffect_Base;
 class APlayerController;
 class UFrontiersHandComponent;
+class UMaterialInterface;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FFrontiersHandGrabEvent, UFrontiersHandComponent*, Hand, AActor*, Actor);
 
@@ -42,6 +43,29 @@ public:
 
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Hand")
 	TObjectPtr<UFrontiersHandComponent> OtherHand;
+
+	/** Magnetic grips (GrabbableComponent bMagnetic) are pulled in from this far: palm to the object's surface, cm. 0 = off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand|Magnet", meta = (ClampMin = "0"))
+	float MagnetRadius = 45.f;
+
+	/** Seconds a magnetic pull takes to bring the object into the palm. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand|Magnet", meta = (ClampMin = "0.01"))
+	float MagnetPullTime = 0.14f;
+
+	/** Hover checks per second while the hand is empty (outline, waking nearby pickups). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand|Hover", meta = (ClampMin = "1"))
+	float HoverRate = 15.f;
+
+	/**
+	 * Drawn over the meshes of whatever an empty hand would take if it closed now (UMeshComponent overlay material):
+	 * a faded white rim. Made by Content/Python/import_pickups.py. Empty = no outline.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand|Hover")
+	TSoftObjectPtr<UMaterialInterface> HoverOverlayMaterial;
+
+	/** A faint tick in the controller when something new is under the hand. 0 = none. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand|Hover", meta = (ClampMin = "0", ClampMax = "1"))
+	float HoverHapticAmplitude = 0.06f;
 
 	/** Analog values fed by the pawn every frame; used for the open/fist pose when empty. */
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Hand")
@@ -85,6 +109,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Hand")
 	bool IsClimbing() const { return bClimbing; }
 
+	/** What an empty hand would take if it closed now (outlined), or null. */
+	UFUNCTION(BlueprintPure, Category = "Hand|Hover")
+	AActor* GetHoveredActor() const { return HoveredActor.Get(); }
+
 	/** World point the climbing hand is anchored to. */
 	FVector GetClimbAnchor() const { return ClimbAnchor; }
 
@@ -112,8 +140,13 @@ protected:
 
 private:
 	UGrabbableComponent* FindBestGrip(AActor*& OutSourceActor, UObject*& OutSource, bool& bOutClimbable) const;
-	bool BeginHold(UGrabbableComponent* Grip);
-	void BeginDriveActor(UGrabbableComponent* Grip);
+	/** Nearest magnetic grip within MagnetRadius; OutSurface = the touched point on its collision. */
+	UGrabbableComponent* FindMagnetGrip(FVector& OutSurface) const;
+	bool BeginHold(UGrabbableComponent* Grip, bool bMagnet = false, const FVector& SurfacePoint = FVector::ZeroVector);
+	void BeginDriveActor(UGrabbableComponent* Grip, bool bMagnet = false, const FVector& SurfacePoint = FVector::ZeroVector);
+	void UpdateHover();
+	void SetHoveredActor(AActor* NewActor);
+	void ApplyOverlay(AActor* Actor, bool bOn);
 	void UpdateDrivenActor(float DeltaTime);
 	void UpdateVelocity(float DeltaTime);
 	bool TryDepositOnRelease(AActor* Actor);
@@ -132,6 +165,18 @@ private:
 
 	bool bClimbing = false;
 	FVector ClimbAnchor = FVector::ZeroVector;
+
+	// Hover
+	TWeakObjectPtr<AActor> HoveredActor;
+	float HoverAccum = 0.f;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> HoverMat;
+
+	// Magnetic pull: the held object flies from PullStart to its place in the hand, then attaches if rigid.
+	bool bPulling = false;
+	bool bAttachAfterPull = false;
+	float PullElapsed = 0.f;
+	FTransform PullStart = FTransform::Identity;
 
 	// Velocity estimation (ring buffer of recent palm transforms)
 	static constexpr int32 NumSamples = 6;

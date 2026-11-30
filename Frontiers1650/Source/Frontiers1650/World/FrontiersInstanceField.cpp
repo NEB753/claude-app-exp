@@ -1,4 +1,6 @@
 #include "World/FrontiersInstanceField.h"
+#include "World/FrontiersPickup.h"
+#include "World/FrontiersPickupSubsystem.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -15,6 +17,7 @@ AFrontiersInstanceField::AFrontiersInstanceField()
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Root->SetMobility(EComponentMobility::Static);
 	SetRootComponent(Root);
+	PickupClass = AFrontiersPickup::StaticClass();
 }
 
 bool AFrontiersInstanceField::LoadCsv(const FString& InPath, TArray<FTransform>& Out)
@@ -221,4 +224,172 @@ int32 AFrontiersInstanceField::GetInstanceCount() const
 		N += H ? H->GetInstanceCount() : 0;
 	}
 	return N;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pickups: instances of bPickup sets become AFrontiersPickup actors when a hand comes near
+// ---------------------------------------------------------------------------------------------
+
+void AFrontiersInstanceField::CachePickupComps()
+{
+	PickupComps.Reset();
+	for (UHierarchicalInstancedStaticMeshComponent* H : Built)
+	{
+		if (!H || !H->GetStaticMesh())
+		{
+			continue;
+		}
+		for (int32 i = 0; i < Sets.Num(); ++i)
+		{
+			if (Sets[i].bPickup && Sets[i].Mesh == H->GetStaticMesh())
+			{
+				FPickupComp& PC = PickupComps.AddDefaulted_GetRef();
+				PC.Comp = H;
+				PC.SetIndex = i;
+				break;
+			}
+		}
+	}
+}
+
+void AFrontiersInstanceField::BeginPlay()
+{
+	Super::BeginPlay();
+	CachePickupComps();
+	if (PickupComps.Num() > 0)
+	{
+		if (UFrontiersPickupSubsystem* Sub = GetWorld()->GetSubsystem<UFrontiersPickupSubsystem>())
+		{
+			Sub->Register(this);
+		}
+	}
+}
+
+void AFrontiersInstanceField::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld* World = GetWorld())
+	{
+		if (UFrontiersPickupSubsystem* Sub = World->GetSubsystem<UFrontiersPickupSubsystem>())
+		{
+			Sub->Unregister(this);
+		}
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+int32 AFrontiersInstanceField::WakePickupsNear(const FVector& Location, float Radius)
+{
+	UWorld* World = GetWorld();
+	if (!World || !PickupClass)
+	{
+		return 0;
+	}
+	int32 Spawned = 0;
+	for (const FPickupComp& PC : PickupComps)
+	{
+		UHierarchicalInstancedStaticMeshComponent* H = PC.Comp.Get();
+		if (!H || !Sets.IsValidIndex(PC.SetIndex))
+		{
+			continue;
+		}
+		const TArray<int32> Hits = H->GetInstancesOverlappingSphere(Location, Radius, /*bSphereInWorldSpace*/ true);
+		if (Hits.Num() == 0)
+		{
+			continue;
+		}
+		const FFrontiersInstanceSet& Set = Sets[PC.SetIndex];
+		for (const int32 Idx : Hits)
+		{
+			FTransform Xf;
+			if (!H->GetInstanceTransform(Idx, Xf, /*bWorldSpace*/ true))
+			{
+				continue;
+			}
+			AFrontiersPickup* Pickup = World->SpawnActorDeferred<AFrontiersPickup>(PickupClass, Xf, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+			if (!Pickup)
+			{
+				continue;
+			}
+			Pickup->InitFromInstance(Set.Mesh, Set.PickupFollowSpeed);
+			Pickup->FinishSpawning(Xf);
+			FFrontiersTakenInstance T;
+			T.Set = Set.Name;
+			T.Xf = Xf;
+			Taken.Add(T);
+			Applied.Add(T);
+			++Spawned;
+		}
+		H->RemoveInstances(Hits); // removes highest index first, so the hit indices stay valid
+	}
+	return Spawned;
+}
+
+static bool SameInstance(const FFrontiersTakenInstance& A, const FFrontiersTakenInstance& B)
+{
+	return A.Set == B.Set && FVector::DistSquared(A.Xf.GetLocation(), B.Xf.GetLocation()) < 4.f;
+}
+
+bool AFrontiersInstanceField::RemoveInstanceAt(const FFrontiersTakenInstance& T)
+{
+	for (const FPickupComp& PC : PickupComps)
+	{
+		UHierarchicalInstancedStaticMeshComponent* H = PC.Comp.Get();
+		if (!H || !Sets.IsValidIndex(PC.SetIndex) || Sets[PC.SetIndex].Name != T.Set)
+		{
+			continue;
+		}
+		for (const int32 Idx : H->GetInstancesOverlappingSphere(T.Xf.GetLocation(), 2.f, true))
+		{
+			FTransform Xf;
+			if (H->GetInstanceTransform(Idx, Xf, true) && FVector::DistSquared(Xf.GetLocation(), T.Xf.GetLocation()) < 4.f)
+			{
+				H->RemoveInstance(Idx);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void AFrontiersInstanceField::RestoreInstance(const FFrontiersTakenInstance& T)
+{
+	// Back into the set's first component (near/far only differ in mobility and shadows, which pickups never cast).
+	for (const FPickupComp& PC : PickupComps)
+	{
+		UHierarchicalInstancedStaticMeshComponent* H = PC.Comp.Get();
+		if (H && Sets.IsValidIndex(PC.SetIndex) && Sets[PC.SetIndex].Name == T.Set)
+		{
+			H->AddInstance(T.Xf, /*bWorldSpace*/ true);
+			return;
+		}
+	}
+}
+
+void AFrontiersInstanceField::PostRestoreFromSave()
+{
+	// Taken now holds the loaded list; Applied what this session removed. Make the components match the save.
+	if (PickupComps.Num() == 0)
+	{
+		CachePickupComps();
+	}
+	for (const FFrontiersTakenInstance& A : Applied)
+	{
+		if (!Taken.ContainsByPredicate([&A](const FFrontiersTakenInstance& T) { return SameInstance(A, T); }))
+		{
+			RestoreInstance(A);
+		}
+	}
+	int32 Missing = 0;
+	for (const FFrontiersTakenInstance& T : Taken)
+	{
+		if (!Applied.ContainsByPredicate([&T](const FFrontiersTakenInstance& A) { return SameInstance(A, T); }) && !RemoveInstanceAt(T))
+		{
+			++Missing;
+		}
+	}
+	Applied = Taken;
+	if (Missing > 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("InstanceField %s: %d saved pickups no longer match an instance (field rebuilt since the save?)"), *GetName(), Missing);
+	}
 }
