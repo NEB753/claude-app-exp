@@ -447,3 +447,13 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
 
   - **Shadow pass:** trees 26, settlement and props 17.
   - Nothing changed yet: every cut that's left changes the look a little or needs new assets. Proposals are in KNOWN_ISSUES.
+- **HISM leaf sizes for low-poly sets** (cloud suggestion; `set_leaf_sizes.py`): ground cover 64, shrubs 32, deadfall 32, Litter_* 64; trees left at 0. Island_Vegetation was rebuilt and measured in the ES3.1 / Quest 2 preview:
+
+  | Where | Before: draws (pre / base / shadow) | After: draws (pre / base / shadow) | Tris | GPU |
+  |---|---|---|---|---|
+  | Spawn | 282 (113 / 117 / 43) | 284 (114 / 118 / 43) | 250.9k → 251.4k | 4.0 → 4.0 ms |
+  | Creek | 323 (129 / 129 / 55) | 323 (129 / 129 / 55) | 237.9k → 237.9k | 6.0 → 6.2 ms |
+
+  **No effect.** With `r.Mobile.SupportGPUScene` on, instanced draws are made per mesh LOD section after GPU culling, not per HISM cluster, so cluster size no longer sets the draw count. That's different from the 2026-11-29 test, which ran without GPUScene.
+  - The level was **reset to the engine default** (`set_leaf_sizes.reset()`), so culling stays fine-grained.
+  - The script is kept, with the result recorded in its docstring.

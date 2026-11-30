@@ -142,3 +142,10 @@
   3. **Quest-only shadow casting off** for tents, cook tripod, door leaves and the campfire stones, saving ~6 shadow draws. Small shadows near the fire would disappear on Quest.
   4. **Merge the deadfall and litter sets** per type (e.g. one "debris" mesh with sub-variants), saving ~10 draws. Slightly less variety.
   5. Already declined by neb: dithered-LOD off.
+- **What sets the Quest draw count now** (mobile GPUScene on): roughly meshes × visible LOD levels × material sections, plus double draws during dithered LOD fades.
+  - HISM leaf/cluster size makes no difference (measured 2026-11-30).
+  - The remaining levers:
+    - fewer LODs or sections on the ground-cover and shrub meshes (each ground-cover species draws ~4 times at the spawn);
+    - merging meshes that share a material into one mesh (far-tree impostor atlas, a combined debris mesh);
+    - shorter cull distances;
+    - the shadow-casting proposals.
