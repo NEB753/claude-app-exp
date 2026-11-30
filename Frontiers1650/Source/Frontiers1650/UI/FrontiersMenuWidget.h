@@ -106,6 +106,10 @@ public:
 
 	/** Called by the button proxies. */
 	void NotifyButtonClicked(FName Command);
+	/** Thumbstick navigation (0.3.35, neb: "scroll through and not be stuck on the Back arrow"): move the highlight
+	 *  up (-1) or down (+1) through the visible buttons of the current page; ActivateFocused presses it. */
+	void MoveFocus(int32 Dir);
+	bool ActivateFocused();
 	void NotifyButtonHovered(FName Command);
 	void NotifyButtonUnhovered(FName Command);
 
@@ -142,6 +146,8 @@ private:
 	UPROPERTY() TObjectPtr<UButton> ContinueButton;
 	UPROPERTY() TArray<TObjectPtr<UFrontiersMenuButtonProxy>> Proxies;
 	UPROPERTY() TMap<FName, TObjectPtr<UTextBlock>> ButtonLabels;
+	UPROPERTY() TMap<TObjectPtr<UButton>, FName> ButtonCommands;
+	FName FocusedCommand;
 	UPROPERTY() TObjectPtr<UObject> FellFont;
 	/** Font faces kept alive for FellComposite (the runtime composite font used when /Game/UI/Fonts/Font_Fell is absent). */
 	UPROPERTY() TArray<TObjectPtr<UObject>> FellFaces;

@@ -294,6 +294,7 @@ private:
 	FTimerHandle MessageTimer;
 	FTimerHandle MenuPlaceTimer;
 	int32 MenuPlaceTries = 0;
+	bool bMenuStickArmed = true;
 	FTimerHandle RespawnTimer;
 
 	UPROPERTY(Transient)

@@ -488,6 +488,21 @@ void AFrontiersVRCharacter::OnLeftStick(const FInputActionValue& V)
 void AFrontiersVRCharacter::OnRightStick(const FInputActionValue& V)
 {
 	const FVector2D Axis = V.Get<FVector2D>();
+	// Menu open: the right stick moves the highlight up/down the buttons (A or the trigger presses it).
+	if (IsMenuOpen() && MenuActor->GetMenu() && MenuActor->GetMenu()->GetPage() != EFrontiersMenuPage::Message)
+	{
+		if (bMenuStickArmed && FMath::Abs(Axis.Y) > 0.7f)
+		{
+			bMenuStickArmed = false;
+			MenuActor->GetMenu()->MoveFocus(Axis.Y > 0.f ? -1 : 1);
+			HandleMenuHover();
+		}
+		else if (FMath::Abs(Axis.Y) < 0.3f)
+		{
+			bMenuStickArmed = true;
+		}
+		return;
+	}
 	if (bLeftHanded) HandleMoveStick(Axis); else HandleTurnStick(Axis);
 }
 
@@ -498,6 +513,7 @@ void AFrontiersVRCharacter::OnLeftStickReleased(const FInputActionValue& V)
 
 void AFrontiersVRCharacter::OnRightStickReleased(const FInputActionValue& V)
 {
+	bMenuStickArmed = true;
 	if (!bLeftHanded) EndTurnStick();
 }
 
@@ -603,6 +619,10 @@ void AFrontiersVRCharacter::PrimaryLeft(const FInputActionValue& V)
 }
 void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V)
 {
+	if (IsMenuOpen() && MenuActor->GetMenu() && MenuActor->GetMenu()->ActivateFocused())
+	{
+		return;   // A presses the button the right stick highlighted
+	}
 	if (IsMenuOpen() && MenuActor->GetMenu() && MenuActor->GetMenu()->GetPage() == EFrontiersMenuPage::Start)
 	{
 		HandleMenuCommand(FrontiersMenuCommands::Continue);   // A on the title board = Continue

@@ -175,6 +175,7 @@ UButton* UFrontiersMenuWidget::AddButton(UVerticalBox* Box, FName Command, const
 	UTextBlock* T = MakeText(Label, bCompact ? 32 : 42, InkColor);
 	B->SetContent(T);
 	ButtonLabels.Add(Command, T);
+	ButtonCommands.Add(B, Command);
 
 	UFrontiersMenuButtonProxy* P = NewObject<UFrontiersMenuButtonProxy>(this);
 	P->Command = Command;
@@ -452,3 +453,42 @@ void UFrontiersMenuWidget::NotifyButtonUnhovered(FName Command)
 }
 
 #undef LOCTEXT_NAMESPACE
+
+void UFrontiersMenuWidget::MoveFocus(int32 Dir)
+{
+	UVerticalBox* Box = nullptr;
+	switch (CurrentPage)
+	{
+	case EFrontiersMenuPage::Start: Box = StartBox; break;
+	case EFrontiersMenuPage::Pause: Box = PauseBox; break;
+	case EFrontiersMenuPage::Settings: Box = SettingsBox; break;
+	case EFrontiersMenuPage::Graphics: Box = GraphicsBox; break;
+	default: Box = WorldBox; break;
+	}
+	if (!Box) return;
+	TArray<FName> Visible;
+	for (UWidget* W : Box->GetAllChildren())
+	{
+		UButton* B = Cast<UButton>(W);
+		if (B && B->IsVisible() && B->GetIsEnabled())
+		{
+			if (const FName* C = ButtonCommands.Find(B)) Visible.Add(*C);
+		}
+	}
+	if (Visible.Num() == 0) return;
+	int32 I = Visible.IndexOfByKey(FocusedCommand);
+	I = I == INDEX_NONE ? (Dir > 0 ? 0 : Visible.Num() - 1) : (I + Dir + Visible.Num()) % Visible.Num();
+	if (!FocusedCommand.IsNone()) NotifyButtonUnhovered(FocusedCommand);
+	FocusedCommand = Visible[I];
+	NotifyButtonHovered(FocusedCommand);
+}
+
+bool UFrontiersMenuWidget::ActivateFocused()
+{
+	if (FocusedCommand.IsNone()) return false;
+	const FName C = FocusedCommand;
+	NotifyButtonUnhovered(C);
+	FocusedCommand = NAME_None;
+	NotifyButtonClicked(C);
+	return true;
+}
