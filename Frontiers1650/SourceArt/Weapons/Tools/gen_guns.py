@@ -47,7 +47,7 @@ OUT = os.path.join(ROOT, "FBX")
 # Normalised atlas rectangles (u0, v0, u1, v1), origin top-left, measured on neb's atlas (same layout at 2K and 4K).
 # Insets keep clear of the nails and seams round each cell.
 CELLS = {
-    "walnut": (0.3043, 0.0207, 0.3613, 0.3400),      # one riven board, grain running down the cell
+    "walnut": (0.0220, 0.2220, 0.2120, 0.2500),      # warm oiled board between the nails, grain running ACROSS the cell
     "walnut_end": (0.5926, 0.0052, 0.7039, 0.1967),  # dark rough board: end grain, butt, caps
     "iron": (0.8023, 0.9032, 0.9886, 0.9912),        # dark mottled iron: barrel, serpentine, bands
     "steel": (0.4348, 0.9058, 0.6315, 0.9912),       # greyer iron: lock plates, frizzen, trigger
@@ -59,6 +59,9 @@ CELLS = {
 }
 
 # ---------------------------------------------------------------------------------------------------- mesh builder
+
+
+GRAIN_U = {"walnut"}   # cells whose grain runs along U: the length of a part maps across them
 
 
 def v3(p):
@@ -82,6 +85,8 @@ class MB:
         the length along the rows into the cell (grain along the rows unless along_u); one lightmap island."""
         n = len(rows[0])
         base = len(self.verts)
+        if cell in GRAIN_U:
+            along_u = not along_u
         for r in rows:
             for p in r:
                 self.verts.append(v3(p))
@@ -286,7 +291,7 @@ def long_gun(mb, kind):
         bands = (60.0, 96.0)
         x_end = 118.0
     xs = [st[0][0] + (x_end - st[0][0]) * i / 40.0 for i in range(41)]
-    rows = [section(x, *lerp_stations(st, x)) for x in xs]
+    rows = [section(x, *lerp_stations(st, x), 16, 2.6) for x in xs]
     mb.grid(rows, "walnut", cap0="walnut_end", cap1="walnut_end")
     # barrel: octagonal breech (8 sides) to 40 cm, then round, tapering; dark bore at the muzzle
     path = [(12.0 + (MUZZLE_X - 12.0) * i / 24.0, 0.0, BORE_Z) for i in range(25)]

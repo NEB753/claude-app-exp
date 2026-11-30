@@ -995,3 +995,8 @@ neb (12:22 PM): "use a consistent texture atlas across all the buildings" — th
 - `gen_guns.py`: new `SM_Prop_Billet`, a 45 cm quarter-split firewood billet (44 tris, 1 hull) on neb's atlas (bark outside, walnut split faces and end grain), UV0 atlas / UV1 lightmap. `import_guns.py` imports it; `props_manifest.json` points `billet` at it instead of the 2 m deadfall log.
 - Regenerated: MeetingHouse 1564 tris (LOD0), FieldBarn 448, BoatShed 238, CookTripod 228; previews in `SourceArt/Buildings/Previews/`. MeetingHouse preview checked by eye: clapboard and thatch.
 - Not imported or seen in engine yet.
+
+## 0.3.28-dev — 2026-11-30 — musket stocks read as walnut (cloud, not imported)
+In engine the matchlock stock looked grey and slab-sided: the `walnut` cell was a nailed vertical board, so nail rows and board edges ran across the stock as bands.
+- `gen_guns.py`: `walnut` now samples the warm horizontal board between the nails in neb's atlas (u 0.022–0.212, v 0.222–0.250), with the grain mapped along each part's length (`GRAIN_U`). Stock sections are rounder (16 sides, superellipse power 2.6 instead of 14 / 3.0).
+- Regenerated all weapon FBX and `Previews/guns_preview.jpg` (checked by eye: brown stocks, grain along the length).

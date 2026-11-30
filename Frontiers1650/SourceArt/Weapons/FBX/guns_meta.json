@@ -16,7 +16,7 @@
   3.0
  ],
  "SM_Gun_Matchlock_Stock": {
-  "tris": 2550,
+  "tris": 2714,
   "extra": null
  },
  "SM_Gun_Matchlock_Serpentine": {
@@ -37,7 +37,7 @@
   "extra": null
  },
  "SM_Gun_Flintlock_Stock": {
-  "tris": 2574,
+  "tris": 2738,
   "extra": null
  },
  "SM_Gun_Flintlock_Cock": {
