@@ -685,6 +685,36 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650GunTest(TEXT("f1650.Gun.Test"),
 		}
 		Best->DebugLockStage(Stage);
 	}));
+// f1650.Test.Walk [Seconds=3]   push the move stick forward from code for N seconds and log what the pawn does
+#include "GameFramework/CharacterMovementComponent.h"
+static FAutoConsoleCommandWithWorldAndArgs GF1650TestWalk(TEXT("f1650.Test.Walk"), TEXT("Walk forward from code and log movement"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APawn* P = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+		ACharacter* C = Cast<ACharacter>(P);
+		if (!C) return;
+		const float Secs = Args.Num() ? FCString::Atof(*Args[0]) : 3.f;
+		TSharedRef<float> Left = MakeShared<float>(Secs);
+		TSharedRef<FTimerHandle> H = MakeShared<FTimerHandle>();
+		TWeakObjectPtr<ACharacter> WC(C);
+		const FVector Start = C->GetActorLocation();
+		World->GetTimerManager().SetTimer(*H, FTimerDelegate::CreateLambda([WC, Left, H, World, Start]()
+		{
+			ACharacter* Ch = WC.Get();
+			if (!Ch) return;
+			Ch->AddMovementInput(Ch->GetActorForwardVector(), 1.f);
+			*Left -= 0.05f;
+			const UCharacterMovementComponent* M = Ch->GetCharacterMovement();
+			if (*Left <= 0.f || FMath::IsNearlyZero(FMath::Fmod(*Left, 1.f), 0.03f))
+			{
+				UE_LOG(LogTemp, Log, TEXT("f1650.Test.Walk: mode %d vel %.0f at %s (moved %.0f cm) controller %s tick %d"),
+					M ? (int32)M->MovementMode : -1, Ch->GetVelocity().Size(), *Ch->GetActorLocation().ToCompactString(),
+					FVector::Dist2D(Start, Ch->GetActorLocation()), Ch->GetController() ? *Ch->GetController()->GetName() : TEXT("none"),
+					M ? M->IsComponentTickEnabled() : -1);
+			}
+			if (*Left <= 0.f) World->GetTimerManager().ClearTimer(*H);
+		}), 0.05f, true);
+	}));
 #endif
 
 #undef LOCTEXT_NAMESPACE
