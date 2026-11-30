@@ -76,4 +76,5 @@ private:
 
 	FTimerHandle HeatTimer;
 	FTimerHandle FlickerTimer;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FlameCards;
 };

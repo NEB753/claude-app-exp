@@ -10,6 +10,7 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -18,6 +19,7 @@ ACampfire::ACampfire()
 	PrimaryActorTick.bCanEverTick = false;
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cyl(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cone(TEXT("/Engine/BasicShapes/Cone.Cone"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
 
 	StoneRing = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("StoneRing"));
 	SetRootComponent(StoneRing);
@@ -33,6 +35,23 @@ ACampfire::ACampfire()
 	FlameMesh->SetRelativeLocation(FVector(0.f, 0.f, 250.f)); // in ring-scaled space: ~37 cm up
 	FlameMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	FlameMesh->CastShadow = false;
+
+	// Flame: three crossed vertical cards (Engine plane) with the additive, flickering M_FlameCard (made by
+	// make_fire_fx.py; loaded by path in BeginPlay). Cheap on Quest: 3 quads, no lights or particles of their own.
+	for (int32 i = 0; i < 3; ++i)
+	{
+		UStaticMeshComponent* Card = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("FlameCard%d"), i));
+		Card->SetupAttachment(StoneRing);
+		Card->SetUsingAbsoluteScale(true);
+		if (Plane.Succeeded()) Card->SetStaticMesh(Plane.Object);
+		Card->SetWorldScale3D(FVector(0.42f, 0.62f, 1.f));            // plane is 100 x 100 cm
+		Card->SetRelativeLocation(FVector(0.f, 0.f, 210.f));          // ring-scaled space: ~31 cm up (card centre)
+		Card->SetRelativeRotation(FRotator(0.f, 60.f * i, 90.f));      // stand the plane up, three ways round
+		Card->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Card->CastShadow = false;
+		Card->SetVisibility(false);
+		FlameCards.Add(Card);
+	}
 
 	FireZone = CreateDefaultSubobject<USphereComponent>(TEXT("FireZone"));
 	FireZone->SetupAttachment(StoneRing);
@@ -70,6 +89,14 @@ ACampfire::ACampfire()
 void ACampfire::BeginPlay()
 {
 	Super::BeginPlay();
+	if (UMaterialInterface* FlameMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/FX/M_FlameCard.M_FlameCard"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		for (UStaticMeshComponent* Card : FlameCards) Card->SetMaterial(0, FlameMat);
+	}
+	else
+	{
+		FlameCards.Empty();   // no flame material cooked: keep the cards hidden rather than show grey planes
+	}
 	SetLit(bLit);
 	GetWorldTimerManager().SetTimer(HeatTimer, this, &ACampfire::HeatTick, 1.f, true);
 }
@@ -81,6 +108,7 @@ void ACampfire::SetLit(bool bNewLit)
 	// its light (and FireFX once a Niagara fire is assigned).
 	FlameMesh->SetVisibility(false);
 	Light->SetVisibility(bLit);
+	for (UStaticMeshComponent* Card : FlameCards) if (Card) Card->SetVisibility(bLit);
 	if (bLit) FireFX->Activate(); else FireFX->Deactivate();
 
 	// The Fire tag is what match cords and other ignition checks look for.

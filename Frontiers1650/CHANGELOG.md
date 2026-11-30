@@ -836,3 +836,31 @@ effects"; "seamless tileable textures ... so it doesn't look like I'm looking at
   - Only "/Game/UI/Fonts/Font_Fell" is still reported missing, which is expected: the widget falls back to the runtime composite font.
 - The desktop shortcut "Frontiers 1650" still points at `Builds\Windows\Frontiers1650.exe`.
 
+## Update 2 (PC), part 1 — 2026-11-30 — small details from the update-1 shots
+- **Campfire:**
+  - The update-1 cobble ring read as white eggs, and Roanoke has no native rock, so the stones are removed.
+  - **New flame:** ACampfire gets three crossed FlameCard quads (Engine plane, shown while lit) with the new `/Game/FX/M_FlameCard`. It's unlit, additive and two-sided: a procedural tongue with two octaves of value noise scrolling upward, yellow core to orange to red tips.
+  - The fire light goes from 2500 to 1300; it was blowing the logs out to white. The existing light flicker (0.12 s) is kept.
+  - **Not done:** an earthen hearth. The `M_HearthDecal` deferred decal drew as a striped grey square (its projection UVs weren't what the shader expects), so I removed it, and the grass now runs right up to the logs.
+  - **Also not done:** embers and smoke. The flame cards are the cheap Quest-safe part.
+  - `/Game/FX` is always cooked.
+- **Marsh:**
+  - Spartina and Needlerush are now three times as dense. Each point gets 2 clumps 35-80 cm away in the same CSV and set (`densify_marsh.py`, 79 files, +335,138 instances), so no new HISM components.
+  - FT_Spartina and FT_Needlerush cull pushed from 45-60 m to 55-80 m.
+  - MF_AntiTile on the mud layer (brown_mud_02, albedo only: that layer has no NH sample).
+  - Island_Vegetation is now 992,748 instances; its cache went from 9.9 to 16.0 MB.
+  - **Measured at the SW marsh survey spot** (desktop SM5, 72.9 %):
+    - eye height: frame 4.03 -> 4.20 ms, GPU 3.00 -> 3.34 ms, draws 217 -> 235, prims 260.1k -> 260.3k;
+    - from 27 m: frame 3.67 -> 3.75 ms, draws 100 -> 109.
+    - Process memory 3.78 -> 3.95 GB.
+- **Pale trunks:**
+  - BlackGum and WaterOak use the bark atlas "whiteoak" strip; RedBay, WaxMyrtle and Yaupon stems use "smooth"; LiveOak uses "redoak". Real sweetgum and water-oak bark is grey-brown and furrowed, not white.
+  - In `composite_bark_atlas.py`:
+    - whiteoak 0.12 -> 0.055 linear luminance, warmer;
+    - smooth 0.15 -> 0.08, grey-brown;
+    - redoak 0.085 -> 0.07.
+  - T_TreeBark_D/_N re-imported with settings kept. The brightest trunk pixels in the 10 m open-ground shot went from (136, 142, 137) to (117, 113, 96): grey-brown instead of grey-white.
+- **Shrub clones:** RedBay, WaxMyrtle and Yaupon scale spread widened from 0.70-1.25 to 0.60-1.40, keeping each instance's rank (`widen_shrub_scale.py`, 123 CSVs). Yaw was already uniform. Per-instance colour variation isn't added; I didn't check whether the leaf material supports PerInstanceRandom.
+- **Settings page:** "Run: click left stick to toggle" became "Run: stick click toggles", now on one line. The page title "Of Comfort & Controls" still wraps onto two lines.
+- Shots: `update2_details_before_after.jpg` and `update2_settings_page.jpg`.
+

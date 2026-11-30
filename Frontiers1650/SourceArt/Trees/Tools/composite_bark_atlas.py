@@ -34,11 +34,11 @@ TILE = 256
 STRIPS = {
     "pine": ("pine_bark", 0.13, (1.08, 0.97, 0.9)),
     "hemlock": ("japanese_cedar_bark", 0.11, (1.05, 0.98, 0.94)),
-    "redoak": ("bark_brown_02", 0.085, (1.0, 0.98, 0.95)),
-    "whiteoak": ("bark_brown_02", 0.12, (0.97, 0.98, 1.0)),
+    "redoak": ("bark_brown_02", 0.07, (1.06, 0.97, 0.88)),   # LiveOak: dark grey-brown (was 0.085 neutral)
+    "whiteoak": ("bark_brown_02", 0.055, (1.10, 0.97, 0.84)),   # BlackGum / WaterOak: dark grey-brown, furrowed (0.12 cool grey read near-white in sun; 0.085 still pale grey, 2026-11-30)
     "chestnut": ("bark_brown_01", 0.10, (1.0, 0.97, 0.94)),
     "shaggy": ("bark_brown_01", 0.12, (1.0, 1.0, 1.0)),
-    "smooth": ("trident_maple_bark", 0.15, (1.0, 1.0, 1.0)),
+    "smooth": ("trident_maple_bark", 0.08, (1.06, 0.97, 0.88)),  # RedBay / WaxMyrtle / Yaupon stems: dark grey-brown (was 0.15 neutral: pale white saplings)
     "birch": ("trident_maple_bark", 0.32, (1.0, 1.0, 1.0)),
 }
 

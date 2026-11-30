@@ -423,7 +423,7 @@ void UFrontiersMenuWidget::RefreshSettingsLabels()
 	SetButtonLabel(FrontiersMenuCommands::MoveDirection, P->MoveOrientation == EFrontiersMoveOrientation::Head
 		? LOCTEXT("MoveHead", "Walk where I look") : LOCTEXT("MoveHand", "Walk where I point"));
 	SetButtonLabel(FrontiersMenuCommands::Teleport, P->bTeleportEnabled ? LOCTEXT("TeleOn", "Teleport: On") : LOCTEXT("TeleOff", "Teleport: Off"));
-	SetButtonLabel(FrontiersMenuCommands::RunMode, P->bSprintToggle ? LOCTEXT("RunToggle", "Run: click left stick to toggle") : LOCTEXT("RunHold", "Run: hold left stick click"));
+	SetButtonLabel(FrontiersMenuCommands::RunMode, P->bSprintToggle ? LOCTEXT("RunToggle", "Run: stick click toggles") : LOCTEXT("RunHold", "Run: hold stick click"));
 	SetButtonLabel(FrontiersMenuCommands::Handedness, P->bLeftHanded ? LOCTEXT("LeftHanded", "Hand: Left-handed") : LOCTEXT("RightHanded", "Hand: Right-handed"));
 }
 
