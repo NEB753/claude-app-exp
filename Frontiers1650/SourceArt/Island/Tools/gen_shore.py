@@ -38,6 +38,7 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gen_island as gi  # noqa: E402
+import natural_scatter as ns  # noqa: E402
 
 TEX = os.path.join(HERE, "..", "Textures")
 FBX = os.path.join(gi.OUT_FBX, "Shore")
@@ -572,9 +573,8 @@ def place():
         return ndimage.map_coordinates(a, [(Y - y0) / step, (X - x0) / step], order=1, mode="nearest")
 
     def grid(sp):
-        xs, ys = np.arange(x0, xmax, sp), np.arange(y0, ymax, sp)
-        X, Y = np.meshgrid(xs, ys)
-        return X.ravel() + rng.uniform(-0.5, 0.5, X.size) * sp, Y.ravel() + rng.uniform(-0.5, 0.5, Y.size) * sp
+        """Uniform random candidates at one per sp^2 (no lattice: see natural_scatter.py)."""
+        return ns.random_points(rng, x0, y0, xmax, ymax, sp)
 
     out = {}
 
@@ -611,7 +611,9 @@ def place():
     hh, sa, s = S(h, X, Y), S(L[..., 0], X, Y), S(sd, X, Y)
     p = (sa > 0.5) * np.clip(1 - np.abs(hh - 0.12) / 0.45, 0, 1) * 0.45 * (r_camp(X, Y) > 35)
     m = rng.random(len(X)) < p
-    emit("ShellHash", X[m], Y[m], 0.6, 1.3, 0.0)
+    SX, SY = X[m], Y[m]
+    keep = ns.thin_min_distance(SX, SY, 1.2, rng)
+    SX, SY = SX[keep], SY[keep]
 
     # shell middens: low shell mounds on the upland edge just above the water, more toward the south end (Wanchese)
     X, Y = grid(40.0)
@@ -619,7 +621,7 @@ def place():
     cand = (s > 12) & (s < 60) & (hh > 0.8) & (hh < 3.5) & (slope(X, Y) < 0.08) & (r_camp(X, Y) > 450)
     X, Y = X[cand], Y[cand]
     south = np.clip((-Y - 3000) / 2500, 0, 1)
-    pr = 0.02 + 0.10 * south
+    pr = 0.04 + 0.16 * south
     m = rng.random(len(X)) < pr
     MX, MY = X[m], Y[m]
     keep = []                    # at least 250 m apart
@@ -632,10 +634,16 @@ def place():
     for x, y in zip(MX, MY):
         k = 14
         a, r = rng.uniform(0, 6.28, k), rng.uniform(1.5, 6.5, k)
-        emit("ShellHash", x + np.cos(a) * r, y + np.sin(a) * r, 0.7, 1.2, 0.0)
+        SX, SY = np.concatenate([SX, x + np.cos(a) * r]), np.concatenate([SY, y + np.sin(a) * r])
         k = 5
         a, r = rng.uniform(0, 6.28, k), rng.uniform(0, 1.4, k)
         emit("OysterClumpA", x + np.cos(a) * r, y + np.sin(a) * r, 0.7, 1.1, 0.25)
+
+    # all shell drifts at once: overlapping patches get different heights (3 mm steps), so they never z-fight
+    lift = ns.stack_layers(SX, SY, 1.6 * 1.3 * 1.2)
+    sc_ = rng.uniform(0.6, 1.3, len(SX))
+    Z = S(h, SX, SY) - camp_h + lift
+    out.setdefault("ShellHash", []).append(np.stack([SX * 100, -SY * 100, Z * 100, rng.uniform(0, 360, len(SX)), sc_], -1))
 
     # eroding forest shores: where the forest runs right to the water, the bank drops peat, stumps and trees
     X, Y = grid(6.0)
@@ -689,7 +697,7 @@ def place():
                 wr = csv.writer(fh)
                 wr.writerow(["x_cm", "y_cm", "z_cm", "yaw_deg", "scale"])
                 for row in a[m]:
-                    wr.writerow(["%.0f" % row[0], "%.0f" % row[1], "%.0f" % row[2], "%.0f" % row[3], "%.2f" % row[4]])
+                    wr.writerow(["%.0f" % row[0], "%.0f" % row[1], "%.1f" % row[2], "%.0f" % row[3], "%.2f" % row[4]])
             files[fn] = int(m.sum())
         cs, ce, coll = CULL[name]
         summary["sets"][name] = dict(count=int(len(a)), files=files, cull_start=cs, cull_end=ce, collision=coll, mesh=MESH[name])

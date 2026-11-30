@@ -33,6 +33,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gen_island as gi  # noqa: E402
+import natural_scatter as ns  # noqa: E402
 
 OUT = os.path.join(gi.OUT_MASK, "Scatter", "Outer")
 CELL_M = 800.0
@@ -67,14 +68,16 @@ def main():
     def sample(a, X, Y, order=1):
         return ndimage.map_coordinates(a, [(Y - y0) / step, (X - x0) / step], order=order, mode="nearest")
 
-    def grid(spacing, rmin, jit=0.45):
-        xs = np.arange(x0 + spacing / 2, xmax, spacing)
-        ys = np.arange(y0 + spacing / 2, ymax, spacing)
-        X, Y = np.meshgrid(xs, ys)
-        X = X.ravel() + rng.uniform(-jit, jit, X.size) * spacing
-        Y = Y.ravel() + rng.uniform(-jit, jit, Y.size) * spacing
-        m = (np.hypot(X, Y) >= rmin) & (sample(h, X, Y) > -0.3)     # land and the marsh fringe only
+    F, N = ns.island_fields(h.shape, x0, y0, step)       # the same clump/species fields as gen_scatter: no seam
+
+    def grid(spacing, rmin):
+        """Uniform random candidates (no lattice, see natural_scatter.py) on land and the marsh fringe."""
+        X, Y = ns.random_points(rng, x0, y0, xmax, ymax, spacing * 0.95, None, rmin)
+        m = sample(h, X, Y) > -0.3
         return X[m], Y[m]
+
+    def clump(a, b, X, Y, strength, floor):
+        return ns.clump(N[a], N[b], X, Y, F, strength=strength, floor=floor)
 
     out = {}
 
@@ -100,11 +103,17 @@ def main():
     X, Y = grid(4.5, DETAIL_RADIUS)
     f, g, sw, s = sample(L[..., 2], X, Y), sample(L[..., 1], X, Y), sample(swamp, X, Y), sample(sd, X, Y)
     p = (np.clip(f, 0, 1) * 0.32 + np.clip(g, 0, 1) * 0.04 * (s > 3)) * (s > 3)
+    p = np.clip(p * clump("shrub_big", "shrub_small", X, Y, 1.0, 0.05)
+                * np.clip(1.35 - 0.35 * clump("can_big", "can_small", X, Y, 0.9, 0.08), 0.4, 1.6), 0, 0.95)
     mar = np.clip(1 - (s - 40) / 120, 0, 1)
     table = [("Yaupon", 0.55 * mar + 0.30 * (1 - mar) * (1 - sw)),
              ("WaxMyrtle", 0.30 * mar + 0.25 * (1 - mar) + 0.35 * sw + 0.5 * g),
              ("RedBay", 0.05 * mar + 0.20 * (1 - mar) + 0.30 * sw)]
+    bias = ns.species_bias([N["sp_" + nm] for nm, _ in table], X, Y, F, strength=1.0)
+    table = [(nm, w * bb) for (nm, w), bb in zip(table, bias)]
     Xk, Yk, idx = pick(X, Y, table, p)
+    keep = ns.thin_min_distance(Xk, Yk, 1.6, rng)
+    Xk, Yk, idx = Xk[keep], Yk[keep], idx[keep]
     for i, (name, _) in enumerate(table):
         emit(name, Xk[idx == i], Yk[idx == i], 0.7, 1.25, 0.05)
 
@@ -112,29 +121,37 @@ def main():
     X, Y = grid(3.0, DETAIL_RADIUS)
     f, g, sa, op = (sample(L[..., k], X, Y) for k in range(4))
     sw, s = sample(swamp, X, Y), sample(sd, X, Y)
-    m = rng.random(len(X)) < np.clip(f, 0, 1) * (0.10 + 0.35 * sw) * (s > 5)
+    fern_c = clump("fern_big", "fern_small", X, Y, 1.3, 0.0)
+    grass_c = clump("grass_big", "grass_small", X, Y, 1.2, 0.0)
+    gc_keep = ns.thin_min_distance(X, Y, 0.9, rng)
+    m = (rng.random(len(X)) < np.clip(f, 0, 1) * (0.10 + 0.35 * sw) * (s > 5) * fern_c) & gc_keep
     emit("Fern", X[m], Y[m], 0.7, 1.3, 0.02)
-    m = rng.random(len(X)) < np.clip(op, 0, 1) * 0.45
+    m = (rng.random(len(X)) < np.clip(op, 0, 1) * 0.45 * grass_c) & gc_keep
     emit("MeadowGrass", X[m], Y[m], 0.7, 1.4, 0.02)
-    m = rng.random(len(X)) < np.clip(sa, 0, 1) * (s > 0) * (s < 22) * 0.25 * (g < 0.3)
+    m = (rng.random(len(X)) < np.clip(sa, 0, 1) * (s > 0) * (s < 22) * 0.25 * (g < 0.3) * grass_c) & gc_keep
     emit("SeaOats", X[m], Y[m], 0.7, 1.2, 0.02)
     X, Y = grid(MARSH_SPACING, DETAIL_RADIUS)
     g, hh = sample(L[..., 1], X, Y), sample(h, X, Y)
-    keep = rng.random(len(X)) < np.clip(g * 1.2 - 0.2, 0, 1) * 0.55 * (hh > -0.15)
+    tus = clump("grass_big", "grass_small", X, Y, 0.6, 0.25)
+    keep = rng.random(len(X)) < np.clip(np.clip(g * 1.2 - 0.2, 0, 1) * 0.55 * tus, 0, 0.95) * (hh > -0.15)
     X, Y, hh = X[keep], Y[keep], hh[keep]
-    low = hh < 0.33
+    keep = ns.thin_min_distance(X, Y, 1.2, rng)
+    X, Y, hh = X[keep], Y[keep], hh[keep]
+    low = hh + 0.06 * F.sample(N["marsh_zone"], X, Y) < 0.37
     emit("Spartina", X[low], Y[low], 1.0, 1.6, 0.02)
     emit("Needlerush", X[~low], Y[~low], 1.0, 1.5, 0.02)
 
     # ---------------- deadfall (gen_deadfall rules; twig bundles stay near the camp)
     for name, (sp, slo, shi, sink) in {"DeadfallLog": (32.0, 0.75, 1.25, 0.08), "DeadfallLogSmall": (26.0, 0.8, 1.2, 0.05),
                                        "DeadfallBranch": (13.0, 0.7, 1.3, 0.02), "Stump": (55.0, 0.8, 1.2, 0.05)}.items():
-        X, Y = grid(sp, DETAIL_RADIUS, 0.5)
+        X, Y = grid(sp, DETAIL_RADIUS)
         forest, marsh, hh, s = sample(L[..., 2], X, Y), sample(L[..., 1], X, Y), sample(h, X, Y), sample(sd, X, Y)
         p = np.clip(forest * 1.2 - 0.2, 0, 1) * (marsh < 0.2) * (s > 6) * (hh > 0.4)
         if name == "Stump":
             p *= 0.4      # old cuts are a camp thing; out here they are storm snaps
-        m = rng.random(len(X)) < p
+        m = rng.random(len(X)) < np.clip(p * clump("can_big", "dead_big", X, Y, 1.1, 0.1), 0, 0.97)
+        X, Y = X[m], Y[m]
+        m = ns.thin_min_distance(X, Y, 2.5 if name.startswith("DeadfallLog") else 1.2, rng)
         emit(name, X[m], Y[m], slo, shi, sink)
 
     # ---------------- leaf litter (gen_litter rules, sparser grid)
@@ -142,8 +159,10 @@ def main():
     forest = sample(L[..., 2], X, Y)
     gy, gx = np.gradient(h, step)
     slope = np.hypot(sample(gx, X, Y), sample(gy, X, Y))
-    ok = (forest > 0.6) & (slope < 0.12) & (sample(h, X, Y) > 0.6)
+    ok = (forest > 0.6) & (slope < 0.07) & (sample(h, X, Y) > 0.6)
     X, Y = X[ok], Y[ok]
+    keep = ns.thin_min_distance(X, Y, 1.3, rng)
+    X, Y = X[keep], Y[keep]
     try:     # off the creek and its banks
         import gen_creek as gc
         C = gc.Creek(gc.Field())
@@ -167,9 +186,10 @@ def main():
     mixed = rng.random(len(X)) < np.where(dist < 5.0, 0.1, 0.45)
     kinds = np.array(kinds)
     kind = np.where(mixed, "mixed", kinds[idx])
+    lift = ns.stack_layers(X, Y, 1.6 * 1.45 * 1.2)            # overlapping patches on different planes (no z-fight)
     for k in ("oak", "pine", "sweetgum", "mixed"):
         m = kind == k
-        emit("Litter_" + k.capitalize(), X[m], Y[m], 0.6, 1.45, 0.0, stretch=True)
+        emit("Litter_" + k.capitalize(), X[m], Y[m], 0.6, 1.45, -lift[m], stretch=True)
 
     # ---------------- write per cell
     if os.path.isdir(OUT):
@@ -190,7 +210,7 @@ def main():
                 w = csv.writer(fh)
                 w.writerow(["x_cm", "y_cm", "z_cm", "yaw_deg", "scale"] + (["sx", "sy"] if a.shape[1] == 7 else []))
                 for row in a[m]:
-                    w.writerow(["%.0f" % row[0], "%.0f" % row[1], "%.0f" % row[2], "%.0f" % row[3], "%.2f" % row[4]]
+                    w.writerow(["%.0f" % row[0], "%.0f" % row[1], "%.1f" % row[2], "%.0f" % row[3], "%.2f" % row[4]]
                                + ["%.2f" % v for v in row[5:]])
             files[fn] = int(m.sum())
             summary["cells"].setdefault("%d_%d" % (cx, cy), 0)

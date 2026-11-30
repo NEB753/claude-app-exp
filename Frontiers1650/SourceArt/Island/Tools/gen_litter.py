@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "Trees", "Tools"))
 import composite_leaf_atlas as cla  # noqa: E402
 import gen_island as gi  # noqa: E402
+import natural_scatter as ns  # noqa: E402
 
 TEX = os.path.join(HERE, "..", "..", "Trees", "Textures")
 OUT_FBX = os.path.join(gi.OUT_FBX, "Litter")
@@ -275,17 +276,16 @@ def place():
     def samp(a, X, Y):
         return ndimage.map_coordinates(a, [(Y - y0) / step, (X - x0) / step], order=1, mode="nearest")
     rng = np.random.default_rng(1652)
-    g = np.arange(-LITTER_RADIUS, LITTER_RADIUS, SPACING)
-    X, Y = np.meshgrid(g, g)
-    X = X.ravel() + rng.uniform(-0.45, 0.45, X.size) * SPACING
-    Y = Y.ravel() + rng.uniform(-0.45, 0.45, Y.size) * SPACING
-    r = np.hypot(X, Y)
-    keep = (r < LITTER_RADIUS) & (r > 24.0)
+    # random, not a jittered grid (rows showed), and no two patch centres closer than 1.3 m
+    X, Y = ns.random_points(rng, -LITTER_RADIUS, -LITTER_RADIUS, LITTER_RADIUS, LITTER_RADIUS, SPACING * 0.9,
+                            LITTER_RADIUS, 24.0)
+    keep = ns.thin_min_distance(X, Y, 1.3, rng)
     X, Y = X[keep], Y[keep]
     forest = samp(L[..., 2], X, Y)
     gy, gx = np.gradient(h, step)
     slope = np.hypot(samp(gx, X, Y), samp(gy, X, Y))
-    ok = (forest > 0.6) & (slope < 0.12) & (samp(h, X, Y) > 0.6)
+    # the patches are placed level (yaw only): on steeper ground the uphill half sinks in and the downhill rim floats
+    ok = (forest > 0.6) & (slope < 0.07) & (samp(h, X, Y) > 0.6)
     X, Y = X[ok], Y[ok]
     # nearest canopy tree decides the litter type; patches thin out away from trees
     groups = {"oak": ("LiveOak", "WaterOak"), "pine": ("LoblollyPine", "LongleafPine", "RedCedar", "BaldCypress"),
@@ -316,9 +316,10 @@ def place():
     X, Y, dist, idx = X[sel], Y[sel], dist[sel], idx[sel]
     mixed = rng.random(len(X)) < np.where(dist < 5.0, 0.1, 0.45)      # between trees the litter mixes
     kind = np.array(["mixed" if mx else kinds[i] for i, mx in zip(idx, mixed)])
-    Z = (samp(h, X, Y) - camp_h) * 100.0
-    yaw = rng.uniform(0, 360, len(X))
     sc = rng.uniform(0.6, 1.45, len(X))
+    # overlapping patches get different heights (3 mm steps), so they never z-fight with each other
+    Z = (samp(h, X, Y) - camp_h + ns.stack_layers(X, Y, PATCH_M * 1.45 * 1.2)) * 100.0
+    yaw = rng.uniform(0, 360, len(X))
     # per-axis stretch (FrontiersInstanceField reads optional sx, sy): with the random yaw no two outlines repeat
     asp = np.exp(rng.uniform(-0.35, 0.35, len(X)))
     sx, sy = np.sqrt(asp), 1.0 / np.sqrt(asp)
@@ -330,7 +331,7 @@ def place():
             w = csv.writer(fh)
             w.writerow(["x_cm", "y_cm", "z_cm", "yaw_deg", "scale", "sx", "sy"])
             for x, y, z, a, s, u, v in zip(X[m], Y[m], Z[m], yaw[m], sc[m], sx[m], sy[m]):
-                w.writerow(["%.0f" % (x * 100), "%.0f" % (-y * 100), "%.0f" % z, "%.0f" % a, "%.2f" % s, "%.2f" % u, "%.2f" % v])
+                w.writerow(["%.0f" % (x * 100), "%.0f" % (-y * 100), "%.1f" % z, "%.0f" % a, "%.2f" % s, "%.2f" % u, "%.2f" % v])
     print("litter patches", counts)
     return counts
 

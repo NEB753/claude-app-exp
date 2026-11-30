@@ -20,6 +20,7 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gen_island as gi  # noqa: E402
+import natural_scatter as ns  # noqa: E402
 
 OUT = os.path.join(gi.OUT_MASK, "Scatter")
 DETAIL_RADIUS = 1300.0
@@ -48,15 +49,13 @@ def main():
     def sample(a, X, Y):
         return ndimage.map_coordinates(a, [(Y - y0) / step, (X - x0) / step], order=1, mode="nearest")
 
+    F, N = ns.island_fields(h.shape, x0, y0, step)
     total = 0
     for name, (sp, rmax, rmin, slo, shi, sink) in SETS.items():
-        xs = np.arange(-rmax, rmax, sp)
-        X, Y = np.meshgrid(xs, xs)
-        X = X.ravel() + rng.uniform(-0.5, 0.5, X.size) * sp
-        Y = Y.ravel() + rng.uniform(-0.5, 0.5, Y.size) * sp
+        # random (no lattice); more wood under the dense groves and in old blow-down patches, little in the gaps
+        X, Y = ns.random_points(rng, -rmax, -rmax, rmax, rmax, sp * 0.95, rmax, rmin)
         r = np.hypot(X, Y)
-        m = (r < rmax) & (r > rmin)
-        X, Y, r = X[m], Y[m], r[m]
+        dense = ns.clump(N["can_big"], N["dead_big"], X, Y, F, strength=1.1, floor=0.1)
         forest = sample(L[..., 2], X, Y)
         marsh = sample(L[..., 1], X, Y)
         hh = sample(h, X, Y)
@@ -64,7 +63,9 @@ def main():
         p = np.clip(forest * 1.2 - 0.2, 0, 1) * (marsh < 0.2) * (s > 6) * (hh > 0.4)
         if name == "Stump":
             p *= 1.0 - 0.6 * np.clip((r - 40) / 400, 0, 1)        # more old cuts near the camp
-        keep = rng.random(len(X)) < p
+        keep = rng.random(len(X)) < np.clip(p * dense, 0, 0.97)
+        X, Y = X[keep], Y[keep]
+        keep = ns.thin_min_distance(X, Y, 2.5 if name.startswith("DeadfallLog") else 1.2, rng)
         X, Y = X[keep], Y[keep]
         Z = sample(h, X, Y) - camp_h - sink
         yaw = rng.uniform(0, 360, len(X))
