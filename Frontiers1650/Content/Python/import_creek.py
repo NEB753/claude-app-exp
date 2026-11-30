@@ -8,8 +8,9 @@ Import the creek (SourceArt/Island/Tools/gen_creek.py) into the open island leve
      MI_Terrain_Creek  child of MI_Terrain_Island with LayerMaskNear = -1e7, so the creek mesh always uses its own
                        0.4 m vertex-colour layers (bed, mud, bank) instead of the 2 m T_GroundLayers mask. Its seam
                        vertices carry the mask's own values, so the two meet without a visible edge.
-     MI_Creek_Water    child of M_Water, UseDepthFade off (depth from the ribbon's vertex colour R, the Quest-safe
-                       path): amber tea-coloured shallows, near-black pools (tannin blackwater).
+     MI_Creek_Water    child of M_CreekWater (build_creek_water.py: ripples run downstream along the ribbon, faster on
+                       riffles, slower in pools and at the banks; depth from vertex colour R, the Quest-safe path):
+                       amber tea-coloured shallows, near-black pools (tannin blackwater).
 4. Places the chunks and the water at the origin (tag F1650.Creek, folder Island/Creek), AWaterSource drink volumes
    every 6 m along the water (their plane hidden), and a "Waypoint.Creek" target for the menu's Go to.
 5. Adds Masks/Scatter/Creek/<Species>.csv as extra sets "Creek_<Species>" on Island_Vegetation (same mesh, cull and
@@ -23,6 +24,7 @@ import os
 
 import unreal
 
+import build_creek_water as cw
 import import_island as ii
 
 EAL = unreal.EditorAssetLibrary
@@ -78,12 +80,8 @@ def materials():
     MEL.set_material_instance_scalar_parameter_value(mi, "LayerMaskFade", 1.0)
     MEL.update_material_instance(mi)
     EAL.save_loaded_asset(mi)
-    water = EAL.load_asset("/Game/Materials/Water/M_Water")
     wpath = MAT_DIR + "/MI_Creek_Water"
-    wmi = EAL.load_asset(wpath) if EAL.does_asset_exist(wpath) else \
-        AT.create_asset("MI_Creek_Water", MAT_DIR, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    wmi.set_editor_property("parent", water)
-    MEL.set_material_instance_static_switch_parameter_value(wmi, "UseDepthFade", False)
+    wmi = cw.creek_instance(cw.material())   # flowing M_CreekWater (build_creek_water.py)
     MEL.set_material_instance_vector_parameter_value(wmi, "ShallowColor", unreal.LinearColor(0.30, 0.19, 0.08, 1))
     MEL.set_material_instance_vector_parameter_value(wmi, "DeepColor", unreal.LinearColor(0.025, 0.016, 0.008, 1))
     MEL.update_material_instance(wmi)

@@ -10,6 +10,9 @@
 #include "Components/PrimitiveComponent.h"
 #include "TimerManager.h"
 #include "Haptics/HapticFeedbackEffect_Base.h"
+#include "Components/MeshComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "World/FrontiersPickupSubsystem.h"
 
 UFrontiersHandComponent::UFrontiersHandComponent()
 {
@@ -21,6 +24,7 @@ UFrontiersHandComponent::UFrontiersHandComponent()
 		SampleRot[i] = FQuat::Identity;
 		SampleDt[i] = 0.f;
 	}
+	HoverOverlayMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Materials/FX/M_HoverOutline.M_HoverOutline")));
 }
 
 void UFrontiersHandComponent::BeginPlay()
@@ -30,6 +34,7 @@ void UFrontiersHandComponent::BeginPlay()
 
 void UFrontiersHandComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	SetHoveredActor(nullptr);
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(HapticTimer);
@@ -128,7 +133,14 @@ UGrabbableComponent* UFrontiersHandComponent::FindBestGrip(AActor*& OutSourceAct
 			if (!Grip->bEnabled) continue;
 			if (Grip->GetHoldingHand() == this) continue;
 
-			const float Dist = FVector::Dist(PalmLoc, Grip->GetComponentLocation());
+			float Dist = FVector::Dist(PalmLoc, Grip->GetComponentLocation());
+			if (Grip->bSurfaceDistance)
+			{
+				// Long things are taken where the hand touches them, not only near their grip point.
+				FVector OnBody;
+				const float Surf = Prim->GetClosestPointOnCollision(PalmLoc, OnBody);
+				if (Surf >= 0.f) Dist = Surf;
+			}
 			if (Dist > Grip->GrabRadius) continue;
 
 			if (Grip->Role == EFrontiersGripRole::Secondary)
@@ -152,9 +164,54 @@ UGrabbableComponent* UFrontiersHandComponent::FindBestGrip(AActor*& OutSourceAct
 	return Best;
 }
 
+UGrabbableComponent* UFrontiersHandComponent::FindMagnetGrip(FVector& OutSurface) const
+{
+	UWorld* World = GetWorld();
+	if (!World || MagnetRadius <= 0.f) return nullptr;
+
+	const FVector PalmLoc = GetComponentLocation();
+	TArray<FOverlapResult> Overlaps;
+	FCollisionObjectQueryParams ObjParams;
+	ObjParams.AddObjectTypesToQuery(ECC_WorldDynamic);
+	ObjParams.AddObjectTypesToQuery(ECC_PhysicsBody);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontiersMagnet), false, GetOwner());
+	World->OverlapMultiByObjectType(Overlaps, PalmLoc, FQuat::Identity, ObjParams, FCollisionShape::MakeSphere(MagnetRadius), Params);
+
+	UGrabbableComponent* Best = nullptr;
+	float BestDist = FLT_MAX;
+	for (const FOverlapResult& O : Overlaps)
+	{
+		UPrimitiveComponent* Prim = O.GetComponent();
+		AActor* Actor = O.GetActor();
+		if (!Prim || !Actor || UGrabbableComponent::IsActorHeld(Actor)) continue;
+
+		TInlineComponentArray<UGrabbableComponent*> Grips(Actor);
+		for (UGrabbableComponent* Grip : Grips)
+		{
+			if (!Grip->bEnabled || !Grip->bMagnetic || Grip->Role != EFrontiersGripRole::Primary
+				|| Grip->Behavior != EFrontiersGrabBehavior::DriveActor) continue;
+			FVector OnBody;
+			float Dist = Prim->GetClosestPointOnCollision(PalmLoc, OnBody);
+			if (Dist < 0.f)
+			{
+				OnBody = Prim->Bounds.Origin;
+				Dist = FVector::Dist(PalmLoc, OnBody);
+			}
+			if (Dist <= MagnetRadius && Dist < BestDist)
+			{
+				BestDist = Dist;
+				Best = Grip;
+				OutSurface = (Dist > 0.f) ? OnBody : PalmLoc;
+			}
+		}
+	}
+	return Best;
+}
+
 bool UFrontiersHandComponent::TryGrab()
 {
 	if (HeldGrip || bClimbing) return false;
+	SetHoveredActor(nullptr);
 
 	AActor* SourceActor = nullptr;
 	UObject* Source = nullptr;
@@ -183,6 +240,13 @@ bool UFrontiersHandComponent::TryGrab()
 		return true;
 	}
 
+	// Last: pull in a loose thing within MagnetRadius (a branch on the ground), so nothing closer is ever skipped.
+	FVector Surface;
+	if (UGrabbableComponent* Magnet = FindMagnetGrip(Surface))
+	{
+		return BeginHold(Magnet, true, Surface);
+	}
+
 	return false;
 }
 
@@ -205,10 +269,11 @@ bool UFrontiersHandComponent::GrabActor(AActor* Actor)
 // Holding
 // ---------------------------------------------------------------------------------------------
 
-bool UFrontiersHandComponent::BeginHold(UGrabbableComponent* Grip)
+bool UFrontiersHandComponent::BeginHold(UGrabbableComponent* Grip, bool bMagnet, const FVector& SurfacePoint)
 {
 	AActor* Actor = Grip->GetOwner();
 	if (!Actor) return false;
+	SetHoveredActor(nullptr); // no outline on what is in the hand
 
 	// Hand-to-hand transfer of the same grip.
 	if (UFrontiersHandComponent* Prev = Grip->GetHoldingHand())
@@ -248,7 +313,7 @@ bool UFrontiersHandComponent::BeginHold(UGrabbableComponent* Grip)
 			}
 			HeldGrip = Grip;
 			Grip->SetHoldingHand(this);
-			BeginDriveActor(Grip);
+			BeginDriveActor(Grip, bMagnet, SurfacePoint);
 		}
 		else
 		{
@@ -267,7 +332,7 @@ bool UFrontiersHandComponent::BeginHold(UGrabbableComponent* Grip)
 	return true;
 }
 
-void UFrontiersHandComponent::BeginDriveActor(UGrabbableComponent* Grip)
+void UFrontiersHandComponent::BeginDriveActor(UGrabbableComponent* Grip, bool bMagnet, const FVector& SurfacePoint)
 {
 	AActor* Actor = Grip->GetOwner();
 	USceneComponent* RootComp = Actor->GetRootComponent();
@@ -298,7 +363,13 @@ void UFrontiersHandComponent::BeginDriveActor(UGrabbableComponent* Grip)
 	}
 	else
 	{
-		ActorRelativeToHand = Actor->GetActorTransform().GetRelativeTransform(HandWorld);
+		FTransform ActorWorld = Actor->GetActorTransform();
+		if (bMagnet)
+		{
+			// Keep the object's orientation relative to the hand, but bring the touched point into the palm.
+			ActorWorld.AddToTranslation(HandWorld.GetLocation() - SurfacePoint);
+		}
+		ActorRelativeToHand = ActorWorld.GetRelativeTransform(HandWorld);
 	}
 
 	// Rigid + no secondary grip => attach (cheapest path, inherits controller late update).
@@ -309,7 +380,12 @@ void UFrontiersHandComponent::BeginDriveActor(UGrabbableComponent* Grip)
 		if (G->Role == EFrontiersGripRole::Secondary) { bHasSecondary = true; break; }
 	}
 
-	bAttached = (Grip->FollowSpeed <= 0.f) && !bHasSecondary;
+	const bool bRigid = (Grip->FollowSpeed <= 0.f) && !bHasSecondary;
+	bPulling = bMagnet;
+	bAttachAfterPull = bMagnet && bRigid;
+	PullElapsed = 0.f;
+	PullStart = Actor->GetActorTransform();
+	bAttached = bRigid && !bMagnet;
 	if (bAttached)
 	{
 		const FTransform Target = ActorRelativeToHand * HandWorld;
@@ -333,6 +409,27 @@ void UFrontiersHandComponent::UpdateDrivenActor(float DeltaTime)
 
 	FTransform Target = ActorRelativeToHand * HandWorld;
 	Target = Kick * Target;
+
+	if (bPulling)
+	{
+		PullElapsed += DeltaTime;
+		const float A = FMath::Clamp(PullElapsed / MagnetPullTime, 0.f, 1.f);
+		const float Ease = 1.f - FMath::Pow(1.f - A, 3.f); // fast start, soft landing in the palm
+		Actor->SetActorLocationAndRotation(FMath::Lerp(PullStart.GetLocation(), Target.GetLocation(), Ease),
+			FQuat::Slerp(PullStart.GetRotation(), Target.GetRotation(), Ease), false, nullptr, ETeleportType::TeleportPhysics);
+		if (A >= 1.f)
+		{
+			bPulling = false;
+			PlayHaptic(HeldGrip->GrabHapticAmplitude, 0.03f);
+			if (bAttachAfterPull)
+			{
+				Actor->SetActorTransform(Target, false, nullptr, ETeleportType::TeleportPhysics);
+				Actor->AttachToComponent(this, FAttachmentTransformRules::KeepWorldTransform);
+				bAttached = true;
+			}
+		}
+		return;
+	}
 
 	// Two-handed aiming: rotate about the primary hand so the secondary grip points at the other hand.
 	bool bTwoHanded = false;
@@ -403,6 +500,8 @@ void UFrontiersHandComponent::Release(bool bThrow)
 	{
 		bClimbing = false;
 	}
+	bPulling = false;
+	bAttachAfterPull = false;
 
 	if (!HeldGrip)
 	{
@@ -625,7 +724,16 @@ void UFrontiersHandComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	UpdateVelocity(DeltaTime);
 
-	if (!HeldGrip) return;
+	if (!HeldGrip)
+	{
+		HoverAccum += DeltaTime;
+		if (HoverAccum >= 1.f / HoverRate)
+		{
+			HoverAccum = 0.f;
+			UpdateHover();
+		}
+		return;
+	}
 
 	if (!IsValid(HeldGrip->GetOwner()))
 	{
@@ -650,5 +758,72 @@ void UFrontiersHandComponent::TickComponent(float DeltaTime, ELevelTick TickType
 		break;
 	default:
 		break;
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hover: outline what an empty hand would take, and wake pickup instances near the palm
+// ---------------------------------------------------------------------------------------------
+
+void UFrontiersHandComponent::UpdateHover()
+{
+	if (HeldGrip || bClimbing)
+	{
+		SetHoveredActor(nullptr);
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	// Instanced branches/twigs near the palm become real pickups before the grip search, so they can be outlined.
+	if (UFrontiersPickupSubsystem* Pickups = World->GetSubsystem<UFrontiersPickupSubsystem>())
+	{
+		Pickups->WakeNear(GetComponentLocation(), FMath::Max(MagnetRadius, GrabQueryRadius) + 15.f);
+	}
+
+	AActor* SourceActor = nullptr;
+	UObject* Source = nullptr;
+	bool bClimbable = false;
+	UGrabbableComponent* Grip = FindBestGrip(SourceActor, Source, bClimbable);
+	if (!Grip && !Source && !bClimbable)
+	{
+		FVector Surface;
+		Grip = FindMagnetGrip(Surface);
+	}
+	SetHoveredActor((Grip && Grip->bHighlightOnHover) ? Grip->GetOwner() : nullptr);
+}
+
+void UFrontiersHandComponent::SetHoveredActor(AActor* NewActor)
+{
+	AActor* Old = HoveredActor.Get();
+	if (Old == NewActor) return;
+	// Both hands can hover one actor: only the last hand to leave takes the outline off.
+	if (Old && !(OtherHand && OtherHand->GetHoveredActor() == Old))
+	{
+		ApplyOverlay(Old, false);
+	}
+	HoveredActor = NewActor;
+	if (NewActor)
+	{
+		ApplyOverlay(NewActor, true);
+		PlayHaptic(HoverHapticAmplitude, 0.015f);
+	}
+}
+
+void UFrontiersHandComponent::ApplyOverlay(AActor* Actor, bool bOn)
+{
+	if (!IsValid(Actor)) return;
+	if (bOn && !HoverMat)
+	{
+		HoverMat = HoverOverlayMaterial.LoadSynchronous();
+		if (!HoverMat) return;
+	}
+	TInlineComponentArray<UMeshComponent*> Meshes(Actor);
+	for (UMeshComponent* M : Meshes)
+	{
+		if (M->IsVisible())
+		{
+			M->SetOverlayMaterial(bOn ? HoverMat.Get() : nullptr);
+		}
 	}
 }

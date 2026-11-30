@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Save/FrontiersSaveable.h"
 #include "FrontiersInstanceField.generated.h"
 
 class UHierarchicalInstancedStaticMeshComponent;
 class UStaticMesh;
+class AFrontiersPickup;
 
 /** One species / mesh placed from a pre-computed point list (SourceArt/Island/Masks/Scatter/<Species>.csv). */
 USTRUCT(BlueprintType)
@@ -44,6 +46,30 @@ struct FFrontiersInstanceSet
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances", meta = (ClampMin = "0"))
 	int32 InstancesPerLeaf = 0;
+
+	/**
+	 * Loose things the player can pick up (fallen branches, twigs). An instance becomes a real AFrontiersPickup (the
+	 * field's PickupClass) when an empty hand comes near it, and stays one; which instances were taken is saved.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Pickup")
+	bool bPickup = false;
+
+	/** Weight feel of a picked-up instance: 0 = rigid in the hand, higher = trails the hand (heavier). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Pickup", meta = (ClampMin = "0"))
+	float PickupFollowSpeed = 0.f;
+};
+
+/** An instance of a pickup set that was turned into an actor. Matched back by set name and position on load. */
+USTRUCT()
+struct FFrontiersTakenInstance
+{
+	GENERATED_BODY()
+
+	UPROPERTY(SaveGame)
+	FName Set;
+
+	UPROPERTY(SaveGame)
+	FTransform Xf;
 };
 
 /**
@@ -53,7 +79,7 @@ struct FFrontiersInstanceSet
  * Usage (editor): fill Sets, press Rebuild (or call Rebuild from Python).
  */
 UCLASS()
-class FRONTIERS1650_API AFrontiersInstanceField : public AActor
+class FRONTIERS1650_API AFrontiersInstanceField : public AActor, public IFrontiersSaveable
 {
 	GENERATED_BODY()
 
@@ -102,7 +128,44 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Instances")
 	int32 GetInstanceCount() const;
 
+	/** Actor spawned in place of a pickup-set instance. Blueprint children can add sounds or a different grip. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Instances|Pickup")
+	TSubclassOf<AFrontiersPickup> PickupClass;
+
+	/**
+	 * Turns every pickup-set instance whose bounds reach within Radius of Location into an AFrontiersPickup.
+	 * Called by the hands a few times a second (UFrontiersPickupSubsystem). Returns how many were spawned.
+	 */
+	int32 WakePickupsNear(const FVector& Location, float Radius);
+
+	// IFrontiersSaveable
+	virtual void PostRestoreFromSave() override;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 private:
+	/** Instances turned into actors so far (saved). */
+	UPROPERTY(SaveGame)
+	TArray<FFrontiersTakenInstance> Taken;
+
+	/** What is actually removed from the components right now (differs from Taken just after a load). */
+	TArray<FFrontiersTakenInstance> Applied;
+
+	struct FPickupComp
+	{
+		TWeakObjectPtr<UHierarchicalInstancedStaticMeshComponent> Comp;
+		int32 SetIndex = INDEX_NONE;
+	};
+	TArray<FPickupComp> PickupComps;
+
+	void CachePickupComps();
+	/** Removes the instance of Set at Xf (within 2 cm). */
+	bool RemoveInstanceAt(const FFrontiersTakenInstance& T);
+	void RestoreInstance(const FFrontiersTakenInstance& T);
+
+
 	UPROPERTY()
 	TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Built;
 

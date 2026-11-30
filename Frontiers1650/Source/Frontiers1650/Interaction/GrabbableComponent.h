@@ -61,6 +61,24 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
 	bool bEnabled = true;
 
+	/**
+	 * Measure reach from the palm to the owner's collision surface instead of to this grip point. For long Free-grip
+	 * things (branches, poles) whose grip point is in the middle but which should be taken wherever the hand touches.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
+	bool bSurfaceDistance = false;
+
+	/**
+	 * Magnetic: an empty hand closing within the hand's MagnetRadius (beyond GrabRadius) pulls the object in, so the
+	 * player need not bend all the way to the ground. Pulled objects arrive with the touched point in the palm.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
+	bool bMagnetic = false;
+
+	/** Show the faded white hover outline (the hand's HoverOverlayMaterial) on the owner while an empty hand could take it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
+	bool bHighlightOnHover = true;
+
 	UFUNCTION(BlueprintPure, Category = "Grab")
 	bool IsHeld() const { return HoldingHand != nullptr; }
 

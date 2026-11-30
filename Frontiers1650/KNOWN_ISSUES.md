@@ -118,10 +118,18 @@
 - The ferns read as small, flat fronds lying on the ground rather than upright ferns.
 
 ## Creek (2026-11-29, generated, not imported)
-- **Water flow:** the water uses M_Water's world-space ripples, so it doesn't visibly flow downstream yet. The ribbon's UV V runs downstream and vertex G holds flow speed, ready for a flow-panning material.
+- **Water flow:** written in 0.3.9 (`M_CreekWater`, flow-map panning along the ribbon) but not run. The cycle can show as a faint pulse; if it does, raise the layer periods in `build_creek_water.LAYERS`.
 - **Far LODs:** beyond ~1 km a terrain tile LOD1+ may cover parts of the channel. The tile LOD0 range is ~1.25 km, so this is not expected to be visible.
 - **Drink volumes:** `AWaterSource` boxes are 6 m long and follow the course in straight pieces, so tight bends leave small gaps at the bank.
 - Creek water (MI_Creek_Water) reads grey-silver with bright ripple blobs instead of dark tea-coloured blackwater (desktop, 2026-11-29).
 - The creek ground chunks' forest-floor texture looks stretched and smeared on the steep banks.
 - The leaf-litter patches look somewhat regular (soft ovals) at a distance.
 - The editor crashed on quit after a long Python session ("Object is not packaged: ModeManagerInteractiveToolsContext"). The save had already finished, so no data was lost.
+
+## Grabbable deadfall (0.3.9, uncompiled)
+- **Runtime instance removal:** the near HISMs are Static mobility. Removing instances at runtime is the usual foliage-harvest pattern, but it has not been tried in this project. If UE refuses, make pickup sets' components Movable in `Rebuild`.
+- **Overlay material on Quest:** `UMeshComponent` overlay materials are meant to work on mobile. This hasn't been checked in the ES3.1 preview or on a device.
+- **Collision:** a pickup whose mesh has no simple collision can't be found by the hand. It logs a warning and stays kinematic. `import_pickups.py` adds the hulls.
+- **Saves after a field rebuild:** saved taken instances are matched by set name and position within 2 cm. If the scatter CSVs change after a save, unmatched entries are logged and skipped.
+- **Both hands, one object:** when the second hand still hovers the object the first hand grabbed, the outline stays until that hand moves away.
+- **Large logs** (`DeadfallLog`, `DeadfallLogSmall`) are not pickups. They'd need a drag or two-hand lift.
