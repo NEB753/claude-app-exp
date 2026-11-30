@@ -13,6 +13,8 @@ public class Frontiers1650 : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
+			"RenderCore",
+			"RHI",
 			"InputCore",
 			"EnhancedInput",
 			"HeadMountedDisplay",

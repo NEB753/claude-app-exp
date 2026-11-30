@@ -29,6 +29,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontiers")
 	float SpawnFadeSeconds = 2.5f;
 
+	/**
+	 * At level start the player waits in the dark until the ground under them has collision and the bundled shader
+	 * (PSO) cache has finished compiling, or this many seconds pass. Compiling those up front, all threads, instead of
+	 * mid-play is what removes the first-minute hitches. 0 = no hold.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontiers")
+	float MaxStartupHoldSeconds = 20.f;
+
 	/** Satchel contents for a new game. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Frontiers")
 	TArray<FResourceCost> StartingKit;
@@ -58,6 +66,9 @@ protected:
 private:
 	void Autosave();
 	void StartFlow();
+	/** Startup hold (see MaxStartupHoldSeconds); calls StartFlow when ready. */
+	void WaitForWorldReady();
+	double HoldStartSeconds = 0.0;
 	/** New game without DebugSpawn: stand the player on the ground under the PlayerStart once its collision exists. */
 	void SnapToGroundAtStart(class AFrontiersVRCharacter* Player, int32 Attempt);
 	void StartAutosave();

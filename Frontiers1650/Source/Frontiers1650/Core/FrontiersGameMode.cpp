@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "CollisionQueryParams.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "ShaderPipelineCache.h"
+#include "HAL/PlatformTime.h"
 
 AFrontiersGameMode::AFrontiersGameMode()
 {
@@ -23,8 +25,58 @@ const TCHAR* AFrontiersGameMode::NewGameOption = TEXT("NewGame");
 void AFrontiersGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-	// Wait one tick so the pawn is possessed and every level actor has begun play.
-	GetWorldTimerManager().SetTimerForNextTick(this, &AFrontiersGameMode::StartFlow);
+	// Wait one tick so the pawn is possessed and every level actor has begun play, then hold until the world is ready.
+	GetWorldTimerManager().SetTimerForNextTick(this, &AFrontiersGameMode::WaitForWorldReady);
+}
+
+void AFrontiersGameMode::WaitForWorldReady()
+{
+	AFrontiersVRCharacter* Player = GetPlayer();
+	UCharacterMovementComponent* Move = Player ? Player->GetCharacterMovement() : nullptr;
+	const double Now = FPlatformTime::Seconds();
+	if (HoldStartSeconds == 0.0)
+	{
+		HoldStartSeconds = Now;
+		if (MaxStartupHoldSeconds > 0.f)
+		{
+			// Compile the bundled PSO cache as fast as possible while the view is black.
+			FShaderPipelineCache::SetBatchMode(FShaderPipelineCache::BatchMode::Precompile);
+			if (Player)
+			{
+				Player->FadeView(1.f, 1.f, 0.f, true);
+			}
+			if (Move)
+			{
+				Move->DisableMovement(); // no gravity until the ground's collision exists
+			}
+		}
+	}
+	bool bGround = true;
+	if (Player)
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(StartupHold), true, Player);
+		const FVector At = Player->GetActorLocation();
+		bGround = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 300.f), At - FVector(0.f, 0.f, 3000.f), ECC_WorldStatic, Q);
+	}
+	const uint32 PsoLeft = FShaderPipelineCache::NumPrecompilesRemaining();
+	const double Waited = Now - HoldStartSeconds;
+	if ((bGround && PsoLeft == 0) || Waited >= MaxStartupHoldSeconds)
+	{
+		FShaderPipelineCache::SetBatchMode(FShaderPipelineCache::BatchMode::Background);
+		if (Move)
+		{
+			Move->SetMovementMode(MOVE_Walking);
+		}
+		if (Player && MaxStartupHoldSeconds > 0.f)
+		{
+			Player->FadeView(1.f, 0.f, 0.5f, false); // the start menu shows straight away; new game / continue fade again
+		}
+		UE_LOG(LogTemp, Log, TEXT("Startup hold: %.2f s (ground %s, %u PSOs still to compile)"), Waited, bGround ? TEXT("ready") : TEXT("NOT ready"), PsoLeft);
+		StartFlow();
+		return;
+	}
+	GetWorldTimerManager().SetTimerForNextTick(this, &AFrontiersGameMode::WaitForWorldReady);
 }
 
 AFrontiersVRCharacter* AFrontiersGameMode::GetPlayer() const

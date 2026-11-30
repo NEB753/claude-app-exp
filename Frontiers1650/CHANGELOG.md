@@ -707,3 +707,12 @@ The island map reached 104,756,059 bytes after the 0.3.14 re-import (GitHub's ha
   - **Verified (desktop -game, `?NewGame`):** Z = 94.4 at 8, 14, 30 and 45 s (ground 4.4 + capsule). The title-menu path in VR Preview goes through the same New Game code; neb still needs to confirm it in VR.
 - **Desktop tests now need `XR_RUNTIME_JSON`** pointed at a missing file for the test process. With the Meta runtime in its current state, every UE launch hung at `OpenXRHMDModule::InitInstance`, and `-nohmd` doesn't skip it.
 
+
+## 0.3.20-dev — 2026-11-30 — startup hold for ground collision and the shader (PSO) cache (cloud, uncompiled)
+neb: "we need better ways of loading the game and shaders in on boot up".
+- `AFrontiersGameMode::WaitForWorldReady`: before the start menu / new game / continue, the player waits in the dark
+  with movement off until the ground under them answers a trace and `FShaderPipelineCache::NumPrecompilesRemaining()`
+  is 0 (batch mode Precompile meanwhile, then Background), or `MaxStartupHoldSeconds` (20) pass. Covers Continue too,
+  which could also land the player before the terrain collision existed. Logs the hold time and what it waited on.
+- Needs the bundled PSO cache from a recorded VR session to have anything to precompile (PC: package, play with
+  `-logPSO`, expand into `Build/Windows/PipelineCaches`, repackage). Module deps `RenderCore`, `RHI`.
