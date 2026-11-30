@@ -457,3 +457,12 @@ Environment: cloud Linux sandbox. `Tools/static_check.py`: 80 files, 0 errors, 0
   **No effect.** With `r.Mobile.SupportGPUScene` on, instanced draws are made per mesh LOD section after GPU culling, not per HISM cluster, so cluster size no longer sets the draw count. That's different from the 2026-11-29 test, which ran without GPUScene.
   - The level was **reset to the engine default** (`set_leaf_sizes.reset()`), so culling stays fine-grained.
   - The script is kept, with the result recorded in its docstring.
+
+## 0.3.12-dev — 2026-11-29 — island-wide detail (cloud, uncompiled)
+- **neb: "finish the rest of the island".** Understory, ground cover and deadfall existed only within 1.3 km of the camp, and leaf litter within 350 m, so about 81 % of the island's 8.3 km² of land was canopy over bare ground.
+- New `SourceArt/Island/Tools/gen_outer.py` applies the same plant-community rules (copied from gen_scatter, gen_deadfall and gen_litter) outside those radii, so there is no seam at the old edge. Output goes to `Masks/Scatter/Outer/<Set>__<cx>_<cy>.csv` in 800 m cells: 417,517 instances, 507 cell sets.
+  - Marsh grass is coarser out here (3.6 m grid, bigger clumps), and litter uses a 6 m grid. At camp densities the island would hold ~760k instances, 360k of them cordgrass.
+- `AFrontiersInstanceField` changes:
+  - each set's component now gets `SetCullDistance(CullEnd)`, so a cell set is skipped whole until the player is within its cull distance (the spawn sees none of them);
+  - pickup waking skips components whose bounds are far from the hand.
+- `Content/Python/import_outer.py` adds the cell sets to Island_Vegetation, copying mesh, culls, collision, shadows and pickup flags from the level's existing set of the same name. `remove()` undoes it.

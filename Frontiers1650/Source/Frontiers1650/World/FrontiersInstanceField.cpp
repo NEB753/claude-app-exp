@@ -191,6 +191,13 @@ int32 AFrontiersInstanceField::Rebuild()
 				SplitVar->Set(FMath::Max(OldSplit, Verts * PerLeaf), ECVF_SetByCode);
 			}
 			H->SetCullDistances(FMath::RoundToInt(Set.CullStart), FMath::RoundToInt(Set.CullEnd));
+			// Whole-component distance cull: a set split into map cells (gen_outer.py) skips every cell whose bounds are
+			// farther than CullEnd, so it costs no draw and no GPU culling until the player is near. Island-wide sets
+			// have bounds around the camp, so this never removes them.
+			if (Set.CullEnd > 0.f)
+			{
+				H->SetCullDistance(Set.CullEnd);
+			}
 			H->SetCollisionEnabled(Set.bCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 			if (Set.bCollision)
 			{
@@ -295,6 +302,11 @@ int32 AFrontiersInstanceField::WakePickupsNear(const FVector& Location, float Ra
 	{
 		UHierarchicalInstancedStaticMeshComponent* H = PC.Comp.Get();
 		if (!H || !Sets.IsValidIndex(PC.SetIndex))
+		{
+			continue;
+		}
+		// Map-cell sets (gen_outer.py) have many components: skip the ones whose bounds are nowhere near the hand.
+		if (FVector::DistSquared(Location, H->Bounds.Origin) > FMath::Square(H->Bounds.SphereRadius + Radius))
 		{
 			continue;
 		}
