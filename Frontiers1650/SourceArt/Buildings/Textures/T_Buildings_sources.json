@@ -1,0 +1,24 @@
+{
+ "size": 4096,
+ "sources": {
+  "clapboard": "photo:WoodSiding007_color_2k.jpg",
+  "vplanks": "photo:raw_plank_wall_color_2k.jpg",
+  "timber": "photo:rough_wood_color_2k.jpg",
+  "bark": "photo:bark_brown_02_color_2k.jpg",
+  "fieldstone": "photo:rustic_stone_wall_color_2k.jpg",
+  "daub": "photo:clay_plaster_color_2k.jpg",
+  "thatch": "photo:ThatchedRoof001A_color_2k.jpg",
+  "shingles": "photo:roof_planks_color_2k.jpg",
+  "canvas": "photo:rough_linen_color_2k.jpg",
+  "wattle": "sheet",
+  "endgrain": "photo:TreeEnd001_color_2k.jpg",
+  "iron": "photo:rust_coarse_01_color_2k.jpg",
+  "rust": "photo:rust_coarse_01_color_2k.jpg",
+  "flag": "sheet",
+  "window": "sheet",
+  "rope": "sheet",
+  "earth": "photo:stony_dirt_path_color_2k.jpg",
+  "hearth": "sheet",
+  "straw": "sheet"
+ }
+}

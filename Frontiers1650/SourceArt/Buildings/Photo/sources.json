@@ -1,0 +1,183 @@
+[
+ {
+  "folder": "clapboard_siding",
+  "site": "ambientCG",
+  "asset_id": "WoodSiding007",
+  "page": "https://ambientcg.com/a/WoodSiding007",
+  "license": "CC0 1.0",
+  "role": "weathered horizontal clapboard / wood siding",
+  "maps": {
+   "ao": "WoodSiding007_ao_2k.jpg",
+   "color": "WoodSiding007_color_2k.jpg",
+   "height": "WoodSiding007_height_2k.jpg",
+   "normal_gl": "WoodSiding007_normal_gl_2k.jpg",
+   "roughness": "WoodSiding007_roughness_2k.jpg"
+  }
+ },
+ {
+  "folder": "vertical_planks",
+  "site": "Poly Haven",
+  "asset_id": "raw_plank_wall",
+  "page": "https://polyhaven.com/a/raw_plank_wall",
+  "license": "CC0 1.0",
+  "role": "vertical weathered planks (doors, gables, barn boards)",
+  "maps": {
+   "color": "raw_plank_wall_color_2k.jpg",
+   "normal_gl": "raw_plank_wall_normal_gl_2k.jpg",
+   "roughness": "raw_plank_wall_roughness_2k.jpg",
+   "ao": "raw_plank_wall_ao_2k.jpg",
+   "height": "raw_plank_wall_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "hewn_timber",
+  "site": "Poly Haven",
+  "asset_id": "rough_wood",
+  "page": "https://polyhaven.com/a/rough_wood",
+  "license": "CC0 1.0",
+  "role": "hewn / rough timber beams and posts",
+  "maps": {
+   "color": "rough_wood_color_2k.jpg",
+   "normal_gl": "rough_wood_normal_gl_2k.jpg",
+   "roughness": "rough_wood_roughness_2k.jpg",
+   "ao": "rough_wood_ao_2k.jpg",
+   "height": "rough_wood_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "rough_bark",
+  "site": "Poly Haven",
+  "asset_id": "bark_brown_02",
+  "page": "https://polyhaven.com/a/bark_brown_02",
+  "license": "CC0 1.0",
+  "role": "rough bark for palisade logs",
+  "maps": {
+   "color": "bark_brown_02_color_2k.jpg",
+   "normal_gl": "bark_brown_02_normal_gl_2k.jpg",
+   "roughness": "bark_brown_02_roughness_2k.jpg",
+   "ao": "bark_brown_02_ao_2k.jpg",
+   "height": "bark_brown_02_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "log_end_grain",
+  "site": "ambientCG",
+  "asset_id": "TreeEnd001",
+  "page": "https://ambientcg.com/a/TreeEnd001",
+  "license": "CC0 1.0",
+  "role": "cut log end grain (palisade tops, wood pile)",
+  "maps": {
+   "ao": "TreeEnd001_ao_2k.jpg",
+   "color": "TreeEnd001_color_2k.jpg",
+   "height": "TreeEnd001_height_2k.jpg",
+   "normal_gl": "TreeEnd001_normal_gl_2k.jpg",
+   "opacity": "TreeEnd001_opacity_2k.jpg",
+   "roughness": "TreeEnd001_roughness_2k.jpg"
+  }
+ },
+ {
+  "folder": "fieldstone_wall",
+  "site": "Poly Haven",
+  "asset_id": "rustic_stone_wall",
+  "page": "https://polyhaven.com/a/rustic_stone_wall",
+  "license": "CC0 1.0",
+  "role": "fieldstone wall, rounded stones in mortar (chimneys, footings)",
+  "maps": {
+   "color": "rustic_stone_wall_color_2k.jpg",
+   "normal_gl": "rustic_stone_wall_normal_gl_2k.jpg",
+   "roughness": "rustic_stone_wall_roughness_2k.jpg",
+   "ao": "rustic_stone_wall_ao_2k.jpg",
+   "height": "rustic_stone_wall_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "lime_daub",
+  "site": "Poly Haven",
+  "asset_id": "clay_plaster",
+  "page": "https://polyhaven.com/a/clay_plaster",
+  "license": "CC0 1.0",
+  "role": "lime plaster / whitewashed clay daub",
+  "maps": {
+   "color": "clay_plaster_color_2k.jpg",
+   "normal_gl": "clay_plaster_normal_gl_2k.jpg",
+   "roughness": "clay_plaster_roughness_2k.jpg",
+   "ao": "clay_plaster_ao_2k.jpg",
+   "height": "clay_plaster_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "thatch",
+  "site": "ambientCG",
+  "asset_id": "ThatchedRoof001A",
+  "page": "https://ambientcg.com/a/ThatchedRoof001A",
+  "license": "CC0 1.0",
+  "role": "straw / reed thatch roof",
+  "maps": {
+   "ao": "ThatchedRoof001A_ao_2k.jpg",
+   "color": "ThatchedRoof001A_color_2k.jpg",
+   "height": "ThatchedRoof001A_height_2k.jpg",
+   "normal_gl": "ThatchedRoof001A_normal_gl_2k.jpg",
+   "roughness": "ThatchedRoof001A_roughness_2k.jpg"
+  }
+ },
+ {
+  "folder": "wood_shakes",
+  "site": "Poly Haven",
+  "asset_id": "roof_planks",
+  "page": "https://polyhaven.com/a/roof_planks",
+  "license": "CC0 1.0",
+  "role": "wooden roof boards (closest CC0 match to riven shakes/shingles)",
+  "maps": {
+   "color": "roof_planks_color_2k.jpg",
+   "normal_gl": "roof_planks_normal_gl_2k.jpg",
+   "roughness": "roof_planks_roughness_2k.jpg",
+   "ao": "roof_planks_ao_2k.jpg",
+   "height": "roof_planks_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "linen_canvas",
+  "site": "Poly Haven",
+  "asset_id": "rough_linen",
+  "page": "https://polyhaven.com/a/rough_linen",
+  "license": "CC0 1.0",
+  "role": "coarse linen / canvas (tents, sacks, sails)",
+  "maps": {
+   "color": "rough_linen_color_2k.jpg",
+   "normal_gl": "rough_linen_normal_gl_2k.jpg",
+   "roughness": "rough_linen_roughness_2k.jpg",
+   "ao": "rough_linen_ao_2k.jpg",
+   "height": "rough_linen_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "wrought_iron",
+  "site": "Poly Haven",
+  "asset_id": "rust_coarse_01",
+  "page": "https://polyhaven.com/a/rust_coarse_01",
+  "license": "CC0 1.0",
+  "role": "rusty wrought iron (hinges, hardware, pots)",
+  "maps": {
+   "color": "rust_coarse_01_color_2k.jpg",
+   "normal_gl": "rust_coarse_01_normal_gl_2k.jpg",
+   "roughness": "rust_coarse_01_roughness_2k.jpg",
+   "ao": "rust_coarse_01_ao_2k.jpg",
+   "height": "rust_coarse_01_height_2k.jpg"
+  }
+ },
+ {
+  "folder": "packed_earth",
+  "site": "Poly Haven",
+  "asset_id": "stony_dirt_path",
+  "page": "https://polyhaven.com/a/stony_dirt_path",
+  "license": "CC0 1.0",
+  "role": "packed earth with gravel (floors, yards, paths)",
+  "maps": {
+   "color": "stony_dirt_path_color_2k.jpg",
+   "normal_gl": "stony_dirt_path_normal_gl_2k.jpg",
+   "roughness": "stony_dirt_path_roughness_2k.jpg",
+   "ao": "stony_dirt_path_ao_2k.jpg",
+   "height": "stony_dirt_path_height_2k.jpg"
+  }
+ }
+]

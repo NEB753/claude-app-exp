@@ -1,0 +1,130 @@
+{
+ "frame": "UE cm, X to the muzzle, Y right (lock side), Z up",
+ "pivot": [
+  8.0,
+  2.7,
+  0.6
+ ],
+ "pan": [
+  14.5,
+  2.7,
+  3.4
+ ],
+ "muzzle": [
+  128.0,
+  0,
+  3.0
+ ],
+ "SM_Gun_Matchlock_Stock": {
+  "tris": 2714,
+  "extra": null
+ },
+ "SM_Gun_Matchlock_Serpentine": {
+  "tris": 534,
+  "extra": [
+   1.65,
+   0.0,
+   7.0
+  ]
+ },
+ "match_tip": [
+  1.65,
+  0.0,
+  7.0
+ ],
+ "SM_Gun_Matchlock_PanCover": {
+  "tris": 56,
+  "extra": null
+ },
+ "SM_Gun_Flintlock_Stock": {
+  "tris": 2738,
+  "extra": null
+ },
+ "SM_Gun_Flintlock_Cock": {
+  "tris": 304,
+  "extra": [
+   2.4,
+   0.0,
+   7.2
+  ]
+ },
+ "SM_Gun_Flintlock_Frizzen": {
+  "tris": 68,
+  "extra": null
+ },
+ "SM_Gun_Wheellock_Stock": {
+  "tris": 2362,
+  "extra": null
+ },
+ "SM_Gun_Wheellock_Dog": {
+  "tris": 280,
+  "extra": [
+   -6.5,
+   0.0,
+   3.0
+  ]
+ },
+ "SM_Gun_Wheellock_PanCover": {
+  "tris": 56,
+  "extra": null
+ },
+ "wheellock": {
+  "offset": [
+   -4.5,
+   0.0,
+   3.0
+  ],
+  "muzzle": [
+   25.5,
+   0.0,
+   5.5
+  ],
+  "pan": [
+   2.0,
+   2.2,
+   6.3
+  ],
+  "pivot": [
+   8.5,
+   2.4,
+   3.4
+  ],
+  "grip": [
+   -12.5,
+   0.0,
+   -1.0
+  ]
+ },
+ "SM_Kit_Ramrod": {
+  "tris": 48,
+  "extra": [
+   0.0,
+   0.0,
+   55.0
+  ]
+ },
+ "SM_Kit_PowderHorn": {
+  "tris": 560,
+  "extra": [
+   5.693332436601615,
+   0.0,
+   11.635276180410083
+  ]
+ },
+ "SM_Kit_ApostleCharge": {
+  "tris": 236,
+  "extra": null
+ },
+ "SM_Kit_Bandolier": {
+  "tris": 3208,
+  "extra": null
+ },
+ "SM_Kit_ShotBag": {
+  "tris": 236,
+  "extra": null
+ },
+ "SM_Prop_Billet": {
+  "tris": 44,
+  "extra": null
+ }
+}

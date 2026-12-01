@@ -1,0 +1,94 @@
+{
+ "SM_Prop_Workbench": {
+  "tris": 452,
+  "extra": null
+ },
+ "SM_Prop_Sawhorse": {
+  "tris": 304,
+  "extra": null
+ },
+ "SM_Prop_WashTub": {
+  "tris": 904,
+  "extra": null
+ },
+ "SM_Prop_Crate": {
+  "tris": 352,
+  "extra": null
+ },
+ "SM_Prop_CrateSmall": {
+  "tris": 352,
+  "extra": null
+ },
+ "SM_Prop_PowderKeg": {
+  "tris": 606,
+  "extra": null
+ },
+ "SM_Prop_Lantern": {
+  "tris": 404,
+  "extra": null
+ },
+ "SM_Prop_TanningRack": {
+  "tris": 312,
+  "extra": null
+ },
+ "SM_Prop_ChoppingBlockAxe": {
+  "tris": 124,
+  "extra": null
+ },
+ "SM_Prop_HandTools": {
+  "tris": 324,
+  "extra": null
+ },
+ "SM_Prop_Bedroll": {
+  "tris": 364,
+  "extra": null
+ },
+ "SM_Prop_Pike": {
+  "tris": 72,
+  "extra": null
+ },
+ "SM_Prop_Cannon": {
+  "tris": 2238,
+  "extra": null
+ },
+ "SM_Prop_Cannonballs": {
+  "tris": 1680,
+  "extra": null
+ },
+ "SM_Prop_Bales": {
+  "tris": 216,
+  "extra": null
+ },
+ "SM_Prop_FencePostRail": {
+  "tris": 94,
+  "extra": null
+ },
+ "SM_Prop_FenceWattle": {
+  "tris": 1062,
+  "extra": null
+ },
+ "SM_Prop_FenceSplitRail": {
+  "tris": 60,
+  "extra": null
+ },
+ "SM_Prop_Signpost": {
+  "tris": 250,
+  "extra": null
+ },
+ "SM_Prop_Well": {
+  "tris": 1184,
+  "extra": null
+ },
+ "SM_Prop_Handcart": {
+  "tris": 1644,
+  "extra": null
+ },
+ "SM_Prop_BrushPile": {
+  "tris": 722,
+  "extra": null
+ },
+ "SM_Prop_LogStack": {
+  "tris": 540,
+  "extra": null
+ }
+}

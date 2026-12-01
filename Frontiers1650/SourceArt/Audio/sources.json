@@ -1,0 +1,72 @@
+[
+ {
+  "asset": "A_Wind_Pines",
+  "file": "A_Wind_Pines.wav (48 s mono 44100 Hz loop)",
+  "title": "Wind in forest (Gravity Sound).wav",
+  "role": "wind through the forest canopy",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWind_in_forest_%28Gravity_Sound%29.wav"
+ },
+ {
+  "asset": "A_Forest_Birds",
+  "file": "A_Forest_Birds.wav (26 s mono 44100 Hz loop)",
+  "title": "Forest ambience (Gravity Sound).wav",
+  "role": "daytime forest bed (birds)",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File%3AForest_ambience_%28Gravity_Sound%29.wav"
+ },
+ {
+  "asset": "A_Insects",
+  "file": "A_Insects.wav (48 s mono 44100 Hz loop)",
+  "title": "Cicada 20200619.wav",
+  "role": "cicada chorus (summer insects)",
+  "author": "Shyamal",
+  "licence": "CC0",
+  "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File%3ACicada_20200619.wav"
+ },
+ {
+  "asset": "A_Marsh",
+  "file": "A_Marsh.wav (24 s mono 44100 Hz loop)",
+  "title": "Pseudacris triseriata chorus.wav",
+  "role": "chorus frogs (marsh bed; close relative of NC's upland chorus frog)",
+  "author": "Dawn VanDeman",
+  "licence": "CC0",
+  "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File%3APseudacris_triseriata_chorus.wav"
+ },
+ {
+  "asset": "A_Surf",
+  "file": "A_Surf.wav (48 s mono 44100 Hz loop)",
+  "title": "Wave (Gravity Sound).wav",
+  "role": "waves on the shore",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWave_%28Gravity_Sound%29.wav"
+ },
+ {
+  "asset": "OS_Gull_Western",
+  "file": "OS_Gull_Western.ogg",
+  "title": "Western Gull Golden Gate National Recreation Area.ogg",
+  "role": "gull calls (NPS recording)",
+  "author": "National Park Service",
+  "licence": "Public domain",
+  "licence_url": "",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWestern_Gull_Golden_Gate_National_Recreation_Area.ogg"
+ },
+ {
+  "asset": "OS_Woodpecker_Drum",
+  "file": "OS_Woodpecker_Drum.ogg",
+  "title": "Spillkråka trummar - Dendrocopos martius..ogg",
+  "role": "woodpecker drumming",
+  "author": "Ljud: Jonn Leffmann",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File%3ASpillkr%C3%A5ka_trummar_-_Dendrocopos_martius..ogg"
+ }
+]

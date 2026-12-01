@@ -1,0 +1,194 @@
+{
+ "LiveOak": {
+  "species": "LiveOak",
+  "lod0_tris": 2756,
+  "lod1_tris": 976,
+  "lod2_tris": 388,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   26.6,
+   53.21
+  ],
+  "height_m": 14
+ },
+ "LoblollyPine": {
+  "species": "LoblollyPine",
+  "lod0_tris": 2204,
+  "lod1_tris": 908,
+  "lod2_tris": 260,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   13.97,
+   27.94
+  ],
+  "height_m": 26
+ },
+ "BaldCypress": {
+  "species": "BaldCypress",
+  "lod0_tris": 1992,
+  "lod1_tris": 820,
+  "lod2_tris": 250,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   11.68,
+   23.37
+  ],
+  "height_m": 22
+ },
+ "Spartina": {
+  "species": "Spartina",
+  "lod0_tris": 36,
+  "lod1_tris": 24,
+  "lod2_tris": 6,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   1.5,
+   2.99
+  ],
+  "height_m": 1.2
+ },
+ "LongleafPine": {
+  "species": "LongleafPine",
+  "lod0_tris": 1512,
+  "lod1_tris": 620,
+  "lod2_tris": 164,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   13.68,
+   27.36
+  ],
+  "height_m": 25
+ },
+ "RedCedar": {
+  "species": "RedCedar",
+  "lod0_tris": 3816,
+  "lod1_tris": 1580,
+  "lod2_tris": 392,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   6.96,
+   13.92
+  ],
+  "height_m": 12
+ },
+ "Sweetgum": {
+  "species": "Sweetgum",
+  "lod0_tris": 2180,
+  "lod1_tris": 832,
+  "lod2_tris": 334,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   16.43,
+   32.85
+  ],
+  "height_m": 24
+ },
+ "WaterOak": {
+  "species": "WaterOak",
+  "lod0_tris": 2108,
+  "lod1_tris": 808,
+  "lod2_tris": 324,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   19.78,
+   39.56
+  ],
+  "height_m": 20
+ },
+ "BlackGum": {
+  "species": "BlackGum",
+  "lod0_tris": 2060,
+  "lod1_tris": 784,
+  "lod2_tris": 316,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   14.41,
+   28.81
+  ],
+  "height_m": 18
+ },
+ "RedBay": {
+  "species": "RedBay",
+  "lod0_tris": 1012,
+  "lod1_tris": 376,
+  "lod2_tris": 200,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   5.92,
+   11.84
+  ],
+  "height_m": 7
+ },
+ "WaxMyrtle": {
+  "species": "WaxMyrtle",
+  "lod0_tris": 1630,
+  "lod1_tris": 598,
+  "lod2_tris": 348,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   6.52,
+   13.03
+  ],
+  "height_m": 4.0
+ },
+ "Yaupon": {
+  "species": "Yaupon",
+  "lod0_tris": 1852,
+  "lod1_tris": 676,
+  "lod2_tris": 402,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   5.93,
+   11.86
+  ],
+  "height_m": 3.5
+ },
+ "Fern": {
+  "species": "Fern",
+  "lod0_tris": 48,
+  "lod1_tris": 24,
+  "lod2_tris": 8,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   1.69,
+   3.38
+  ],
+  "height_m": 1.0
+ },
+ "Needlerush": {
+  "species": "Needlerush",
+  "lod0_tris": 32,
+  "lod1_tris": 20,
+  "lod2_tris": 6,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   1.07,
+   2.14
+  ],
+  "height_m": 1.1
+ },
+ "SeaOats": {
+  "species": "SeaOats",
+  "lod0_tris": 32,
+  "lod1_tris": 20,
+  "lod2_tris": 6,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   2.13,
+   4.26
+  ],
+  "height_m": 1.3
+ },
+ "MeadowGrass": {
+  "species": "MeadowGrass",
+  "lod0_tris": 32,
+  "lod1_tris": 20,
+  "lod2_tris": 6,
+  "lod3_tris": 4,
+  "billboard_size_m": [
+   0.98,
+   1.96
+  ],
+  "height_m": 0.6
+ }
+}

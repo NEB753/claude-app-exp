@@ -1,0 +1,441 @@
+{
+ "cell_m": 800.0,
+ "sets": {
+  "BeachLog": {
+   "count": 5,
+   "files": {
+    "Shore_BeachLog__-1_0.csv": 1,
+    "Shore_BeachLog__0_0.csv": 1,
+    "Shore_BeachLog__1_-1.csv": 2,
+    "Shore_BeachLog__6_-3.csv": 1
+   },
+   "cull_start": 15000,
+   "cull_end": 18000,
+   "collision": true,
+   "mesh": "/Game/Art/Buildings/SM_Bld_DeadfallLog"
+  },
+  "BeachStump": {
+   "count": 8,
+   "files": {
+    "Shore_BeachStump__-1_-1.csv": 1,
+    "Shore_BeachStump__-1_0.csv": 2,
+    "Shore_BeachStump__0_0.csv": 3,
+    "Shore_BeachStump__1_-1.csv": 1,
+    "Shore_BeachStump__4_1.csv": 1
+   },
+   "cull_start": 12000,
+   "cull_end": 15000,
+   "collision": true,
+   "mesh": "/Game/Art/Buildings/SM_Bld_Stump"
+  },
+  "CobbleA": {
+   "count": 10,
+   "files": {
+    "Shore_CobbleA__-1_0.csv": 10
+   },
+   "cull_start": 3500,
+   "cull_end": 4500,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_CobbleA"
+  },
+  "CobbleB": {
+   "count": 15,
+   "files": {
+    "Shore_CobbleB__-1_0.csv": 15
+   },
+   "cull_start": 3500,
+   "cull_end": 4500,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_CobbleB"
+  },
+  "CobbleC": {
+   "count": 19,
+   "files": {
+    "Shore_CobbleC__-1_0.csv": 19
+   },
+   "cull_start": 3500,
+   "cull_end": 4500,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_CobbleC"
+  },
+  "CobbleD": {
+   "count": 16,
+   "files": {
+    "Shore_CobbleD__-1_0.csv": 16
+   },
+   "cull_start": 3500,
+   "cull_end": 4500,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_CobbleD"
+  },
+  "OysterClumpA": {
+   "count": 7082,
+   "files": {
+    "Shore_OysterClumpA__-2_-8.csv": 32,
+    "Shore_OysterClumpA__-1_-1.csv": 145,
+    "Shore_OysterClumpA__-1_0.csv": 24,
+    "Shore_OysterClumpA__0_-3.csv": 76,
+    "Shore_OysterClumpA__0_-2.csv": 50,
+    "Shore_OysterClumpA__0_0.csv": 16,
+    "Shore_OysterClumpA__1_-8.csv": 12,
+    "Shore_OysterClumpA__1_-4.csv": 163,
+    "Shore_OysterClumpA__1_-3.csv": 63,
+    "Shore_OysterClumpA__1_-1.csv": 65,
+    "Shore_OysterClumpA__2_-8.csv": 278,
+    "Shore_OysterClumpA__2_-7.csv": 175,
+    "Shore_OysterClumpA__2_-6.csv": 141,
+    "Shore_OysterClumpA__2_-5.csv": 126,
+    "Shore_OysterClumpA__2_-4.csv": 131,
+    "Shore_OysterClumpA__2_-3.csv": 313,
+    "Shore_OysterClumpA__2_-2.csv": 156,
+    "Shore_OysterClumpA__2_-1.csv": 16,
+    "Shore_OysterClumpA__3_-9.csv": 68,
+    "Shore_OysterClumpA__3_-8.csv": 390,
+    "Shore_OysterClumpA__3_-7.csv": 82,
+    "Shore_OysterClumpA__3_-6.csv": 120,
+    "Shore_OysterClumpA__3_-5.csv": 233,
+    "Shore_OysterClumpA__3_-4.csv": 99,
+    "Shore_OysterClumpA__3_-3.csv": 150,
+    "Shore_OysterClumpA__3_-2.csv": 11,
+    "Shore_OysterClumpA__3_1.csv": 4,
+    "Shore_OysterClumpA__4_-9.csv": 122,
+    "Shore_OysterClumpA__4_-8.csv": 165,
+    "Shore_OysterClumpA__4_-7.csv": 133,
+    "Shore_OysterClumpA__4_-6.csv": 201,
+    "Shore_OysterClumpA__4_-5.csv": 317,
+    "Shore_OysterClumpA__4_-4.csv": 240,
+    "Shore_OysterClumpA__4_-3.csv": 81,
+    "Shore_OysterClumpA__4_-1.csv": 61,
+    "Shore_OysterClumpA__4_0.csv": 143,
+    "Shore_OysterClumpA__4_1.csv": 38,
+    "Shore_OysterClumpA__5_-9.csv": 23,
+    "Shore_OysterClumpA__5_-8.csv": 293,
+    "Shore_OysterClumpA__5_-7.csv": 150,
+    "Shore_OysterClumpA__5_-6.csv": 128,
+    "Shore_OysterClumpA__5_-5.csv": 34,
+    "Shore_OysterClumpA__5_-4.csv": 370,
+    "Shore_OysterClumpA__5_-3.csv": 315,
+    "Shore_OysterClumpA__5_-2.csv": 200,
+    "Shore_OysterClumpA__5_-1.csv": 134,
+    "Shore_OysterClumpA__5_0.csv": 100,
+    "Shore_OysterClumpA__5_1.csv": 30,
+    "Shore_OysterClumpA__6_-7.csv": 44,
+    "Shore_OysterClumpA__6_-6.csv": 31,
+    "Shore_OysterClumpA__6_-5.csv": 134,
+    "Shore_OysterClumpA__6_-4.csv": 224,
+    "Shore_OysterClumpA__6_-3.csv": 149,
+    "Shore_OysterClumpA__6_-2.csv": 74,
+    "Shore_OysterClumpA__6_-1.csv": 9
+   },
+   "cull_start": 4500,
+   "cull_end": 6000,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_OysterClumpA"
+  },
+  "OysterClumpB": {
+   "count": 6952,
+   "files": {
+    "Shore_OysterClumpB__-2_-8.csv": 50,
+    "Shore_OysterClumpB__-1_-1.csv": 130,
+    "Shore_OysterClumpB__-1_0.csv": 21,
+    "Shore_OysterClumpB__0_-3.csv": 59,
+    "Shore_OysterClumpB__0_-2.csv": 51,
+    "Shore_OysterClumpB__0_0.csv": 16,
+    "Shore_OysterClumpB__1_-8.csv": 12,
+    "Shore_OysterClumpB__1_-4.csv": 178,
+    "Shore_OysterClumpB__1_-3.csv": 54,
+    "Shore_OysterClumpB__1_-1.csv": 59,
+    "Shore_OysterClumpB__2_-8.csv": 304,
+    "Shore_OysterClumpB__2_-7.csv": 193,
+    "Shore_OysterClumpB__2_-6.csv": 141,
+    "Shore_OysterClumpB__2_-5.csv": 126,
+    "Shore_OysterClumpB__2_-4.csv": 111,
+    "Shore_OysterClumpB__2_-3.csv": 274,
+    "Shore_OysterClumpB__2_-2.csv": 143,
+    "Shore_OysterClumpB__2_-1.csv": 13,
+    "Shore_OysterClumpB__3_-9.csv": 73,
+    "Shore_OysterClumpB__3_-8.csv": 427,
+    "Shore_OysterClumpB__3_-7.csv": 56,
+    "Shore_OysterClumpB__3_-6.csv": 95,
+    "Shore_OysterClumpB__3_-5.csv": 227,
+    "Shore_OysterClumpB__3_-4.csv": 114,
+    "Shore_OysterClumpB__3_-3.csv": 165,
+    "Shore_OysterClumpB__3_-2.csv": 13,
+    "Shore_OysterClumpB__3_1.csv": 3,
+    "Shore_OysterClumpB__4_-9.csv": 117,
+    "Shore_OysterClumpB__4_-8.csv": 154,
+    "Shore_OysterClumpB__4_-7.csv": 118,
+    "Shore_OysterClumpB__4_-6.csv": 204,
+    "Shore_OysterClumpB__4_-5.csv": 273,
+    "Shore_OysterClumpB__4_-4.csv": 210,
+    "Shore_OysterClumpB__4_-3.csv": 68,
+    "Shore_OysterClumpB__4_-1.csv": 64,
+    "Shore_OysterClumpB__4_0.csv": 148,
+    "Shore_OysterClumpB__4_1.csv": 44,
+    "Shore_OysterClumpB__5_-9.csv": 31,
+    "Shore_OysterClumpB__5_-8.csv": 292,
+    "Shore_OysterClumpB__5_-7.csv": 165,
+    "Shore_OysterClumpB__5_-6.csv": 143,
+    "Shore_OysterClumpB__5_-5.csv": 41,
+    "Shore_OysterClumpB__5_-4.csv": 304,
+    "Shore_OysterClumpB__5_-3.csv": 319,
+    "Shore_OysterClumpB__5_-2.csv": 193,
+    "Shore_OysterClumpB__5_-1.csv": 137,
+    "Shore_OysterClumpB__5_0.csv": 100,
+    "Shore_OysterClumpB__5_1.csv": 22,
+    "Shore_OysterClumpB__6_-7.csv": 47,
+    "Shore_OysterClumpB__6_-6.csv": 34,
+    "Shore_OysterClumpB__6_-5.csv": 138,
+    "Shore_OysterClumpB__6_-4.csv": 241,
+    "Shore_OysterClumpB__6_-3.csv": 133,
+    "Shore_OysterClumpB__6_-2.csv": 92,
+    "Shore_OysterClumpB__6_-1.csv": 12
+   },
+   "cull_start": 4500,
+   "cull_end": 6000,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_OysterClumpB"
+  },
+  "OysterClumpC": {
+   "count": 6952,
+   "files": {
+    "Shore_OysterClumpC__-2_-8.csv": 51,
+    "Shore_OysterClumpC__-1_-1.csv": 144,
+    "Shore_OysterClumpC__-1_0.csv": 13,
+    "Shore_OysterClumpC__0_-3.csv": 74,
+    "Shore_OysterClumpC__0_-2.csv": 45,
+    "Shore_OysterClumpC__0_0.csv": 12,
+    "Shore_OysterClumpC__1_-8.csv": 15,
+    "Shore_OysterClumpC__1_-4.csv": 205,
+    "Shore_OysterClumpC__1_-3.csv": 49,
+    "Shore_OysterClumpC__1_-1.csv": 50,
+    "Shore_OysterClumpC__2_-8.csv": 266,
+    "Shore_OysterClumpC__2_-7.csv": 170,
+    "Shore_OysterClumpC__2_-6.csv": 131,
+    "Shore_OysterClumpC__2_-5.csv": 136,
+    "Shore_OysterClumpC__2_-4.csv": 119,
+    "Shore_OysterClumpC__2_-3.csv": 304,
+    "Shore_OysterClumpC__2_-2.csv": 173,
+    "Shore_OysterClumpC__2_-1.csv": 16,
+    "Shore_OysterClumpC__3_-9.csv": 76,
+    "Shore_OysterClumpC__3_-8.csv": 385,
+    "Shore_OysterClumpC__3_-7.csv": 45,
+    "Shore_OysterClumpC__3_-6.csv": 95,
+    "Shore_OysterClumpC__3_-5.csv": 195,
+    "Shore_OysterClumpC__3_-4.csv": 107,
+    "Shore_OysterClumpC__3_-3.csv": 161,
+    "Shore_OysterClumpC__3_-2.csv": 8,
+    "Shore_OysterClumpC__3_1.csv": 5,
+    "Shore_OysterClumpC__4_-9.csv": 135,
+    "Shore_OysterClumpC__4_-8.csv": 153,
+    "Shore_OysterClumpC__4_-7.csv": 128,
+    "Shore_OysterClumpC__4_-6.csv": 208,
+    "Shore_OysterClumpC__4_-5.csv": 273,
+    "Shore_OysterClumpC__4_-4.csv": 233,
+    "Shore_OysterClumpC__4_-3.csv": 61,
+    "Shore_OysterClumpC__4_-1.csv": 64,
+    "Shore_OysterClumpC__4_0.csv": 155,
+    "Shore_OysterClumpC__4_1.csv": 33,
+    "Shore_OysterClumpC__5_-9.csv": 39,
+    "Shore_OysterClumpC__5_-8.csv": 261,
+    "Shore_OysterClumpC__5_-7.csv": 166,
+    "Shore_OysterClumpC__5_-6.csv": 154,
+    "Shore_OysterClumpC__5_-5.csv": 36,
+    "Shore_OysterClumpC__5_-4.csv": 342,
+    "Shore_OysterClumpC__5_-3.csv": 340,
+    "Shore_OysterClumpC__5_-2.csv": 174,
+    "Shore_OysterClumpC__5_-1.csv": 131,
+    "Shore_OysterClumpC__5_0.csv": 81,
+    "Shore_OysterClumpC__5_1.csv": 15,
+    "Shore_OysterClumpC__6_-7.csv": 62,
+    "Shore_OysterClumpC__6_-6.csv": 33,
+    "Shore_OysterClumpC__6_-5.csv": 131,
+    "Shore_OysterClumpC__6_-4.csv": 249,
+    "Shore_OysterClumpC__6_-3.csv": 164,
+    "Shore_OysterClumpC__6_-2.csv": 72,
+    "Shore_OysterClumpC__6_-1.csv": 9
+   },
+   "cull_start": 4500,
+   "cull_end": 6000,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_OysterClumpC"
+  },
+  "PeatBlockA": {
+   "count": 8,
+   "files": {
+    "Shore_PeatBlockA__-1_-1.csv": 2,
+    "Shore_PeatBlockA__0_-2.csv": 1,
+    "Shore_PeatBlockA__0_0.csv": 2,
+    "Shore_PeatBlockA__1_-1.csv": 2,
+    "Shore_PeatBlockA__2_-1.csv": 1
+   },
+   "cull_start": 8000,
+   "cull_end": 10000,
+   "collision": true,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_PeatBlockA"
+  },
+  "PeatBlockB": {
+   "count": 7,
+   "files": {
+    "Shore_PeatBlockB__-1_0.csv": 1,
+    "Shore_PeatBlockB__0_-2.csv": 1,
+    "Shore_PeatBlockB__0_0.csv": 1,
+    "Shore_PeatBlockB__1_-1.csv": 1,
+    "Shore_PeatBlockB__2_-3.csv": 1,
+    "Shore_PeatBlockB__2_-1.csv": 1,
+    "Shore_PeatBlockB__3_-4.csv": 1
+   },
+   "cull_start": 8000,
+   "cull_end": 10000,
+   "collision": true,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_PeatBlockB"
+  },
+  "ShellHash": {
+   "count": 3367,
+   "files": {
+    "Shore_ShellHash__-1_-2.csv": 21,
+    "Shore_ShellHash__-1_-1.csv": 104,
+    "Shore_ShellHash__-1_0.csv": 135,
+    "Shore_ShellHash__0_-3.csv": 61,
+    "Shore_ShellHash__0_-2.csv": 254,
+    "Shore_ShellHash__0_-1.csv": 9,
+    "Shore_ShellHash__0_0.csv": 113,
+    "Shore_ShellHash__1_-3.csv": 43,
+    "Shore_ShellHash__1_-2.csv": 9,
+    "Shore_ShellHash__1_-1.csv": 221,
+    "Shore_ShellHash__2_-8.csv": 2,
+    "Shore_ShellHash__2_-7.csv": 53,
+    "Shore_ShellHash__2_-5.csv": 32,
+    "Shore_ShellHash__2_-4.csv": 103,
+    "Shore_ShellHash__2_-3.csv": 284,
+    "Shore_ShellHash__2_-2.csv": 150,
+    "Shore_ShellHash__2_-1.csv": 140,
+    "Shore_ShellHash__3_-8.csv": 16,
+    "Shore_ShellHash__3_-7.csv": 162,
+    "Shore_ShellHash__3_-6.csv": 122,
+    "Shore_ShellHash__3_-5.csv": 9,
+    "Shore_ShellHash__3_-4.csv": 25,
+    "Shore_ShellHash__3_-3.csv": 148,
+    "Shore_ShellHash__3_-2.csv": 33,
+    "Shore_ShellHash__4_-8.csv": 5,
+    "Shore_ShellHash__4_-7.csv": 300,
+    "Shore_ShellHash__4_-6.csv": 1,
+    "Shore_ShellHash__4_-5.csv": 20,
+    "Shore_ShellHash__4_-4.csv": 19,
+    "Shore_ShellHash__4_-3.csv": 11,
+    "Shore_ShellHash__4_0.csv": 42,
+    "Shore_ShellHash__4_1.csv": 41,
+    "Shore_ShellHash__5_-8.csv": 20,
+    "Shore_ShellHash__5_-7.csv": 95,
+    "Shore_ShellHash__5_-6.csv": 5,
+    "Shore_ShellHash__5_-3.csv": 215,
+    "Shore_ShellHash__5_-2.csv": 12,
+    "Shore_ShellHash__5_-1.csv": 98,
+    "Shore_ShellHash__5_0.csv": 14,
+    "Shore_ShellHash__6_-5.csv": 19,
+    "Shore_ShellHash__6_-4.csv": 66,
+    "Shore_ShellHash__6_-3.csv": 115,
+    "Shore_ShellHash__6_-2.csv": 20
+   },
+   "cull_start": 3000,
+   "cull_end": 4000,
+   "collision": false,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_ShellHash"
+  },
+  "ShellMidden": {
+   "count": 17,
+   "files": {
+    "Shore_ShellMidden__-1_-1.csv": 1,
+    "Shore_ShellMidden__0_-2.csv": 1,
+    "Shore_ShellMidden__1_-1.csv": 1,
+    "Shore_ShellMidden__2_-3.csv": 2,
+    "Shore_ShellMidden__2_-1.csv": 1,
+    "Shore_ShellMidden__3_-7.csv": 3,
+    "Shore_ShellMidden__3_-6.csv": 2,
+    "Shore_ShellMidden__3_-3.csv": 1,
+    "Shore_ShellMidden__4_-7.csv": 3,
+    "Shore_ShellMidden__5_-1.csv": 1,
+    "Shore_ShellMidden__5_0.csv": 1
+   },
+   "cull_start": 15000,
+   "cull_end": 18000,
+   "collision": true,
+   "mesh": "/Game/Art/Island/Shore/SM_Shore_ShellMidden"
+  }
+ },
+ "total": 24458,
+ "middens_ue_cm": [
+  [
+   173017,
+   165416
+  ],
+  [
+   242131,
+   505405
+  ],
+  [
+   251065,
+   530498
+  ],
+  [
+   308411,
+   207296
+  ],
+  [
+   -61989,
+   13086
+  ],
+  [
+   298254,
+   461248
+  ],
+  [
+   73214,
+   151784
+  ],
+  [
+   113402,
+   16074
+  ],
+  [
+   179459,
+   197149
+  ],
+  [
+   360154,
+   524452
+  ],
+  [
+   175056,
+   50465
+  ],
+  [
+   423703,
+   -44720
+  ],
+  [
+   393297,
+   528833
+  ],
+  [
+   384166,
+   501867
+  ],
+  [
+   299655,
+   552557
+  ],
+  [
+   451612,
+   62985
+  ],
+  [
+   253363,
+   477230
+  ]
+ ],
+ "ballast_heap_ue_cm": [
+  -1400,
+  -36960
+ ]
+}

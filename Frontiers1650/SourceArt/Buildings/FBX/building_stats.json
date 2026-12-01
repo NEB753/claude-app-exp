@@ -1,0 +1,232 @@
+{
+ "SmallHouse": {
+  "lod0_tris": 1504,
+  "lod1_tris": 1030,
+  "lod2_tris": 140,
+  "collision_hulls": 20,
+  "door_lod0_tris": 84,
+  "door_lod1_tris": 56,
+  "size_m": [
+   7.2,
+   5.75,
+   6.38
+  ]
+ },
+ "WattleDaubCottage": {
+  "lod0_tris": 1728,
+  "lod1_tris": 1198,
+  "lod2_tris": 132,
+  "collision_hulls": 20,
+  "door_lod0_tris": 84,
+  "door_lod1_tris": 56,
+  "size_m": [
+   6.8,
+   5.45,
+   6.09
+  ]
+ },
+ "Farmhouse": {
+  "lod0_tris": 1926,
+  "lod1_tris": 1344,
+  "lod2_tris": 144,
+  "collision_hulls": 22,
+  "door_lod0_tris": 84,
+  "door_lod1_tris": 56,
+  "size_m": [
+   9.71,
+   12.29,
+   6.8
+  ]
+ },
+ "GovernorsHouse": {
+  "lod0_tris": 2632,
+  "lod1_tris": 1930,
+  "lod2_tris": 100,
+  "collision_hulls": 29,
+  "door_lod0_tris": 84,
+  "door_lod1_tris": 56,
+  "size_m": [
+   10.1,
+   6.9,
+   8.82
+  ]
+ },
+ "MeetingHouse": {
+  "lod0_tris": 1564,
+  "lod1_tris": 1344,
+  "lod2_tris": 88,
+  "collision_hulls": 22,
+  "door_lod0_tris": 84,
+  "door_lod1_tris": 56,
+  "size_m": [
+   11.7,
+   8.45,
+   8.4
+  ]
+ },
+ "FieldBarn": {
+  "lod0_tris": 448,
+  "lod1_tris": 424,
+  "lod2_tris": 68,
+  "collision_hulls": 10,
+  "size_m": [
+   9.7,
+   7.25,
+   7.29
+  ]
+ },
+ "PalisadeLog": {
+  "lod0_tris": 30,
+  "lod1_tris": 22,
+  "lod2_tris": 12,
+  "collision_hulls": 1,
+  "size_m": [
+   0.26,
+   0.26,
+   3.2
+  ]
+ },
+ "PalisadeWall": {
+  "lod0_tris": 350,
+  "lod1_tris": 260,
+  "lod2_tris": 180,
+  "collision_hulls": 1,
+  "size_m": [
+   4.0,
+   0.41,
+   3.32
+  ]
+ },
+ "PalisadeGate": {
+  "lod0_tris": 1000,
+  "lod1_tris": 872,
+  "lod2_tris": 514,
+  "collision_hulls": 15,
+  "size_m": [
+   8.9,
+   3.54,
+   7.23
+  ]
+ },
+ "WatchTower": {
+  "lod0_tris": 622,
+  "lod1_tris": 580,
+  "lod2_tris": 188,
+  "collision_hulls": 10,
+  "size_m": [
+   4.1,
+   4.69,
+   8.81
+  ]
+ },
+ "Tent": {
+  "lod0_tris": 154,
+  "lod1_tris": 72,
+  "lod2_tris": 54,
+  "collision_hulls": 2,
+  "size_m": [
+   3.8,
+   4.45,
+   2.52
+  ]
+ },
+ "CookTripod": {
+  "lod0_tris": 228,
+  "lod1_tris": 204,
+  "lod2_tris": 42,
+  "collision_hulls": 1,
+  "size_m": [
+   1.53,
+   1.53,
+   1.76
+  ]
+ },
+ "Wharf": {
+  "lod0_tris": 502,
+  "lod1_tris": 412,
+  "lod2_tris": 200,
+  "collision_hulls": 2,
+  "size_m": [
+   4.36,
+   12.32,
+   6.9
+  ]
+ },
+ "BoatShed": {
+  "lod0_tris": 238,
+  "lod1_tris": 238,
+  "lod2_tris": 130,
+  "collision_hulls": 8,
+  "size_m": [
+   7.7,
+   5.45,
+   5.11
+  ]
+ },
+ "DeadfallLog": {
+  "lod0_tris": 72,
+  "lod1_tris": 60,
+  "lod2_tris": 20,
+  "collision_hulls": 2,
+  "size_m": [
+   6.3,
+   0.65,
+   0.61
+  ]
+ },
+ "DeadfallLogSmall": {
+  "lod0_tris": 28,
+  "lod1_tris": 20,
+  "lod2_tris": 8,
+  "collision_hulls": 1,
+  "size_m": [
+   2.81,
+   0.38,
+   0.3
+  ]
+ },
+ "DeadfallBranch": {
+  "lod0_tris": 172,
+  "lod1_tris": 48,
+  "lod2_tris": 6,
+  "collision_hulls": 1,
+  "size_m": [
+   2.88,
+   2.1,
+   0.12
+  ]
+ },
+ "DeadfallTwigs": {
+  "lod0_tris": 56,
+  "lod1_tris": 24,
+  "lod2_tris": 24,
+  "collision_hulls": 1,
+  "size_m": [
+   0.51,
+   0.74,
+   0.12
+  ]
+ },
+ "Stump": {
+  "lod0_tris": 62,
+  "lod1_tris": 56,
+  "lod2_tris": 8,
+  "collision_hulls": 1,
+  "size_m": [
+   1.41,
+   1.41,
+   0.85
+  ]
+ },
+ "Ladder": {
+  "lod0_tris": 120,
+  "lod1_tris": 88,
+  "lod2_tris": 80,
+  "collision_hulls": 2,
+  "size_m": [
+   0.51,
+   1.02,
+   2.57
+  ]
+ }
+}

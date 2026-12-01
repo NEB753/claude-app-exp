@@ -1,0 +1,32 @@
+{
+ "epsg": 32618,
+ "bbox_utm": [
+  433929.5082552845,
+  3963781.2734756307,
+  446217.5082552845,
+  3979141.2734756307
+ ],
+ "m_per_px": 7.0,
+ "size": [
+  1755,
+  2194
+ ],
+ "fort_raleigh_lonlat": [
+  -75.7098,
+  35.9388
+ ],
+ "camp_offset_real_m": [
+  0.0,
+  -300.0
+ ],
+ "camp_px": [
+  292.57142857142856,
+  292.57142857142856
+ ],
+ "files": {
+  "dem_cm_plus2000_16bit.png": "3DEP bare-earth DEM, (cm + 2000), row 0 north",
+  "nwi.png": "NWI wetlands map render (legend colours, black polygon outlines)",
+  "bps_lf2016_value_16bit.png": "LANDFIRE LF2016 BpS VALUE, ~28 m px, same box"
+ },
+ "fetched": "2026-11-30"
+}

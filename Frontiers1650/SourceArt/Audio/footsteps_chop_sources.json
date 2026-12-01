@@ -1,0 +1,712 @@
+[
+ {
+  "file": "Footsteps/Wood/Wood_kdd_01.ogg",
+  "source_file": "wood01.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Wood/Wood_kdd_02.ogg",
+  "source_file": "wood02.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Wood/Wood_kdd_03.ogg",
+  "source_file": "wood03.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Leaves/Leaves_kdd_01.ogg",
+  "source_file": "leaves01.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Leaves/Leaves_kdd_02.ogg",
+  "source_file": "leaves02.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_kdd_01.ogg",
+  "source_file": "stone01.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Shell/Shell_kdd_01.ogg",
+  "source_file": "gravel.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": "gravel step (shell hash stand-in)"
+ },
+ {
+  "file": "Footsteps/Mud/Mud_kdd_01.ogg",
+  "source_file": "mud02.ogg",
+  "title": "Different steps on wood, stone, leaves, gravel and mud",
+  "author": "TinyWorlds",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Sand/Sand_fantozzi_01.flac",
+  "source_file": "Fantozzi-SandL1.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Sand/Sand_fantozzi_02.flac",
+  "source_file": "Fantozzi-SandL2.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Sand/Sand_fantozzi_03.flac",
+  "source_file": "Fantozzi-SandL3.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Sand/Sand_fantozzi_04.flac",
+  "source_file": "Fantozzi-SandR1.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Sand/Sand_fantozzi_05.flac",
+  "source_file": "Fantozzi-SandR2.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Sand/Sand_fantozzi_06.flac",
+  "source_file": "Fantozzi-SandR3.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_fantozzi_01.flac",
+  "source_file": "Fantozzi-StoneL1.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_fantozzi_02.flac",
+  "source_file": "Fantozzi-StoneL2.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_fantozzi_03.flac",
+  "source_file": "Fantozzi-StoneL3.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_fantozzi_04.flac",
+  "source_file": "Fantozzi-StoneR1.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_fantozzi_05.flac",
+  "source_file": "Fantozzi-StoneR2.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Stone/Stone_fantozzi_06.flac",
+  "source_file": "Fantozzi-StoneR3.flac",
+  "title": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+  "author": "qubodup (recorded by Fantozzi)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_01.ogg",
+  "source_file": "mud_01.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_02.ogg",
+  "source_file": "mud_02.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_03.ogg",
+  "source_file": "mud_03.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_04.ogg",
+  "source_file": "mud_04.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_05.ogg",
+  "source_file": "mud_05.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_06.ogg",
+  "source_file": "mud_06.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_07.ogg",
+  "source_file": "mud_07.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Mud/Mud_rubberduck_08.ogg",
+  "source_file": "mud_08.ogg",
+  "title": "25 CC0 mud sfx",
+  "author": "rubberduck",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/25-cc0-mud-sfx",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Shell/Shell_corsica_01.flac",
+  "source_file": "Corsica_S-Walking_on_snow_covered_gravel_01.flac",
+  "title": "42 snow and gravel footsteps",
+  "author": "qubodup (recorded by Corsica_S)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+  "note": "snow-covered gravel crunch, used for shell hash"
+ },
+ {
+  "file": "Footsteps/Shell/Shell_corsica_02.flac",
+  "source_file": "Corsica_S-Walking_on_snow_covered_gravel_02.flac",
+  "title": "42 snow and gravel footsteps",
+  "author": "qubodup (recorded by Corsica_S)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+  "note": "snow-covered gravel crunch, used for shell hash"
+ },
+ {
+  "file": "Footsteps/Shell/Shell_corsica_03.flac",
+  "source_file": "Corsica_S-Walking_on_snow_covered_gravel_03.flac",
+  "title": "42 snow and gravel footsteps",
+  "author": "qubodup (recorded by Corsica_S)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+  "note": "snow-covered gravel crunch, used for shell hash"
+ },
+ {
+  "file": "Footsteps/Shell/Shell_corsica_04.flac",
+  "source_file": "Corsica_S-Walking_on_snow_covered_gravel_04.flac",
+  "title": "42 snow and gravel footsteps",
+  "author": "qubodup (recorded by Corsica_S)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+  "note": "snow-covered gravel crunch, used for shell hash"
+ },
+ {
+  "file": "Footsteps/Shell/Shell_corsica_05.flac",
+  "source_file": "Corsica_S-Walking_on_snow_covered_gravel_05.flac",
+  "title": "42 snow and gravel footsteps",
+  "author": "qubodup (recorded by Corsica_S)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+  "note": "snow-covered gravel crunch, used for shell hash"
+ },
+ {
+  "file": "Footsteps/Shell/Shell_corsica_06.flac",
+  "source_file": "Corsica_S-Walking_on_snow_covered_gravel_06.flac",
+  "title": "42 snow and gravel footsteps",
+  "author": "qubodup (recorded by Corsica_S)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+  "note": "snow-covered gravel crunch, used for shell hash"
+ },
+ {
+  "file": "Footsteps/Water/Water_frankie_01.flac",
+  "source_file": "sfx_step_water_l.flac",
+  "title": "Water Step Splashes (Yo Frankie!)",
+  "author": "Lamoot (Yo Frankie!, Blender Foundation)",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://opengameart.org/content/water-step-splashes-yo-frankie",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Water/Water_frankie_02.flac",
+  "source_file": "sfx_step_water_r.flac",
+  "title": "Water Step Splashes (Yo Frankie!)",
+  "author": "Lamoot (Yo Frankie!, Blender Foundation)",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://opengameart.org/content/water-step-splashes-yo-frankie",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Water/Water_peludo_01.wav",
+  "source_file": "splash1_0.wav",
+  "title": "Water Splash and sand footsteps",
+  "author": "Peludo",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Water/Water_peludo_02.wav",
+  "source_file": "splash2_0.wav",
+  "title": "Water Splash and sand footsteps",
+  "author": "Peludo",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/water-splash-and-sand-footsteps",
+  "note": ""
+ },
+ {
+  "file": "Chop/Chop_01.flac",
+  "source_file": "impactwood01.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_02.flac",
+  "source_file": "impactwood02.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_03.flac",
+  "source_file": "impactwood03.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_04.flac",
+  "source_file": "impactwood04.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_05.flac",
+  "source_file": "impactwood05.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_06.flac",
+  "source_file": "impactwood06.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_07.flac",
+  "source_file": "impactwood07.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/Chop_08.flac",
+  "source_file": "impactwood08.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "wood impact used as an axe bite"
+ },
+ {
+  "file": "Chop/TreeImpact.flac",
+  "source_file": "impactwood21.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "largest remaining wood impact (felled trunk landing)"
+ },
+ {
+  "file": "Chop/Lop.flac",
+  "source_file": "crack01.mp3.flac",
+  "title": "35 wooden cracks/hits/destructions",
+  "author": "qubodup (independent.nu ljudbank)",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/35-wooden-crackshitsdestructions",
+  "note": "branch crack (lopping)"
+ },
+ {
+  "file": "Chop/TreeCreak.flac",
+  "source_file": "tree_creak.flac",
+  "title": "Tree Creaking",
+  "author": "AntumDeluge",
+  "licence": "CC0",
+  "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://opengameart.org/content/tree-creaking",
+  "note": ""
+ },
+ {
+  "file": "Chop/TreeFall.flac",
+  "source_file": "tree_falling.flac",
+  "title": "Tree Falling (Yo Frankie!)",
+  "author": "Lamoot (Yo Frankie!, Blender Foundation)",
+  "licence": "CC BY 3.0",
+  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+  "page": "https://opengameart.org/content/tree-falling-yo-frankie",
+  "note": ""
+ },
+ {
+  "file": "Footsteps/Dirt/Dirt_gravity_01.wav",
+  "source_file": "Walking in woods (Gravity Sound).wav",
+  "title": "Walking in woods (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_in_woods_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 7.08 s"
+ },
+ {
+  "file": "Footsteps/Dirt/Dirt_gravity_02.wav",
+  "source_file": "Walking in woods (Gravity Sound).wav",
+  "title": "Walking in woods (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_in_woods_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 7.56 s"
+ },
+ {
+  "file": "Footsteps/Dirt/Dirt_gravity_03.wav",
+  "source_file": "Walking in woods (Gravity Sound).wav",
+  "title": "Walking in woods (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_in_woods_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 9.91 s"
+ },
+ {
+  "file": "Footsteps/Dirt/Dirt_gravity_04.wav",
+  "source_file": "Walking in woods (Gravity Sound).wav",
+  "title": "Walking in woods (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_in_woods_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 25.61 s"
+ },
+ {
+  "file": "Footsteps/Dirt/Dirt_gravity_05.wav",
+  "source_file": "Walking in woods (Gravity Sound).wav",
+  "title": "Walking in woods (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_in_woods_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 26.79 s"
+ },
+ {
+  "file": "Footsteps/Dirt/Dirt_gravity_06.wav",
+  "source_file": "Walking in woods (Gravity Sound).wav",
+  "title": "Walking in woods (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_in_woods_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 28.72 s"
+ },
+ {
+  "file": "Footsteps/Leaves/Leaves_gravity_01.wav",
+  "source_file": "Walking through leaves and sticks (Gravity Sound).wav",
+  "title": "Walking through leaves and sticks (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_through_leaves_and_sticks_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 0.72 s"
+ },
+ {
+  "file": "Footsteps/Leaves/Leaves_gravity_02.wav",
+  "source_file": "Walking through leaves and sticks (Gravity Sound).wav",
+  "title": "Walking through leaves and sticks (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_through_leaves_and_sticks_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 2.96 s"
+ },
+ {
+  "file": "Footsteps/Leaves/Leaves_gravity_03.wav",
+  "source_file": "Walking through leaves and sticks (Gravity Sound).wav",
+  "title": "Walking through leaves and sticks (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_through_leaves_and_sticks_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 5.31 s"
+ },
+ {
+  "file": "Footsteps/Leaves/Leaves_gravity_04.wav",
+  "source_file": "Walking through leaves and sticks (Gravity Sound).wav",
+  "title": "Walking through leaves and sticks (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_through_leaves_and_sticks_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 5.81 s"
+ },
+ {
+  "file": "Footsteps/Grass/Grass_gravity_01.wav",
+  "source_file": "Walking on grass (Gravity Sound).wav",
+  "title": "Walking on grass (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_grass_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 4.63 s"
+ },
+ {
+  "file": "Footsteps/Grass/Grass_gravity_02.wav",
+  "source_file": "Walking on grass (Gravity Sound).wav",
+  "title": "Walking on grass (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_grass_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 12.75 s"
+ },
+ {
+  "file": "Footsteps/Grass/Grass_gravity_03.wav",
+  "source_file": "Walking on grass (Gravity Sound).wav",
+  "title": "Walking on grass (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_grass_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 24.85 s"
+ },
+ {
+  "file": "Footsteps/Grass/Grass_gravity_04.wav",
+  "source_file": "Walking on grass (Gravity Sound).wav",
+  "title": "Walking on grass (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_grass_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 26.55 s"
+ },
+ {
+  "file": "Footsteps/Grass/Grass_gravity_05.wav",
+  "source_file": "Walking on grass (Gravity Sound).wav",
+  "title": "Walking on grass (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_grass_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 27.54 s"
+ },
+ {
+  "file": "Footsteps/Grass/Grass_gravity_06.wav",
+  "source_file": "Walking on grass (Gravity Sound).wav",
+  "title": "Walking on grass (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_grass_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 30.86 s"
+ },
+ {
+  "file": "Footsteps/Wood/Wood_gravity_01.wav",
+  "source_file": "Walking on small wooden bridge (Gravity Sound).wav",
+  "title": "Walking on small wooden bridge (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_small_wooden_bridge_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 3.43 s"
+ },
+ {
+  "file": "Footsteps/Wood/Wood_gravity_02.wav",
+  "source_file": "Walking on small wooden bridge (Gravity Sound).wav",
+  "title": "Walking on small wooden bridge (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_small_wooden_bridge_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 6.62 s"
+ },
+ {
+  "file": "Footsteps/Wood/Wood_gravity_03.wav",
+  "source_file": "Walking on small wooden bridge (Gravity Sound).wav",
+  "title": "Walking on small wooden bridge (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_small_wooden_bridge_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 7.32 s"
+ },
+ {
+  "file": "Footsteps/Wood/Wood_gravity_04.wav",
+  "source_file": "Walking on small wooden bridge (Gravity Sound).wav",
+  "title": "Walking on small wooden bridge (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_small_wooden_bridge_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 7.98 s"
+ },
+ {
+  "file": "Footsteps/Wood/Wood_gravity_05.wav",
+  "source_file": "Walking on small wooden bridge (Gravity Sound).wav",
+  "title": "Walking on small wooden bridge (Gravity Sound).wav",
+  "author": "Gravity Sound",
+  "licence": "CC BY 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://commons.wikimedia.org/wiki/File%3AWalking_on_small_wooden_bridge_%28Gravity_Sound%29.wav",
+  "note": "single step cut at 19.39 s"
+ }
+]
