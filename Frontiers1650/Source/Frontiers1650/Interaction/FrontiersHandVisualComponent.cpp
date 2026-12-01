@@ -113,9 +113,18 @@ FFrontiersFingerCurls UFrontiersHandVisualComponent::ComputeTarget() const
 	{
 		const EFrontiersHandPose Pose = H->GetCurrentPose();
 		FFrontiersFingerCurls C = HeldPoses.Contains(Pose) ? HeldPoses[Pose] : Curls(0.7f, 0.8f, 0.8f, 0.8f, 0.8f);
+		// 0.3.41: generic grips use curls fitted to the object (each finger closes until it meets it).
+		FFrontiersFingerCurls Fitted;
+		if (!H->IsClimbing() && H->GetFittedCurls(Fitted)) C = Fitted;
 		if (Pose == EFrontiersHandPose::MusketWrist)
 		{
 			C.Index = FMath::Lerp(C.Index, C.Index + 0.25f, H->TriggerAxis);   // squeeze the trigger
+		}
+		else
+		{
+			// a held thing still answers the controller a little: trigger tightens the index, grip the rest
+			C.Index = FMath::Min(1.f, C.Index + 0.06f * H->TriggerAxis);
+			for (int32 f = 2; f < 5; ++f) C[f] = FMath::Min(1.f, C[f] + 0.04f * H->GripAxis);
 		}
 		return C;
 	}

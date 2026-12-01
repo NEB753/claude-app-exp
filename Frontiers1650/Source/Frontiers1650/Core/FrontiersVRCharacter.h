@@ -75,6 +75,11 @@ public:
 	TObjectPtr<USphereComponent> MouthZone;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UTextRenderComponent> WristReadout;
+
+	/** Next-step text floating over whatever is in the hand (a musket's drill step, "pull the trigger to uncap"...),
+	 *  turned to face the eyes. 0.3.41, neb: "instructions I could read, I could look at". */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
+	TObjectPtr<UTextRenderComponent> HeldHint;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "VR")
 	TObjectPtr<UStaticMeshComponent> TeleportMarker;
 
@@ -250,6 +255,8 @@ private:
 	void UpdateBody();
 	void UpdateTeleportAim();
 	void RefreshWristReadout();
+	void PlaceHeldHint();
+	TWeakObjectPtr<AActor> HintTarget;
 
 	void OnLeftStick(const FInputActionValue& V);
 	void OnRightStick(const FInputActionValue& V);

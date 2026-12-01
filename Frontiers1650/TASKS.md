@@ -127,3 +127,8 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 102 | Visible player torso with bandolier, shot bag, snapsack, hip frogs; body yaw slack (0.3.38) | untested (PC import + compile + headset) |
 | 103 | Handling/drop sounds on every grabbable (wood / metal / soft), synthesised in-project (0.3.39) | untested (PC import + compile + headset) |
 | 104 | Build mode: aim from the aim pose, ghost material, 4 mesh buildables, A cycles (0.3.40) | untested (PC setup_build_ghost + compile + headset) |
+| 105 | Touch-only grabs, palm-to-surface (no floating), fitted finger curls, sliding handle grips (0.3.41) | untested (PC compile + f1650.Test.Grab + headset) |
+| 106 | Musket loading: charger cap, pouring grains, pan heap, readable floating next-step hint (0.3.41) | untested (PC setup_musket_fx + compile + f1650.Test.Drill + headset) |
+| 107 | Simulated-controller tests f1650.Test.Grab / Drill / Build / All (0.3.41) | untested (PC compile + run) |
+| 108 | Quest 2 / Quest 3 device-profile matching; Tools/quest_update.ps1 APK build + sideload | blocked: Android toolchain not installed on the PC |
+| 109 | collision_audit.py (hulls everywhere, no complex-as-simple off-terrain), merge_island_tiles.py (2x2, reversible) | untested (PC editor) |

@@ -1,4 +1,5 @@
 #include "Core/FrontiersVRCharacter.h"
+#include "Weapons/FrontiersFirearm.h"
 #include "Frontiers1650.h"
 #include "Interaction/FrontiersHandComponent.h"
 #include "Interaction/FrontiersHandVisualComponent.h"
@@ -173,6 +174,17 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 	WristReadout->SetHorizontalAlignment(EHTA_Center);
 	WristReadout->SetTextRenderColor(FColor(235, 220, 180));
 	WristReadout->SetCastShadow(false);
+
+	HeldHint = CreateDefaultSubobject<UTextRenderComponent>(TEXT("HeldHint"));
+	HeldHint->SetupAttachment(VROrigin);
+	HeldHint->SetUsingAbsoluteLocation(true);
+	HeldHint->SetUsingAbsoluteRotation(true);
+	HeldHint->SetWorldSize(1.7f);
+	HeldHint->SetHorizontalAlignment(EHTA_Center);
+	HeldHint->SetVerticalAlignment(EVRTA_TextBottom);
+	HeldHint->SetTextRenderColor(FColor(245, 228, 185));
+	HeldHint->SetCastShadow(false);
+	HeldHint->SetVisibility(false);
 
 	TeleportMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeleportMarker"));
 	TeleportMarker->SetupAttachment(GetCapsuleComponent());
@@ -726,6 +738,7 @@ void AFrontiersVRCharacter::Tick(float DeltaSeconds)
 	FollowHMD();
 	UpdateClimbing();
 	UpdateBody();
+	PlaceHeldHint();
 	if (bTeleportAiming) UpdateTeleportAim();
 
 	// Sprint gating through stamina.
@@ -871,16 +884,37 @@ void AFrontiersVRCharacter::RefreshWristReadout()
 	{
 		Text += TEXT("\n[BUILD] ") + Construction->Describe(Inventory);
 	}
+	AActor* HintActor = nullptr;
+	FString HintText;
 	for (UFrontiersHandComponent* H : { LeftHand.Get(), RightHand.Get() })
 	{
 		AActor* Held = H->GetHeldActor();
 		if (Held && Held->Implements<UFrontiersInteractable>())
 		{
 			const FString Hint = IFrontiersInteractable::Execute_GetInteractionHint(Held);
-			if (!Hint.IsEmpty()) Text += TEXT("\n") + Hint;
+			if (Hint.IsEmpty()) continue;
+			Text += TEXT("\n") + Hint;
+			// The floating hint follows the musket when one is held (its drill), else the newest thing in hand.
+			if (!HintActor || Held->IsA<AFrontiersFirearm>()) { HintActor = Held; HintText = Hint; }
 		}
 	}
 	WristReadout->SetText(FText::FromString(Text));
+	HintTarget = HintActor;
+	HeldHint->SetText(FText::FromString(HintText));
+	HeldHint->SetVisibility(HintActor != nullptr);
+	if (HintActor) PlaceHeldHint();
+}
+
+void AFrontiersVRCharacter::PlaceHeldHint()
+{
+	AActor* A = HintTarget.Get();
+	if (!A || !HeldHint->IsVisible()) return;
+	FVector Anchor = A->GetActorLocation();
+	if (const AFrontiersFirearm* Gun = Cast<AFrontiersFirearm>(A)) Anchor = Gun->PanZone->GetComponentLocation();
+	const FVector Eye = Camera->GetComponentLocation();
+	FVector Loc = Anchor + FVector(0.f, 0.f, 11.f);
+	Loc += (Eye - Loc).GetSafeNormal() * 4.f;
+	HeldHint->SetWorldLocationAndRotation(Loc, FRotationMatrix::MakeFromX(Eye - Loc).Rotator());
 }
 
 void AFrontiersVRCharacter::CheckMouth()

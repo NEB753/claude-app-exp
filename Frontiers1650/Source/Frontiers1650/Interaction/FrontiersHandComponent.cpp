@@ -76,6 +76,111 @@ EFrontiersHandPose UFrontiersHandComponent::GetCurrentPose() const
 // Finding things to grab
 // ---------------------------------------------------------------------------------------------
 
+float UFrontiersHandComponent::DistanceToActorCollision(const AActor* Actor, const FVector& P, FVector& OutPoint, UPrimitiveComponent** OutPrim)
+{
+	float Best = -1.f;
+	if (!Actor) return Best;
+	TInlineComponentArray<UPrimitiveComponent*> Prims(Actor);
+	for (UPrimitiveComponent* C : Prims)
+	{
+		if (!C || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+		// Overlap-only sensors (muzzle, pan, tool tips, zones) are not the object's shape.
+		if (C->GetCollisionResponseToChannel(ECC_WorldDynamic) != ECR_Block
+			&& C->GetCollisionResponseToChannel(ECC_WorldStatic) != ECR_Block
+			&& C->GetCollisionResponseToChannel(ECC_Visibility) != ECR_Block) continue;
+		FVector Q;
+		float D = C->GetClosestPointOnCollision(P, Q);
+		if (D < 0.f)
+		{
+			// No simple shapes (complex-only mesh): its bounds box, which is still the object, not a sphere round it.
+			Q = C->Bounds.GetBox().GetClosestPointTo(P);
+			D = FVector::Dist(P, Q);
+		}
+		if (Best < 0.f || D < Best)
+		{
+			Best = D;
+			OutPoint = Q;
+			if (OutPrim) *OutPrim = C;
+		}
+	}
+	return Best;
+}
+
+void UFrontiersHandComponent::FitFingers(AActor* Actor, const FTransform& ActorTargetWorld)
+{
+	bHasFittedCurls = false;
+	if (!Actor || !HeldGrip) return;
+	// Authored micro-poses (musket wrist with the finger on the trigger, forestock cradle, pinch, point, climb) stay.
+	if (HeldGrip->HandPose != EFrontiersHandPose::Fist && HeldGrip->HandPose != EFrontiersHandPose::Open) return;
+
+	// Traces run against the object where it is now; map points from where it will be in the hand.
+	const FTransform Now = Actor->GetActorTransform();
+	auto ToNow = [&](const FVector& TargetPt) { return Now.TransformPosition(ActorTargetWorld.InverseTransformPosition(TargetPt)); };
+
+	TInlineComponentArray<UPrimitiveComponent*> Prims(Actor);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(FrontiersFitFingers), true);
+	auto Trace = [&](const FVector& A, const FVector& B, FVector& Hit) -> bool
+	{
+		float BestT = FLT_MAX;
+		for (UPrimitiveComponent* C : Prims)
+		{
+			if (!C || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
+			if (C->GetCollisionResponseToChannel(ECC_WorldDynamic) != ECR_Block && C->GetCollisionResponseToChannel(ECC_Visibility) != ECR_Block) continue;
+			FHitResult H;
+			if (C->LineTraceComponent(H, ToNow(A), ToNow(B), Q))
+			{
+				const float T = FVector::DistSquared(ToNow(A), H.ImpactPoint);
+				if (T < BestT) { BestT = T; Hit = H.ImpactPoint; }
+			}
+		}
+		return BestT < FLT_MAX;
+	};
+
+	const FTransform HandXf = GetComponentTransform();
+	const FVector Centre = HandXf.GetLocation();
+	// Which way the object lies from the fist (in the hand-held pose); the hand's side axis when the fist is inside it.
+	FVector OnBody;
+	const float Dist = DistanceToActorCollision(Actor, ToNow(Centre), OnBody);
+	FVector Dir = HandXf.GetUnitAxis(EAxis::Y);
+	if (Dist > 0.3f)
+	{
+		Dir = (ActorTargetWorld.TransformPosition(Now.InverseTransformPosition(OnBody)) - Centre).GetSafeNormal();
+	}
+
+	// thickness under a finger (cm) -> curl: a 2 cm haft closes the fist, a 12 cm ball half-closes it, a crate side
+	// leaves the fingers nearly straight. Nothing under a finger: it closes all the way.
+	auto CurlFor = [](float T)
+	{
+		static const float Ts[] = { 1.5f, 3.f, 4.5f, 6.f, 9.f, 13.f, 20.f, 30.f };
+		static const float Cs[] = { 0.95f, 0.9f, 0.82f, 0.74f, 0.6f, 0.46f, 0.32f, 0.22f };
+		if (T <= Ts[0]) return Cs[0];
+		for (int32 i = 1; i < 8; ++i)
+		{
+			if (T <= Ts[i]) return FMath::Lerp(Cs[i - 1], Cs[i], (T - Ts[i - 1]) / (Ts[i] - Ts[i - 1]));
+		}
+		return Cs[7];
+	};
+	// Finger lanes along the fist's axis: index forward, pinky back (OpenXR grip frame, X through the fist).
+	static const float LaneX[4] = { 2.7f, 0.9f, -0.9f, -2.7f };
+	float Sum = 0.f;
+	for (int32 f = 0; f < 4; ++f)
+	{
+		const FVector O = HandXf.TransformPosition(FVector(LaneX[f], 0.f, 0.f));
+		const FVector A = O - Dir * 15.f, B = O + Dir * 30.f;
+		FVector In, Out;
+		float Curl = 0.95f;
+		if (Trace(A, B, In))
+		{
+			const float Chord = Trace(B, A, Out) ? FVector::Dist(In, Out) : 30.f;
+			Curl = CurlFor(Chord);
+		}
+		FittedCurls[f + 1] = Curl;
+		Sum += Curl;
+	}
+	FittedCurls.Thumb = FMath::Clamp(Sum / 4.f * 0.85f + 0.05f, 0.35f, 0.85f);
+	bHasFittedCurls = true;
+}
+
 UGrabbableComponent* UFrontiersHandComponent::FindBestGrip(AActor*& OutSourceActor, UObject*& OutSource, bool& bOutClimbable) const
 {
 	OutSourceActor = nullptr;
@@ -133,7 +238,7 @@ UGrabbableComponent* UFrontiersHandComponent::FindBestGrip(AActor*& OutSourceAct
 			if (!Grip->bEnabled) continue;
 			if (Grip->GetHoldingHand() == this) continue;
 
-			float Dist = FVector::Dist(PalmLoc, Grip->GetComponentLocation());
+			float Dist = FVector::Dist(PalmLoc, Grip->GetGripWorldTransformFor(PalmLoc).GetLocation());
 			if (Grip->bSurfaceDistance)
 			{
 				// Long things are taken where the hand touches them, not only near their grip point.
@@ -143,11 +248,15 @@ UGrabbableComponent* UFrontiersHandComponent::FindBestGrip(AActor*& OutSourceAct
 			}
 			if (Dist > Grip->GrabRadius) continue;
 			// 0.3.38 (neb: "I grab items out of their collision area and they float in my hand"): the palm must actually
-			// be at the object (within 6 cm of its simple collision), not merely within GrabRadius of a grip point.
+			// be at the object (within TouchDistance of its own blocking collision), not merely within GrabRadius of a
+			// grip point. 0.3.41: measured against the actor's real shapes, never an overlap sensor (pan, muzzle, tip);
+			// a body with only complex collision falls back to its bounds box. Doors, levers and climb holds keep
+			// their handle radius (their handles are often small or collisionless).
+			if (Grip->Behavior == EFrontiersGrabBehavior::DriveActor)
 			{
 				FVector OnBody;
-				const float Surf = Prim->GetClosestPointOnCollision(PalmLoc, OnBody);
-				if (Surf > 6.f) continue;
+				const float Surf = DistanceToActorCollision(Actor, PalmLoc, OnBody);
+				if (Surf > TouchDistance) continue;
 			}
 
 			if (Grip->Role == EFrontiersGripRole::Secondary)
@@ -330,6 +439,16 @@ bool UFrontiersHandComponent::BeginHold(UGrabbableComponent* Grip, bool bMagnet,
 		break;
 	}
 
+	// Fingers: generic grips close each finger onto the object where it will sit in the hand.
+	if (Grip->Behavior == EFrontiersGrabBehavior::DriveActor && Grip->Role == EFrontiersGripRole::Primary)
+	{
+		FitFingers(Actor, ActorRelativeToHand * GetComponentTransform());
+	}
+	else
+	{
+		FitFingers(Actor, Actor->GetActorTransform());
+	}
+
 	if (Actor->Implements<UFrontiersInteractable>())
 	{
 		IFrontiersInteractable::Execute_OnGrabbed(Actor, this, Grip);
@@ -365,7 +484,8 @@ void UFrontiersHandComponent::BeginDriveActor(UGrabbableComponent* Grip, bool bM
 	const FTransform HandWorld = GetComponentTransform();
 	if (Grip->GripMode == EFrontiersGripMode::Snap)
 	{
-		const FTransform GripInActor = Grip->GetComponentTransform().GetRelativeTransform(Actor->GetActorTransform());
+		// Handle grips slide: the hand keeps its place along the haft / forestock, at the authored angle.
+		const FTransform GripInActor = Grip->GetGripWorldTransformFor(HandWorld.GetLocation()).GetRelativeTransform(Actor->GetActorTransform());
 		ActorRelativeToHand = GripInActor.Inverse();
 	}
 	else
@@ -375,6 +495,20 @@ void UFrontiersHandComponent::BeginDriveActor(UGrabbableComponent* Grip, bool bM
 		{
 			// Keep the object's orientation relative to the hand, but bring the touched point into the palm.
 			ActorWorld.AddToTranslation(HandWorld.GetLocation() - SurfacePoint);
+		}
+		else if (Grip->bPalmToSurface)
+		{
+			// 0.3.41 (neb: "it's like floating in my hand"): close the gap. A thin thing (stick, haft, strap) is centred
+			// in the fist; a broad one stops at the palm (about 2.5 cm from the fist centre).
+			FVector OnBody;
+			UPrimitiveComponent* Touched = nullptr;
+			const float D = DistanceToActorCollision(Actor, HandWorld.GetLocation(), OnBody, &Touched);
+			if (D > 0.f && Touched)
+			{
+				const FVector Ext = Touched->CalcBounds(FTransform::Identity).BoxExtent * Touched->GetComponentScale().GetAbs();
+				const float Gap = FMath::Min(Ext.GetMin(), 2.5f);
+				if (D > Gap) ActorWorld.AddToTranslation((HandWorld.GetLocation() - OnBody) * ((D - Gap) / D));
+			}
 		}
 		ActorRelativeToHand = ActorWorld.GetRelativeTransform(HandWorld);
 	}
@@ -509,6 +643,7 @@ void UFrontiersHandComponent::Release(bool bThrow)
 	}
 	bPulling = false;
 	bAttachAfterPull = false;
+	bHasFittedCurls = false;
 
 	if (!HeldGrip)
 	{

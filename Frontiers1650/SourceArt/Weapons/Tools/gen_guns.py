@@ -570,19 +570,27 @@ def powder_horn(mb):
     return hull, (top[0], 0.0, top[2] + 3.6)
 
 
-def apostle(mb, at=(0.0, 0.0, 0.0)):
-    """One charger: turned wooden bottle ~2.4 cm across, 7 cm tall, cap on top, cord loops."""
+def apostle(mb, at=(0.0, 0.0, 0.0), part="all"):
+    """One charger: turned wooden bottle ~2.4 cm across, 7 cm tall, cap on top, cord loops.
+    part "body" leaves the cap off (SM_Kit_ApostleBody); "cap" is the cap alone with its base at the origin
+    (SM_Kit_ApostleCap), so the game can pull it up the cords when the charger is opened."""
     x0, y0, z0 = at
+    if part == "cap":
+        cap = [(0.0, 0.8), (0.2, 1.05), (1.6, 1.05), (1.9, 0.7)]
+        rings = [[(r * math.cos(2 * math.pi * j / 12), r * math.sin(2 * math.pi * j / 12), z) for j in range(12)] for z, r in cap]
+        mb.grid(rings, "walnut_end", cap0="walnut_end", cap1="walnut_end")
+        return [[(x, y, z) for x in (-1.05, 1.05) for y in (-1.05, 1.05) for z in (0.0, 1.9)]]
     prof = [(0.0, 0.9), (0.4, 1.2), (5.2, 1.2), (5.6, 0.75), (5.9, 0.6)]
     rings = [section(0, 0, 0, 1, 12)]  # placeholder replaced below
     rings = []
     for z, r in prof:
         rings.append([(x0 + r * math.cos(2 * math.pi * j / 12), y0 + r * math.sin(2 * math.pi * j / 12), z0 + z) for j in range(12)])
     mb.grid(rings, "walnut", cap0="walnut_end", cap1="walnut_end")
-    cap = [(0.0, 0.8), (0.2, 1.05), (1.6, 1.05), (1.9, 0.7)]
-    rings = [[(x0 + r * math.cos(2 * math.pi * j / 12), y0 + r * math.sin(2 * math.pi * j / 12), z0 + 6.3 + z) for j in range(12)]
-             for z, r in cap]
-    mb.grid(rings, "walnut_end", cap0="walnut_end", cap1="walnut_end")
+    if part == "all":
+        cap = [(0.0, 0.8), (0.2, 1.05), (1.6, 1.05), (1.9, 0.7)]
+        rings = [[(x0 + r * math.cos(2 * math.pi * j / 12), y0 + r * math.sin(2 * math.pi * j / 12), z0 + 6.3 + z) for j in range(12)]
+                 for z, r in cap]
+        mb.grid(rings, "walnut_end", cap0="walnut_end", cap1="walnut_end")
     mb.tube([(x0 + 1.15, y0, z0 + 4.6), (x0 + 1.15, y0, z0 + 7.4)], 0.12, 5, "rope", along_u=True)
     mb.tube([(x0 - 1.15, y0, z0 + 4.6), (x0 - 1.15, y0, z0 + 7.4)], 0.12, 5, "rope", along_u=True)
     return [[(x0 + x, y0 + y, z0 + z) for x in (-1.25, 1.25) for y in (-1.25, 1.25) for z in (0.0, 8.2)]]
@@ -795,6 +803,8 @@ def main():
     meta["SM_Kit_Ramrod"] = export("SM_Kit_Ramrod", ramrod)
     meta["SM_Kit_PowderHorn"] = export("SM_Kit_PowderHorn", powder_horn)
     meta["SM_Kit_ApostleCharge"] = export("SM_Kit_ApostleCharge", lambda mb: apostle(mb))
+    meta["SM_Kit_ApostleBody"] = export("SM_Kit_ApostleBody", lambda mb: apostle(mb, part="body"))
+    meta["SM_Kit_ApostleCap"] = export("SM_Kit_ApostleCap", lambda mb: apostle(mb, part="cap"))
     meta["SM_Kit_Bandolier"] = export("SM_Kit_Bandolier", bandolier)
     meta["SM_Kit_ShotBag"] = export("SM_Kit_ShotBag", shot_bag)
     meta["SM_Prop_Billet"] = export("SM_Prop_Billet", billet)
