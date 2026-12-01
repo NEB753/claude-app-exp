@@ -121,6 +121,12 @@ protected:
 	/** Subclasses update visuals for build progress / damage stage / preview. */
 	virtual void RefreshVisuals();
 
+	/** Preview only: every mesh drawn with the see-through build ghost, tinted by whether it can be placed. */
+	void ApplyGhost(bool bValid);
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> GhostMID;
+
 	UFUNCTION(BlueprintImplementableEvent, Category = "Structure")
 	void ReceiveRefreshVisuals(int32 DamageStage, float BuildProgress);
 

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/SceneComponent.h"
 #include "Core/FrontiersTypes.h"
+#include "Interaction/FrontiersHandVisualComponent.h"
 #include "FrontiersHandComponent.generated.h"
 
 class UGrabbableComponent;
@@ -32,6 +33,10 @@ public:
 	/** Radius of the palm query sphere. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand", meta = (ClampMin = "1"))
 	float GrabQueryRadius = 10.f;
+
+	/** The palm must be this close (cm) to an object's own collision to take it (not just near its grip point). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand", meta = (ClampMin = "0"))
+	float TouchDistance = 6.f;
 
 	/** Multiplier applied to hand velocity when throwing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand")
@@ -122,6 +127,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Hand")
 	EFrontiersHandPose GetCurrentPose() const;
 
+	/** Finger curls fitted to what is held (each finger closes until it meets the object), for generic Fist/Open
+	 *  grips. False when the grip has an authored pose (musket wrist, forestock, pinch...) or nothing is held. */
+	bool GetFittedCurls(FFrontiersFingerCurls& Out) const { if (bHasFittedCurls) Out = FittedCurls; return bHasFittedCurls; }
+
+	/** Distance (cm) from P to Actor's own blocking collision; its bounds box where a body has no simple shapes.
+	 *  -1 if the actor has no blocking collision at all. */
+	static float DistanceToActorCollision(const AActor* Actor, const FVector& P, FVector& OutPoint, UPrimitiveComponent** OutPrim = nullptr);
+
 	/** Simple rumble. Uses Effect when provided, otherwise a constant buzz for Duration seconds. */
 	UFUNCTION(BlueprintCallable, Category = "Hand|Haptics")
 	void PlayHaptic(float Amplitude, float Duration = 0.05f, float Frequency = 1.f, UHapticFeedbackEffect_Base* Effect = nullptr);
@@ -143,6 +156,8 @@ private:
 	/** Nearest magnetic grip within MagnetRadius; OutSurface = the touched point on its collision. */
 	UGrabbableComponent* FindMagnetGrip(FVector& OutSurface) const;
 	bool BeginHold(UGrabbableComponent* Grip, bool bMagnet = false, const FVector& SurfacePoint = FVector::ZeroVector);
+	/** Fit FittedCurls to the held actor where it will sit in the hand (ActorTargetWorld). */
+	void FitFingers(AActor* Actor, const FTransform& ActorTargetWorld);
 	void BeginDriveActor(UGrabbableComponent* Grip, bool bMagnet = false, const FVector& SurfacePoint = FVector::ZeroVector);
 	void UpdateHover();
 	void SetHoveredActor(AActor* NewActor);
@@ -171,6 +186,10 @@ private:
 	float HoverAccum = 0.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInterface> HoverMat;
+	bool bHoverMatTried = false;
+
+	FFrontiersFingerCurls FittedCurls;
+	bool bHasFittedCurls = false;
 
 	// Magnetic pull: the held object flies from PullStart to its place in the hand, then attaches if rigid.
 	bool bPulling = false;

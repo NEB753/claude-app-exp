@@ -1107,7 +1107,36 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - UFrontiersImpactAudioSubsystem (World/): hooks the root body of every actor with a UGrabbableComponent, placed or spawned, and plays a knock / clank / thud at the hit point scaled by the hit's change in speed (silent under 60 cm/s, 0.12 s cooldown per body, lighter items pitched higher). Material from tags / class / label / mesh name.
 - Content/Python/import_impact_audio.py imports them (ADPCM, ATT_Impact 3D attenuation). /Game/Audio/Impact always cooked.
 
-## 0.3.40 — Roanoke axe, 1650s (2026-12-01, cloud, not imported)
+## 0.3.40 — build mode shows ghosts, more buildables (2026-11-30, cloud, uncompiled)
+- neb: "I pressed B ... it popped open a build menu, but nothing showed up", and wants "ghost opacities" like Green Hell / The Forest.
+- The build aim now comes from the right controller's aim pose (it used the grip, which points down at the floor).
+- Previews draw every mesh with M_BuildGhost (translucent, fresnel rim): green when the spot is clear, red when blocked. A placed blueprint waiting for logs stays ghosted until it is built. Content/Python/setup_build_ghost.py makes the material.
+- The palisade preview shows all its logs (it showed only the footprint box). Built logs use the bark prop material.
+- Placement only fails on a pawn or a real obstacle (50 cm to 40 m across). Ground tiles, grass and the sky dome no longer block it.
+- New buildables from neb's props: woodpile (4 logs), drying rack (3), workbench (4), sawhorse (2). In build mode with an empty right hand, A cycles the structure.
+
+## 0.3.41 — hands fit what they hold, musket loading you can see, test controllers (2026-11-30, cloud, uncompiled)
+neb's 8:43 PM list: grip poses like Pavlov / Blade & Sorcery, no floating items, grab only on the object, simple
+collisions, merged island tiles, Quest vs PC settings and an APK, a musket you can actually load, and tests run by us.
+- **Grabbing** (Interaction/):
+  - The palm must touch the object's own blocking shapes (`TouchDistance` 6 cm; the PC's 0.3.38 rule now ignores overlap sensors such as the muzzle and pan, and uses the bounds box for complex-only meshes). Doors, levers and climb holds keep their handle radius.
+  - Free grips pull the touched surface into the palm (`bPalmToSurface`): thin things are centred in the fist, broad ones stop at the palm. Nothing floats.
+  - Item actors are taken wherever they are touched (reach measured to their surface) instead of near their centre.
+  - Fingers fit the object: four finger lanes are traced through it where it will sit in the hand, and each finger closes until it meets it (a 2 cm haft closes the fist, a 12 cm ball half closes it, nothing under a finger closes it fully). Authored poses stay for the musket wrist (index on the trigger), forestock and pinch (items under 7 cm).
+  - Snap grips can slide along a handle (`SlideHalfLength`) at the authored hand angle.
+- **Musket loading** (Weapons/):
+  - The charger's cap is its own mesh (gen_guns `apostle` part=body / cap, SM_Kit_ApostleBody / Cap). Trigger or A/X pulls it up its cords.
+  - Tip the open charger spout-down over the muzzle and grains pour out (UPowderStreamComponent: up to 70 instanced grains, CPU-integrated only while falling, no Niagara asset). The barrel takes a charge once 75% has gone in; powder poured elsewhere is spilled.
+  - The priming flask pours too; the pan's priming heap (PanPowderMesh) grows as it fills and goes when it flashes or spills. Touching no longer loads.
+  - The musket's hint is plain words now ("1. POWDER: muzzle up. Take a charger from your chest, pull the trigger to uncap it, tip it over the muzzle") plus a checklist line, and it floats over the gun facing your eyes while held (AFrontiersVRCharacter::HeldHint). The old state dump stays in DescribeState for logs.
+  - Content/Python/setup_musket_fx.py makes M_PowderGrain and imports the split charger.
+- **Quest / PC detection:** DefaultDeviceProfiles.ini Android matching rules: Quest 3 / 3S get Oculus_Quest3, other Quests Oculus_Quest2. The exe keeps the PC VR defaults. Tools/quest_update.ps1 packages the APK and installs or updates it over USB or Wi-Fi (needs the Android toolchain, not installed yet).
+- **Test controllers** (Core/FrontiersTestCommands.cpp): `f1650.Test.Grab`, `f1650.Test.Drill [flint]`, `f1650.Test.Build` and `f1650.Test.All` drive the real pawn in a desktop -game run. They place the motion controllers and press buttons through Enhanced Input injection on the same Input Actions the Touch controllers use. They log PASS/FAIL per step plus a summary, and save screenshots of the key moments.
+- **Editor scripts for the PC:**
+  - Content/Python/collision_audit.py gives every prop / kit mesh without simple shapes convex hulls and moves complex-as-simple off everything but the terrain.
+  - Content/Python/merge_island_tiles.py merges the terrain tiles in 2 x 2 blocks, keeping LODs and ground collision. It is reversible; keep it only if draw calls and triangles both improve.
+
+## 0.3.42 — Roanoke axe, 1650s (2026-12-01, cloud, not imported)
 - neb's concept sheet (SourceArt/Props/Ref/RoanokeAxe_Sheet.png): "model this in the cloud and send previews ... in 2k in a studio setting".
 - SourceArt/Props/Tools/gen_axe.py (Blender 5.3 bpy) builds SM_Tool_RoanokeAxe: 55 cm, curved hickory haft with a swelled knob, forged iron head (poll, eye, cheeks tapering to a flared bit, honed edge), haft end and wedge 5 mm above the head.
   - LOD0 1196 / LOD1 560 / LOD2 208 tris (sheet targets 1200 / 600 / 240). One material. UV0 atlas, UV1 lightmap (checked: no overlaps). Two UCX convex hulls (haft, head).

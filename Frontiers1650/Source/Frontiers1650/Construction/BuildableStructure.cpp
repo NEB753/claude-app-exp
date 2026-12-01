@@ -1,4 +1,6 @@
 #include "Construction/BuildableStructure.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Components/MeshComponent.h"
 #include "Construction/DebrisPoolSubsystem.h"
 #include "Inventory/InventoryComponent.h"
 #include "Inventory/FrontiersItemActor.h"
@@ -245,6 +247,30 @@ void ABuildableStructure::SetPreview(bool bPreview, bool bValid)
 		Footprint->MarkRenderStateDirty();
 	}
 	RefreshVisuals();
+	// neb 2026-11-30: "it popped open a build menu, but nothing showed up". The preview drew only the footprint's
+	// debug lines; now every mesh of the preview shows as a see-through ghost, green-white when it can go there,
+	// red when blocked (M_BuildGhost, made by setup_build_ghost.py; without it the meshes just show as they are).
+	// The preview actor is destroyed when placed (a fresh actor is spawned), so nothing needs restoring.
+	if (bPreview) ApplyGhost(bValid);
+}
+
+void ABuildableStructure::ApplyGhost(bool bValid)
+{
+	static TWeakObjectPtr<UMaterialInterface> GhostBase;
+	if (!GhostBase.IsValid())
+	{
+		GhostBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Frontiers/Build/M_BuildGhost.M_BuildGhost"));
+	}
+	if (!GhostBase.IsValid()) return;
+	if (!GhostMID) GhostMID = UMaterialInstanceDynamic::Create(GhostBase.Get(), this);
+	GhostMID->SetVectorParameterValue(TEXT("Color"), bValid ? FLinearColor(0.55f, 1.f, 0.65f) : FLinearColor(1.f, 0.25f, 0.2f));
+	TArray<UMeshComponent*> Meshes;
+	GetComponents<UMeshComponent>(Meshes);
+	for (UMeshComponent* M : Meshes)
+	{
+		for (int32 i = 0; i < FMath::Max(1, M->GetNumMaterials()); ++i) M->SetMaterial(i, GhostMID);
+		M->SetCastShadow(false);
+	}
 }
 
 void ABuildableStructure::RefreshVisuals()

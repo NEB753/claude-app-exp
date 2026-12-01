@@ -1,4 +1,5 @@
 #include "Core/FrontiersVRCharacter.h"
+#include "Weapons/FrontiersFirearm.h"
 #include "Frontiers1650.h"
 #include "Interaction/FrontiersHandComponent.h"
 #include "Interaction/FrontiersHandVisualComponent.h"
@@ -174,6 +175,17 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 	WristReadout->SetTextRenderColor(FColor(235, 220, 180));
 	WristReadout->SetCastShadow(false);
 
+	HeldHint = CreateDefaultSubobject<UTextRenderComponent>(TEXT("HeldHint"));
+	HeldHint->SetupAttachment(VROrigin);
+	HeldHint->SetUsingAbsoluteLocation(true);
+	HeldHint->SetUsingAbsoluteRotation(true);
+	HeldHint->SetWorldSize(1.7f);
+	HeldHint->SetHorizontalAlignment(EHTA_Center);
+	HeldHint->SetVerticalAlignment(EVRTA_TextBottom);
+	HeldHint->SetTextRenderColor(FColor(245, 228, 185));
+	HeldHint->SetCastShadow(false);
+	HeldHint->SetVisibility(false);
+
 	TeleportMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TeleportMarker"));
 	TeleportMarker->SetupAttachment(GetCapsuleComponent());
 	TeleportMarker->SetUsingAbsoluteLocation(true);
@@ -268,7 +280,7 @@ void AFrontiersVRCharacter::BeginPlay()
 	SatchelZone->Inventory = Inventory;
 	BandolierZone->Inventory = Inventory;
 	ShotBagZone->Inventory = Inventory;
-	Construction->AimSource = RightController;
+	Construction->AimSource = RightAim;	// the pointing pose: the grip pose aims up at the sky (no ghost)
 
 	// No gravity while the game mode's startup hold waits for the terrain collision (a pawn that moves in the first,
 	// long frames after a cold load falls under the island before the ground exists).
@@ -292,8 +304,12 @@ void AFrontiersVRCharacter::BeginPlay()
 	MenuPointer->SetComponentTickEnabled(false);
 
 	// Real hand meshes replace the placeholder spheres where the Blueprint assigned them.
-	if (LeftHandVisual->GetSkinnedAsset()) LeftHandMesh->SetVisibility(false);
-	if (RightHandVisual->GetSkinnedAsset()) RightHandMesh->SetVisibility(false);
+	// 0.3.39: the placeholder hand spheres never show (they read as the "giant grey spheres attached to me" in neb's
+	// sessions and in the self-test shots, where the hand visual's mesh wasn't set yet at BeginPlay).
+	LeftHandMesh->SetVisibility(false);
+	RightHandMesh->SetVisibility(false);
+	LeftHandMesh->SetHiddenInGame(true);
+	RightHandMesh->SetHiddenInGame(true);
 
 	if (UFrontiersSettingsSubsystem* Settings = UFrontiersSettingsSubsystem::Get(this))
 	{
@@ -648,6 +664,13 @@ void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V)
 		HandleMenuCommand(FrontiersMenuCommands::Continue);   // A on the title board = Continue
 		return;
 	}
+	// In build mode an empty right hand's A picks the next structure (palisade, woodpile, drying rack, workbench...).
+	if (!RightHand->GetHeldActor() && Construction->IsBuildMode())
+	{
+		Construction->CycleSelection();
+		RightHand->PlayHaptic(0.3f, 0.04f);
+		return;
+	}
 	// 0.3.36 (neb): A jumps when the right hand is empty; with something in it, A does that item's action (cock,
 	// pan cover...).
 	if (!RightHand->GetHeldActor())
@@ -687,7 +710,7 @@ void AFrontiersVRCharacter::SprintCompleted(const FInputActionValue& V)
 
 void AFrontiersVRCharacter::ToggleBuildMode(const FInputActionValue& V)
 {
-	Construction->AimSource = bLeftHanded ? LeftController : RightController;
+	Construction->AimSource = bLeftHanded ? LeftAim : RightAim;
 	Construction->SetBuildMode(!Construction->IsBuildMode());
 }
 
@@ -719,6 +742,7 @@ void AFrontiersVRCharacter::Tick(float DeltaSeconds)
 	FollowHMD();
 	UpdateClimbing();
 	UpdateBody();
+	PlaceHeldHint();
 	if (bTeleportAiming) UpdateTeleportAim();
 
 	// Sprint gating through stamina.
@@ -864,16 +888,37 @@ void AFrontiersVRCharacter::RefreshWristReadout()
 	{
 		Text += TEXT("\n[BUILD] ") + Construction->Describe(Inventory);
 	}
+	AActor* HintActor = nullptr;
+	FString HintText;
 	for (UFrontiersHandComponent* H : { LeftHand.Get(), RightHand.Get() })
 	{
 		AActor* Held = H->GetHeldActor();
 		if (Held && Held->Implements<UFrontiersInteractable>())
 		{
 			const FString Hint = IFrontiersInteractable::Execute_GetInteractionHint(Held);
-			if (!Hint.IsEmpty()) Text += TEXT("\n") + Hint;
+			if (Hint.IsEmpty()) continue;
+			Text += TEXT("\n") + Hint;
+			// The floating hint follows the musket when one is held (its drill), else the newest thing in hand.
+			if (!HintActor || Held->IsA<AFrontiersFirearm>()) { HintActor = Held; HintText = Hint; }
 		}
 	}
 	WristReadout->SetText(FText::FromString(Text));
+	HintTarget = HintActor;
+	HeldHint->SetText(FText::FromString(HintText));
+	HeldHint->SetVisibility(HintActor != nullptr);
+	if (HintActor) PlaceHeldHint();
+}
+
+void AFrontiersVRCharacter::PlaceHeldHint()
+{
+	AActor* A = HintTarget.Get();
+	if (!A || !HeldHint->IsVisible()) return;
+	FVector Anchor = A->GetActorLocation();
+	if (const AFrontiersFirearm* Gun = Cast<AFrontiersFirearm>(A)) Anchor = Gun->PanZone->GetComponentLocation();
+	const FVector Eye = Camera->GetComponentLocation();
+	FVector Loc = Anchor + FVector(0.f, 0.f, 11.f);
+	Loc += (Eye - Loc).GetSafeNormal() * 4.f;
+	HeldHint->SetWorldLocationAndRotation(Loc, FRotationMatrix::MakeFromX(Eye - Loc).Rotator());
 }
 
 void AFrontiersVRCharacter::CheckMouth()

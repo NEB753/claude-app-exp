@@ -31,7 +31,7 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 17 | Hunger, thirst, stamina (+ health, warmth) | Compiled | `Survival/SurvivalComponent` | |
 | 18 | Eat at mouth, drink from stream, cook over fire | Compiled | Character, Campfire | |
 | 19 | Campfire (fuel, embers, warmth, match lighting) | **Burn-down rewritten (cloud), not compiled** | `World/Campfire` | 0.3.23: flames -> embers -> cold ash and charcoal; camp starts as embers. No fire-starting tool yet |
-| 20 | Buildable + damageable structure (palisade) with preview & snapping | Compiled | `Construction/` | Ghost uses wireframe box |
+| 20 | Buildable + damageable structure (palisade) with preview & snapping | Compiled; ghost rewrite untested | `Construction/` | 0.3.40: translucent green/red ghost of the real meshes, A cycles palisade/woodpile/drying rack/workbench/sawhorse |
 | 21 | Pooled debris | Compiled | `DebrisPoolSubsystem` | |
 | 22 | Save / load (quick + autosave) | **Tested (headless)** | `Save/` | 2026-11-29: `-game -nullrhi -nohmd` run autosaved at 180 s (`Save 'Auto': ok (36 placed, 0 dynamic, 0 consumed)`), and the next run loaded it (`Loaded 'Auto' (36 placed, 0 dynamic)`). No player input or dynamic actors were involved; quicksave not exercised |
 | 23 | Forest scatter (HISM, culling) | **Seen (desktop)** | `World/ProceduralForest` | 2026-11-29: 10 canopy species (1796 trees) + 6 understory (7,160 instances, fern-heavy) from `Species`; seen in a desktop `-game` window around the clearing. Volumetric-lightmap lit; lighting not built. Not measured on Quest |
@@ -126,3 +126,9 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 101 | Musket drill board at the range (live next-step highlight) + prop scale audit (0.3.36) | untested (PC compile + headset) |
 | 102 | Visible player torso with bandolier, shot bag, snapsack, hip frogs; body yaw slack (0.3.38) | untested (PC import + compile + headset) |
 | 103 | Handling/drop sounds on every grabbable (wood / metal / soft), synthesised in-project (0.3.39) | untested (PC import + compile + headset) |
+| 104 | Build mode: aim from the aim pose, ghost material, 4 mesh buildables, A cycles (0.3.40) | untested (PC setup_build_ghost + compile + headset) |
+| 105 | Touch-only grabs, palm-to-surface (no floating), fitted finger curls, sliding handle grips (0.3.41) | untested (PC compile + f1650.Test.Grab + headset) |
+| 106 | Musket loading: charger cap, pouring grains, pan heap, readable floating next-step hint (0.3.41) | untested (PC setup_musket_fx + compile + f1650.Test.Drill + headset) |
+| 107 | Simulated-controller tests f1650.Test.Grab / Drill / Build / All (0.3.41) | untested (PC compile + run) |
+| 108 | Quest 2 / Quest 3 device-profile matching; Tools/quest_update.ps1 APK build + sideload | blocked: Android toolchain not installed on the PC |
+| 109 | collision_audit.py (hulls everywhere, no complex-as-simple off-terrain), merge_island_tiles.py (2x2, reversible) | untested (PC editor) |

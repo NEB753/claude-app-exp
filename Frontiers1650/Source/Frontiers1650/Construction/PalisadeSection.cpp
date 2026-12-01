@@ -1,6 +1,7 @@
 #include "Construction/PalisadeSection.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Core/FrontiersTypes.h"
 #include "Inventory/FrontiersItemTypes.h"
 #include "UObject/ConstructorHelpers.h"
@@ -23,6 +24,9 @@ APalisadeSection::APalisadeSection()
 	Logs = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Logs"));
 	Logs->SetupAttachment(Footprint);
 	if (Cyl.Succeeded()) Logs->SetStaticMesh(Cyl.Object);
+	// bark, not the engine's grey grid
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Bark(TEXT("/Game/Materials/Props/MI_Prop_Bark.MI_Prop_Bark"));
+	if (Bark.Succeeded()) Logs->SetMaterial(0, Bark.Object);
 	Logs->SetCollisionProfileName(TEXT("BlockAll"));
 	Logs->SetMobility(EComponentMobility::Movable);
 	Logs->SetCullDistances(0, 9000);
@@ -66,7 +70,7 @@ void APalisadeSection::RefreshVisuals()
 	const bool bBuilt = BuildState == EStructureState::Built;
 	const int32 Stage = GetDamageStage();
 	// While a Blueprint, logs appear as they are delivered (and as a full set for the preview ghost).
-	const int32 Shown = bIsPreview ? 0 : (bBuilt ? LogCount : FMath::RoundToInt(GetBuildProgress() * LogCount));
+	const int32 Shown = bIsPreview ? LogCount : (bBuilt ? LogCount : FMath::RoundToInt(GetBuildProgress() * LogCount));
 
 	// Predefined damage pattern: which logs lean / are missing per stage.
 	static const int32 Lean1[] = { 1, 4 };
