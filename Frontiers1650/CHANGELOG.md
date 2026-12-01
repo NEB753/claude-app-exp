@@ -1114,3 +1114,24 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - The palisade preview shows all its logs (it showed only the footprint box). Built logs use the bark prop material.
 - Placement only fails on a pawn or a real obstacle (50 cm to 40 m across). Ground tiles, grass and the sky dome no longer block it.
 - New buildables from neb's props: woodpile (4 logs), drying rack (3), workbench (4), sawhorse (2). In build mode with an empty right hand, A cycles the structure.
+
+## 0.3.41 — hands fit what they hold, musket loading you can see, test controllers (2026-11-30, cloud, uncompiled)
+neb's 8:43 PM list: grip poses like Pavlov / Blade & Sorcery, no floating items, grab only on the object, simple
+collisions, merged island tiles, Quest vs PC settings and an APK, a musket you can actually load, and tests run by us.
+- **Grabbing** (Interaction/):
+  - The palm must touch the object's own blocking shapes (`TouchDistance` 6 cm; the PC's 0.3.38 rule now ignores overlap sensors such as the muzzle and pan, and uses the bounds box for complex-only meshes). Doors, levers and climb holds keep their handle radius.
+  - Free grips pull the touched surface into the palm (`bPalmToSurface`): thin things are centred in the fist, broad ones stop at the palm. Nothing floats.
+  - Item actors are taken wherever they are touched (reach measured to their surface) instead of near their centre.
+  - Fingers fit the object: four finger lanes are traced through it where it will sit in the hand, and each finger closes until it meets it (a 2 cm haft closes the fist, a 12 cm ball half closes it, nothing under a finger closes it fully). Authored poses stay for the musket wrist (index on the trigger), forestock and pinch (items under 7 cm).
+  - Snap grips can slide along a handle (`SlideHalfLength`) at the authored hand angle.
+- **Musket loading** (Weapons/):
+  - The charger's cap is its own mesh (gen_guns `apostle` part=body / cap, SM_Kit_ApostleBody / Cap). Trigger or A/X pulls it up its cords.
+  - Tip the open charger spout-down over the muzzle and grains pour out (UPowderStreamComponent: up to 70 instanced grains, CPU-integrated only while falling, no Niagara asset). The barrel takes a charge once 75% has gone in; powder poured elsewhere is spilled.
+  - The priming flask pours too; the pan's priming heap (PanPowderMesh) grows as it fills and goes when it flashes or spills. Touching no longer loads.
+  - The musket's hint is plain words now ("1. POWDER: muzzle up. Take a charger from your chest, pull the trigger to uncap it, tip it over the muzzle") plus a checklist line, and it floats over the gun facing your eyes while held (AFrontiersVRCharacter::HeldHint). The old state dump stays in DescribeState for logs.
+  - Content/Python/setup_musket_fx.py makes M_PowderGrain and imports the split charger.
+- **Quest / PC detection:** DefaultDeviceProfiles.ini Android matching rules: Quest 3 / 3S get Oculus_Quest3, other Quests Oculus_Quest2. The exe keeps the PC VR defaults. Tools/quest_update.ps1 packages the APK and installs or updates it over USB or Wi-Fi (needs the Android toolchain, not installed yet).
+- **Test controllers** (Core/FrontiersTestCommands.cpp): `f1650.Test.Grab`, `f1650.Test.Drill [flint]`, `f1650.Test.Build` and `f1650.Test.All` drive the real pawn in a desktop -game run. They place the motion controllers and press buttons through Enhanced Input injection on the same Input Actions the Touch controllers use. They log PASS/FAIL per step plus a summary, and save screenshots of the key moments.
+- **Editor scripts for the PC:**
+  - Content/Python/collision_audit.py gives every prop / kit mesh without simple shapes convex hulls and moves complex-as-simple off everything but the terrain.
+  - Content/Python/merge_island_tiles.py merges the terrain tiles in 2 x 2 blocks, keeping LODs and ground collision. It is reversible; keep it only if draw calls and triangles both improve.

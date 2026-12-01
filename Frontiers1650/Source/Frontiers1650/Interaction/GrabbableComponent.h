@@ -75,6 +75,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
 	bool bMagnetic = false;
 
+	/**
+	 * Snap grips on handles, hafts and forestocks: the hand can take the grip anywhere within this distance (cm) along
+	 * the grip's X axis, keeping the authored hand angle (Pavlov / Blade & Sorcery style handle). 0 = one fixed point.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab", meta = (ClampMin = "0"))
+	float SlideHalfLength = 0.f;
+
+	/** Free grips: on grab, close the gap so the touched surface sits in the palm (nothing floats in the hand). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
+	bool bPalmToSurface = true;
+
+	/** Where the palm goes for a hand at PalmWorld: the grip transform, slid along X for handle grips. */
+	FTransform GetGripWorldTransformFor(const FVector& PalmWorld) const;
+
 	/** Show the faded white hover outline (the hand's HoverOverlayMaterial) on the owner while an empty hand could take it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grab")
 	bool bHighlightOnHover = true;

@@ -11,6 +11,7 @@
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
@@ -71,6 +72,13 @@ AFrontiersFirearm::AFrontiersFirearm()
 	MatchGlowMesh = MakeVisual(TEXT("MatchGlowMesh"), SphM, MatchTipLocal, FRotator::ZeroRotator, FVector(0.008f));
 	MatchGlowMesh->SetupAttachment(SerpentineMesh); // the burning end moves with the serpentine
 	MatchGlowMesh->SetVisibility(false);
+	PanPowderMesh = MakeVisual(TEXT("PanPowderMesh"), SphM, PanLocal + FVector(0.f, 0.f, 0.25f), FRotator::ZeroRotator, FVector(0.011f, 0.011f, 0.004f));
+	PanPowderMesh->SetVisibility(false);
+	PanPowderMesh->SetCastShadow(false);
+	{
+		static ConstructorHelpers::FObjectFinder<UMaterialInterface> Grain(TEXT("/Game/Frontiers/FX/M_PowderGrain.M_PowderGrain"));
+		if (Grain.Succeeded()) PanPowderMesh->SetMaterial(0, Grain.Object);
+	}
 
 	Muzzle = CreateDefaultSubobject<USceneComponent>(TEXT("Muzzle"));
 	Muzzle->SetupAttachment(Body);
@@ -126,6 +134,7 @@ void AFrontiersFirearm::ApplyArt()
 	Muzzle->SetRelativeLocation(MuzzleLocation);
 	MuzzleZone->SetRelativeLocation(MuzzleLocation + FVector(2.f, 0.f, 0.f));
 	PanZone->SetRelativeLocation(PanLocation);
+	PanPowderMesh->SetRelativeLocation(PanLocation + FVector(0.f, 0.f, 0.25f));
 	WristGrip->SetRelativeLocation(WristGripLocation);
 	ForeGrip->bEnabled = bHasForeGrip;
 	Body->SetBoxExtent(BodyExtent);
@@ -210,11 +219,86 @@ void AFrontiersFirearm::Step(EReloadStep S, bool bHaptic)
 	{
 		UE_LOG(LogTemp, Log, TEXT("%s: %s"), *GetName(), S == EReloadStep::Fired ? TEXT("FIRED") : TEXT("click (no shot)"));
 	}
+	UpdatePanPowder();
 	if (bHaptic) PulseHeldHands(0.25f, 0.03f);
 	if (LoadStepSound && S != EReloadStep::Fired)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, LoadStepSound, PanZone->GetComponentLocation(), 0.6f, FMath::FRandRange(0.9f, 1.1f));
 	}
+}
+
+bool AFrontiersFirearm::ReceivePowder(bool bPan, float Amount, AReloadTool* From)
+{
+	const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	auto Reject = [&](EReloadStep S)
+	{
+		if (Now - LastPourRejectTime > 1.5f) { LastPourRejectTime = Now; Step(S); }
+		return false;
+	};
+	if (!bPan)
+	{
+		// The tail of a charge that already did its job still goes down the barrel.
+		if (State.bPowder && Now - PowderLoadedTime < 1.5f) return true;
+		if (MuzzleUp() < Tuning.MuzzleUpDot || State.bPowder || State.bBall) return Reject(EReloadStep::PowderRejected);
+		PourAccum += Amount;
+		PulseHeldHands(0.05f, 0.02f);	// a faint trickle in the musket hand
+		if (PourAccum >= 0.75f)
+		{
+			State.bPowder = true;
+			PourAccum = 0.f;
+			PowderLoadedTime = Now;
+			Step(EReloadStep::PowderPoured);
+		}
+		return true;
+	}
+	if (!State.bPanCoverOpen || State.bPanPrimed) return Reject(EReloadStep::PanRejected);
+	PanAccum = FMath::Min(1.f, PanAccum + Amount);
+	UpdatePanPowder();
+	if (PanAccum >= 1.f)
+	{
+		State.bPanPrimed = true;
+		PanAccum = 0.f;
+		Step(EReloadStep::PanPrimed);
+		return true;
+	}
+	return false;	// the flask spends a use only when the pan is full
+}
+
+void AFrontiersFirearm::UpdatePanPowder()
+{
+	if (!PanPowderMesh) return;
+	const float A = State.bPanPrimed ? 1.f : PanAccum;
+	PanPowderMesh->SetVisibility(A > 0.02f);
+	PanPowderMesh->SetRelativeScale3D(FVector(0.011f, 0.011f, 0.004f) * FMath::Max(A, 0.05f));
+}
+
+FString AFrontiersFirearm::GetNextStepHint() const
+{
+	const bool bFlint = Lock == EFirearmLock::Flintlock;
+	const FFirearmState& S = State;
+	FString Next;
+	if (S.bWet) Next = TEXT("Powder is WET: it will not fire until dry");
+	else if (S.Condition <= 0.f) Next = TEXT("Broken: the lock needs repair");
+	else if (!S.bPowder) Next = TEXT("1. POWDER: muzzle up. Take a charger from your chest,\npull the trigger to uncap it, tip it over the muzzle");
+	else if (!S.bBall) Next = TEXT("2. BALL: take one from the shot bag (right hip)\nand drop it down the muzzle");
+	else if (S.RamStrokes < Tuning.RamStrokesRequired)
+		Next = FString::Printf(TEXT("3. RAM: push the scouring stick down the muzzle\nand back out (%d more)"), Tuning.RamStrokesRequired - S.RamStrokes);
+	else if (!S.bPanPrimed)
+	{
+		if (bFlint && !S.bCocked) Next = TEXT("4. COCK: press A / X");
+		else if (!S.bPanCoverOpen) Next = bFlint ? TEXT("4. OPEN the frizzen: press A / X") : TEXT("4. OPEN the pan: press A / X");
+		else Next = TEXT("4. PRIME: tip the priming flask over the open pan");
+	}
+	else if (bFlint && S.bPanCoverOpen) Next = TEXT("5. CLOSE the frizzen: press A / X");
+	else if (bFlint && !S.bCocked) Next = TEXT("5. COCK: press A / X");
+	else if (!bFlint && !S.bMatchLit) Next = TEXT("5. MATCH: touch the match cord to a fire");
+	else if (!bFlint && !S.bPanCoverOpen) Next = TEXT("5. OPEN the pan: press A / X");
+	else Next = TEXT("READY: hold the wrist, aim, squeeze the trigger");
+	auto Box = [](bool b) { return b ? TEXT("[x]") : TEXT("[ ]"); };
+	const FString Progress = FString::Printf(TEXT("%s powder  %s ball  %s rammed  %s primed%s"),
+		Box(S.bPowder), Box(S.bBall), Box(S.RamStrokes >= Tuning.RamStrokesRequired), Box(S.bPanPrimed),
+		bFlint ? *FString::Printf(TEXT("  %s cocked"), Box(S.bCocked)) : *FString::Printf(TEXT("  %s match"), Box(S.bMatchLit)));
+	return Next + TEXT("\n") + Progress;
 }
 
 void AFrontiersFirearm::PulseHeldHands(float Amplitude, float Seconds)
@@ -360,6 +444,7 @@ void AFrontiersFirearm::HandleMuzzleTool(AReloadTool* Tool)
 	switch (Tool->ToolType)
 	{
 	case EReloadToolType::PowderCharge:
+		if (Tool->bPours) return;	// 0.3.41: poured grain by grain (AReloadTool::Tick -> ReceivePowder), not by touch
 		if (!UGrabbableComponent::IsActorHeld(Tool)) return; // must be poured deliberately
 		if (!bUp || State.bPowder || State.bBall)
 		{
@@ -414,6 +499,7 @@ void AFrontiersFirearm::HandleMuzzleTool(AReloadTool* Tool)
 void AFrontiersFirearm::HandlePanTool(AReloadTool* Tool)
 {
 	if (Tool->ToolType != EReloadToolType::PrimingFlask) return;
+	if (Tool->bPours) return;	// poured (ReceivePowder)
 	if (!UGrabbableComponent::IsActorHeld(Tool)) return;
 	if (!State.bPanCoverOpen || State.bPanPrimed || Tool->UsesRemaining == 0)
 	{
@@ -633,7 +719,8 @@ void AFrontiersFirearm::PostRestoreFromSave()
 
 FString AFrontiersFirearm::GetInteractionHint_Implementation() const
 {
-	return DescribeState();
+	// neb 2026-11-30: "the instructions weren't really clear". Words, not the state dump (DescribeState is for logs).
+	return GetNextStepHint();
 }
 
 void AFrontiersFirearm::DebugLockStage(int32 Stage)

@@ -50,6 +50,9 @@ public:
 	TObjectPtr<UStaticMeshComponent> PanCoverMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> MatchGlowMesh;
+	/** The little heap of priming powder in the pan: grows while the flask pours, gone when it flashes or spills. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> PanPowderMesh;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USceneComponent> Muzzle;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -146,6 +149,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Firearm")
 	FString DescribeState() const;
 
+	/** The next thing to do to this musket, in words (shown over the gun while held, and on the wrist). */
+	UFUNCTION(BlueprintPure, Category = "Firearm")
+	FString GetNextStepHint() const;
+
+	/** Powder poured by a charger into the muzzle (bPan false) or by the flask into the pan (bPan true). Amount is the
+	 *  share of a full charge / priming poured this frame. False = not taken (spilled). */
+	bool ReceivePowder(bool bPan, float Amount, AReloadTool* From);
+
 	/** Test path (f1650.Gun.Test): 0 rest, 1 pan cover open, 2 serpentine down / cocked (held, no reset),
 	 *  3 loaded + primed (+ match lit) and the trigger pulled without a hand. Logs the lock pose. */
 	void DebugLockStage(int32 Stage);
@@ -201,6 +212,11 @@ private:
 	FTimerHandle IgnitionTimer;
 	FTimerHandle SerpentineResetTimer;
 	float LastRamTime = -10.f;
+	float PourAccum = 0.f;
+	float PanAccum = 0.f;
+	float LastPourRejectTime = -10.f;
+	float PowderLoadedTime = -10.f;
+	void UpdatePanPowder();
 	bool bSerpentineDown = false;
 	bool bIgnitionPending = false;
 };

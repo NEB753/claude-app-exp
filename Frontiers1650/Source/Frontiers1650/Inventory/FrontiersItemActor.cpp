@@ -26,8 +26,11 @@ AFrontiersItemActor::AFrontiersItemActor()
 	Grip = CreateDefaultSubobject<UGrabbableComponent>(TEXT("Grip"));
 	Grip->SetupAttachment(Mesh);
 	Grip->GripMode = EFrontiersGripMode::Free;
-	Grip->HandPose = EFrontiersHandPose::Pinch;
-	Grip->GrabRadius = 25.f;
+	// 0.3.41: taken wherever the palm touches it (reach measured to its surface; the hand also needs to touch its
+	// collision), and the fingers wrap to its thickness (Fist = procedural). Tiny things get the pinch.
+	Grip->HandPose = EFrontiersHandPose::Fist;
+	Grip->bSurfaceDistance = true;
+	Grip->GrabRadius = 8.f;
 }
 
 void AFrontiersItemActor::OnConstruction(const FTransform& Transform)
@@ -40,6 +43,10 @@ void AFrontiersItemActor::BeginPlay()
 {
 	Super::BeginPlay();
 	ApplyRegistryVisual();
+	if (Grip && Grip->HandPose == EFrontiersHandPose::Fist && Mesh->Bounds.SphereRadius < 3.5f)
+	{
+		Grip->HandPose = EFrontiersHandPose::Pinch;	// a ball, a flint: thumb and two fingers
+	}
 }
 
 void AFrontiersItemActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
