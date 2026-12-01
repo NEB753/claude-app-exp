@@ -1310,7 +1310,31 @@ def lightmap_uvs(mb, pad=0.06):
     return out
 
 
+def wind_outward(name, mb):
+    """neb saw inside-out faces in VR (2026-11-30). Every face carries its authored outward normal (mb.nrm); a face
+    whose winding points against it is drawn from the wrong side, so reverse its corners (UVs and normals with it)."""
+    flipped = 0
+    for pi, f in enumerate(mb.faces):
+        pts = [mb.verts[i] for i in f]
+        nx = ny = nz = 0.0
+        for k in range(len(pts)):
+            a, b = pts[k], pts[(k + 1) % len(pts)]
+            nx += (a[1] - b[1]) * (a[2] + b[2])
+            ny += (a[2] - b[2]) * (a[0] + b[0])
+            nz += (a[0] - b[0]) * (a[1] + b[1])
+        an = [sum(n[j] for n in mb.nrm[pi]) for j in range(3)]
+        if nx * an[0] + ny * an[1] + nz * an[2] < 0:
+            mb.faces[pi] = list(reversed(f))
+            mb.uv0[pi] = list(reversed(mb.uv0[pi]))
+            mb.nrm[pi] = list(reversed(mb.nrm[pi]))
+            mb.lm[pi] = list(reversed(mb.lm[pi]))
+            flipped += 1
+    if flipped:
+        print("  %s: turned %d inside-out faces outward" % (name, flipped))
+
+
 def make_object(name, mb, mat):
+    wind_outward(name, mb)
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in mb.verts], [], list(mb.faces))
     for poly in me.polygons:

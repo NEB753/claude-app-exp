@@ -1090,3 +1090,8 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - neb's third PCVR test: the laser showed on the board but no button clicked, and the stick didn't walk (the gatehouse frame was reached another way).
 - Menu laser: VR pointer uses EWidgetInteractionSource::Custom. AFrontiersMenuActor traces only its own board every frame and passes the hit with SetCustomHitResult, so hand meshes, palm sensors or anything else blocking Visibility can't swallow the trace.
 - Walking: the move stick re-enables MOVE_Walking if the pawn is still in MOVE_None after the startup hold (the title flow could leave it off). Logged once.
+
+## 0.3.36 — musket drill board, prop scale audit (2026-11-30, cloud, uncompiled)
+- neb: "no clear instructions on how to load and fire the muskets". New AFrontiersDrillBoard (World/DrillBoard): a board at the range that watches the nearest musket (a held one first) at 4 Hz and lights the next step of its drill (powder, ball, ram N strokes, open pan + prime, light match / cock + close frizzen, fire), with a wet-powder warning. Content/Python/setup_drill_board.py places it beside the firing line with a dark-wood backing (M_DrillBoard).
+- neb: crates at the dock and benches out of scale. Content/Python/scale_audit.py compares every known prop's largest dimension with its real size and rescales outliers (outside 0.7x-1.4x), keeping it on the ground.
+- gen_buildings.py: `wind_outward` turns any face wound against its authored normal. Ran over all buildings: none were inverted (no FBX change).
