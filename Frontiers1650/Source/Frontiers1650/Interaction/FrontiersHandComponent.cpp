@@ -142,6 +142,13 @@ UGrabbableComponent* UFrontiersHandComponent::FindBestGrip(AActor*& OutSourceAct
 				if (Surf >= 0.f) Dist = Surf;
 			}
 			if (Dist > Grip->GrabRadius) continue;
+			// 0.3.38 (neb: "I grab items out of their collision area and they float in my hand"): the palm must actually
+			// be at the object (within 6 cm of its simple collision), not merely within GrabRadius of a grip point.
+			{
+				FVector OnBody;
+				const float Surf = Prim->GetClosestPointOnCollision(PalmLoc, OnBody);
+				if (Surf > 6.f) continue;
+			}
 
 			if (Grip->Role == EFrontiersGripRole::Secondary)
 			{
@@ -824,6 +831,10 @@ void UFrontiersHandComponent::ApplyOverlay(AActor* Actor, bool bOn)
 	if (!IsValid(Actor)) return;
 	if (bOn && !HoverMat)
 	{
+		// 0.3.38: try once. The outline material was missing in the build, and retrying the synchronous load on every
+		// hover flushed async loading each time (hundreds of hitches per session while walking past grabbables).
+		if (bHoverMatTried) return;
+		bHoverMatTried = true;
 		HoverMat = HoverOverlayMaterial.LoadSynchronous();
 		if (!HoverMat) return;
 	}

@@ -171,6 +171,7 @@ private:
 	float HoverAccum = 0.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInterface> HoverMat;
+	bool bHoverMatTried = false;
 
 	// Magnetic pull: the held object flies from PullStart to its place in the hand, then attaches if rigid.
 	bool bPulling = false;
