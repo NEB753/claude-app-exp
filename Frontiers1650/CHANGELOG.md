@@ -1135,3 +1135,21 @@ collisions, merged island tiles, Quest vs PC settings and an APK, a musket you c
 - **Editor scripts for the PC:**
   - Content/Python/collision_audit.py gives every prop / kit mesh without simple shapes convex hulls and moves complex-as-simple off everything but the terrain.
   - Content/Python/merge_island_tiles.py merges the terrain tiles in 2 x 2 blocks, keeping LODs and ground collision. It is reversible; keep it only if draw calls and triangles both improve.
+
+## 0.3.42 — Roanoke axe, 1650s (2026-12-01, cloud, not imported)
+- neb's concept sheet (SourceArt/Props/Ref/RoanokeAxe_Sheet.png): "model this in the cloud and send previews ... in 2k in a studio setting".
+- SourceArt/Props/Tools/gen_axe.py (Blender 5.3 bpy) builds SM_Tool_RoanokeAxe: 55 cm, curved hickory haft with a swelled knob, forged iron head (poll, eye, cheeks tapering to a flared bit, honed edge), haft end and wedge 5 mm above the head.
+  - LOD0 1196 / LOD1 560 / LOD2 208 tris (sheet targets 1200 / 600 / 240). One material. UV0 atlas, UV1 lightmap (checked: no overlaps). Two UCX convex hulls (haft, head).
+  - Every part checked outward in the script: 0 faces flip under a normals recalc, positive volume, no open edges (FBX/axe_meta.json).
+  - 1024 maps baked in Cycles from a high-res bevelled copy with procedural oiled hickory and forged iron: T_RoanokeAxe_BC (sRGB), _N (OpenGL, flip green), _ORM (R AO, G rough, B metal).
+- render_axe.py renders 2K studio previews from the exported FBX + maps (Previews/RoanokeAxe_*.jpg); sheet_axe.py makes the contact sheet.
+- Content/Python/import_axe.py imports mesh + LODs + maps, makes M_RoanokeAxe and puts the axe on BP_Hatchet (Haft = axe at scale 1, HeadMesh hidden, HeadZone moved onto the bit). Not run yet: needs the PC editor.
+
+## 0.3.43 — Roanoke felling axe and pickaxe (2026-12-01, cloud, not imported)
+- neb's two sheets ("Roanoke Felling Axe", "Roanoke Pickaxe", SourceArt/Props/Ref/): "Do these two next".
+- gen_axe.py now takes a tool name (hatchet | felling | pickaxe); the hatchet's output is unchanged (same tris, volumes, UVs).
+  - SM_Tool_FellingAxe: 85 cm, swelled-knob haft, larger flared head. LOD0 1392 / LOD1 700 / LOD2 280 tris (targets 1400 / 700 / 280). 2 UCX hulls. Haft UV strip in two rows (85 cm at ~22 px/cm).
+  - SM_Tool_Pickaxe: 80 cm, straight haft through a square eye boss, drooping pick point (+Y) and chisel arm, swept chamfered sections. LOD0 1196 / LOD1 584 / LOD2 240 tris (targets 1200 / 600 / 240). 3 UCX hulls (haft, each arm with the boss).
+  - Both: one material, 1024 BC / N / ORM baked from high-res sources; every part outward (0 flips, positive volume, no open edges); no UV0 or UV1 overlaps.
+- render_axe.py / sheet_axe.py take the tool name too: Previews/FellingAxe_*.jpg, Previews/Pickaxe_*.jpg and their contact sheets.
+- import_axe.py imports all three and sets up BP_Hatchet, BP_FellingAxe and BP_Pickaxe (AMeleeTool children; the pickaxe drops the "Axe" tag so it does not fell trees). Not run yet; the two new Blueprints are not placed in the level.

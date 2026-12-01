@@ -1,0 +1,87 @@
+{
+ "LOD0": {
+  "tris": 1392,
+  "parts": [
+   {
+    "faces": 1032,
+    "volume_cm3": 590.8
+   },
+   {
+    "faces": 360,
+    "volume_cm3": 392.2
+   }
+  ],
+  "faces_flipped_when_recalculated": 0,
+  "lightmap_overlap_texels": 0
+ },
+ "LOD1": {
+  "tris": 700,
+  "parts": [
+   {
+    "faces": 576,
+    "volume_cm3": 572.1
+   },
+   {
+    "faces": 124,
+    "volume_cm3": 391.9
+   }
+  ],
+  "faces_flipped_when_recalculated": 0,
+  "lightmap_overlap_texels": 0
+ },
+ "LOD2": {
+  "tris": 280,
+  "parts": [
+   {
+    "faces": 236,
+    "volume_cm3": 506.4
+   },
+   {
+    "faces": 44,
+    "volume_cm3": 409.0
+   }
+  ],
+  "faces_flipped_when_recalculated": 0,
+  "lightmap_overlap_texels": 0
+ },
+ "collision": [
+  {
+   "name": "UCX_SM_Tool_FellingAxe_00",
+   "verts": 17,
+   "tris": 30
+  },
+  {
+   "name": "UCX_SM_Tool_FellingAxe_01",
+   "verts": 16,
+   "tris": 28
+  }
+ ],
+ "bake_source_tris": 40552,
+ "frame": "UE cm: haft along +Z, bit toward +Y, origin at the middle of the 55 cm; butt Z -27.5, top Z +27.5",
+ "head_centre_ue": [
+  0.0,
+  -0.06,
+  37.3
+ ],
+ "edge_centre_ue": [
+  0.0,
+  13.93,
+  35.15
+ ],
+ "grip_ue": [
+  0.0,
+  0.34,
+  -19.55
+ ],
+ "tool": "felling",
+ "length_cm": 85.0,
+ "targets": [
+  1400,
+  700,
+  280
+ ],
+ "texel_density_px_per_cm": {
+  "head": 24.6,
+  "haft_along": 18.2
+ }
+}
