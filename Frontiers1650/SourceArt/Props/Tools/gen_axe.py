@@ -20,8 +20,11 @@ head) whose procedural shaders model oiled hickory (growth rings around an off-c
 and forged iron (mill scale, hammer dents, rust in the pits, worn rims and a honed steel edge band).
 All faces of every mesh are checked to point outward (each closed part has positive volume and no flipped faces).
 
-Run (Blender 5.x bpy, Python 3.13):  python3 gen_axe.py      (~3 min on 4 cores)
-Then: python3 render_axe.py for the 2K studio previews.
+Also builds neb's 2026-12-01 "Roanoke Felling Axe" (85 cm, 1400/700/280 tris, two-row haft strip) and "Roanoke
+Pickaxe" (80 cm, 1200/600/240: drooping pick point and chisel arms swept round a square eye boss, one hull per arm).
+
+Run (Blender 5.x bpy, Python 3.13):  python3 gen_axe.py [hatchet|felling|pickaxe] [save.blend]   (~2 min each)
+Then: python3 render_axe.py [samples] [views] [tool] for the 2K studio previews, sheet_axe.py [tool] for the sheet.
 """
 import json
 import math
@@ -38,54 +41,121 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROPS = os.path.dirname(HERE)
 OUT_FBX = os.path.join(PROPS, "FBX")
 OUT_TEX = os.path.join(PROPS, "Textures")
-NAME = "SM_Tool_RoanokeAxe"
 TEX = 1024
 CM = 0.01
 
-# ----------------------------------------------------------------------------------------------------------- shape
-Z0, Z1 = -27.5, 27.5            # butt, haft top (55 cm overall)
-HEAD_TOP = 27.0                 # haft end grain shows 5 mm above the head
-EYE_HALF = 3.8                  # eye half height
-ZC = HEAD_TOP - EYE_HALF        # head centre
-EYE_BOT = ZC - EYE_HALF
+# ----------------------------------------------------------------------------------------------------------- tools
+# Each tool: haft keys (z in cm, absolute; ry toward the bit, rx across, knob flare), head outline,
+# LOD budgets and the UV layout. configure(tool) sets the module globals the builders read.
+TOOLS = {
+    "hatchet": dict(
+        name="SM_Tool_RoanokeAxe", tex="T_RoanokeAxe", meta="axe_meta.json", head="axe",
+        length=55.0, targets=(1200, 600, 240),
+        haft_keys=[(-27.5, 1.80, 1.28, 0.30), (-26.7, 1.98, 1.38, 0.38), (-25.6, 1.84, 1.30, 0.30),
+                   (-24.0, 1.56, 1.14, 0.10), (-21.5, 1.50, 1.10, 0.00), (-14.0, 1.58, 1.14, 0.00),
+                   (-4.0, 1.52, 1.10, 0.00), (6.0, 1.46, 1.05, 0.00), (13.0, 1.52, 1.08, 0.00),
+                   (17.5, 1.66, 1.12, 0.00), (19.5, 1.72, 1.13, 0.00), (27.5, 1.70, 1.12, 0.00)],
+        curve=(1.5, 0.45), eye_half=3.8, top_gap=0.5,
+        poll=-2.6, eye_front=2.6, a_eye=0.34,
+        top=([-2.6, 2.6, 5.2, 8.0, 10.8], [3.8, 3.8, 3.25, 3.6, 4.7]),
+        bot=([-2.6, 2.6, 4.8, 6.8, 8.6, 10.0], [-3.8, -3.8, -3.75, -4.9, -6.8, -8.7]),
+        bulge=0.95, eye_t=3.25, cheek_t=3.4,
+        mid_rings=(22, 16, 9),
+        layout=dict(rim_b=(0.012, 0.010), rim_a=(0.012, 0.132), cheek_v=(0.256, 0.676), caps=((0.012, 0.688), (0.124, 0.688)),
+                    cap_size=0.102, haft_v=(0.800, 0.988), haft_rows=1)),
+    "felling": dict(
+        name="SM_Tool_FellingAxe", tex="T_FellingAxe", meta="felling_meta.json", head="axe",
+        length=85.0, targets=(1400, 700, 280),
+        haft_keys=[(-42.5, 2.05, 1.45, 0.25), (-41.6, 2.22, 1.55, 0.32), (-40.3, 2.08, 1.47, 0.25),
+                   (-38.4, 1.80, 1.30, 0.08), (-35.0, 1.72, 1.24, 0.00), (-20.0, 1.80, 1.28, 0.00),
+                   (0.0, 1.74, 1.24, 0.00), (15.0, 1.70, 1.21, 0.00), (25.0, 1.78, 1.25, 0.00),
+                   (31.0, 1.95, 1.30, 0.00), (33.0, 2.00, 1.31, 0.00), (42.5, 1.98, 1.30, 0.00)],
+        curve=(1.2, 0.35), eye_half=4.7, top_gap=0.5,
+        poll=-3.2, eye_front=3.2, a_eye=0.33,
+        top=([-3.2, 3.2, 6.2, 9.5, 13.2], [4.7, 4.7, 4.0, 4.6, 6.6]),
+        bot=([-3.2, 3.2, 5.8, 8.3, 10.6, 12.3], [-4.7, -4.7, -4.6, -6.0, -8.4, -10.9]),
+        bulge=1.25, eye_t=3.75, cheek_t=3.9,
+        mid_rings=(29, 23, 15),
+        layout=None),                                   # fitted in configure()
+    "pickaxe": dict(
+        name="SM_Tool_Pickaxe", tex="T_Pickaxe", meta="pickaxe_meta.json", head="pick",
+        length=80.0, targets=(1200, 600, 240),
+        haft_keys=[(-40.0, 1.95, 1.75, 0.0), (-39.0, 2.05, 1.84, 0.0), (-36.0, 1.98, 1.78, 0.0),
+                   (-20.0, 1.88, 1.70, 0.0), (0.0, 1.84, 1.66, 0.0), (20.0, 1.86, 1.68, 0.0),
+                   (32.0, 1.98, 1.74, 0.0), (40.0, 1.98, 1.74, 0.0)],
+        curve=(0.0, 0.25), eye_half=2.8, top_gap=0.3,
+        boss=(4.9, 5.3, 3.0), arm_root=(2.8, 3.2, 4.2), pick_len=21.0, chisel_len=20.0,
+        droop=(0.0095, 0.00012),
+        mid_rings=(23, 14, 5),
+        layout=None),
+}
+CFG = None
 
-# section half-depths (ry, toward the bit) and half-widths (rx) along the haft, plus the knob's forward flare
-_K = np.array([
-    # z      ry    rx    flare
-    (-27.5, 1.80, 1.28, 0.30),
-    (-26.7, 1.98, 1.38, 0.38),
-    (-25.6, 1.84, 1.30, 0.30),
-    (-24.0, 1.56, 1.14, 0.10),
-    (-21.5, 1.50, 1.10, 0.00),
-    (-14.0, 1.58, 1.14, 0.00),
-    (-4.0, 1.52, 1.10, 0.00),
-    (6.0, 1.46, 1.05, 0.00),
-    (13.0, 1.52, 1.08, 0.00),
-    (17.5, 1.66, 1.12, 0.00),
-    (19.5, 1.72, 1.13, 0.00),
-    (27.5, 1.70, 1.12, 0.00),
-])
-_ry = PchipInterpolator(_K[:, 0], _K[:, 1])
-_rx = PchipInterpolator(_K[:, 0], _K[:, 2])
-_fl = PchipInterpolator(_K[:, 0], _K[:, 3])
+
+def configure(tool):
+    global CFG, NAME, Z0, Z1, HEAD_TOP, EYE_HALF, ZC, EYE_BOT, _ry, _rx, _fl, HEAD_Y
+    global POLL, EYE_FRONT, A_EYE, _top, _bot, EDGE_TOP, EDGE_BOT
+    global RIM_A, RIM_B, CHEEK_V, CAPS, CAP_SIZE, HAFT_V, HAFT_ROWS, HAFT_U, K_HEAD, HY0, HY1, HZ0, HZ1
+    CFG = TOOLS[tool]
+    NAME = CFG["name"]
+    Z0, Z1 = -CFG["length"] / 2, CFG["length"] / 2
+    HEAD_TOP = Z1 - CFG["top_gap"]           # haft end grain shows above the head
+    EYE_HALF = CFG["eye_half"]
+    ZC = HEAD_TOP - EYE_HALF
+    EYE_BOT = ZC - EYE_HALF
+    K = np.array(CFG["haft_keys"])
+    _ry = PchipInterpolator(K[:, 0], K[:, 1])
+    _rx = PchipInterpolator(K[:, 0], K[:, 2])
+    _fl = PchipInterpolator(K[:, 0], K[:, 3])
+    HEAD_Y = haft_y(ZC)
+    HAFT_U = (0.012, 0.988)
+    if CFG["head"] == "axe":
+        POLL, EYE_FRONT, A_EYE = CFG["poll"], CFG["eye_front"], CFG["a_eye"]
+        _top = PchipInterpolator(*CFG["top"])
+        _bot = PchipInterpolator(*CFG["bot"])
+        EDGE_TOP, EDGE_BOT = CFG["top"][0][-1], CFG["bot"][0][-1]
+        L = CFG["layout"]
+        ys, zs = [], []
+        for a in np.linspace(0, 1, 60):
+            for b in np.linspace(0, 1, 40):
+                y, z = head_yz(a, b)
+                ys.append(y)
+                zs.append(z)
+        HY0, HY1, HZ0, HZ1 = min(ys), max(ys), min(zs), max(zs)
+        tmax = CFG["eye_t"] + 0.25
+        if L is not None:
+            K_HEAD = min(0.482 / (HY1 - HY0), (L["cheek_v"][1] - L["cheek_v"][0]) / (HZ1 - HZ0), 0.110 / 3.6)
+            RIM_B, RIM_A, CHEEK_V = L["rim_b"], L["rim_a"], L["cheek_v"]
+            CAPS, CAP_SIZE, HAFT_V, HAFT_ROWS = L["caps"], L["cap_size"], L["haft_v"], L["haft_rows"]
+        else:
+            # rims in two rows at the bottom (caps at the right end of row A), cheeks above, the haft in two rows on top
+            K_HEAD = min(0.482 / (HY1 - HY0), 0.108 / tmax, 0.42 / (HZ1 - HZ0))
+            RIM_B = (0.012, 0.010)
+            RIM_A = (0.012, 0.010 + tmax * K_HEAD + 0.012)
+            CAP_SIZE = RIM_A[1] + tmax * K_HEAD - RIM_A[1]
+            CAPS = ((0.988 - 2 * CAP_SIZE - 0.012, RIM_A[1]), (0.988 - CAP_SIZE, RIM_A[1]))
+            c0 = RIM_A[1] + tmax * K_HEAD + 0.012
+            CHEEK_V = (c0, c0 + (HZ1 - HZ0) * K_HEAD)
+            HAFT_V = (CHEEK_V[1] + 0.012, 0.988)
+            HAFT_ROWS = 2
+    else:
+        global PICK
+        PICK = pick_layout()
+        RIM_A = RIM_B = CHEEK_V = None
+        K_HEAD = PICK["k"]
+        CAP_SIZE = PICK["cap_size"]
+        CAPS = PICK["caps"]
+        HAFT_V, HAFT_ROWS = PICK["haft_v"], 2
 
 
 def haft_y(z):
-    """Centre line in the plane of the swing: the butt swings 15 mm toward the bit, a slight S in the belly."""
+    """Centre line in the plane of the swing: the butt swings toward the bit, a slight S in the belly."""
+    a, b = CFG["curve"]
     s = min(1.0, max(0.0, (z - Z0) / (Z1 - Z0)))
-    return 1.5 * (1 - s) ** 2.2 - 0.45 * math.sin(math.pi * s) + float(_fl(z))
+    return a * (1 - s) ** 2.2 - b * math.sin(math.pi * s) + float(_fl(z))
 
-
-HEAD_Y = haft_y(ZC)
 
 # head outline (head-local y toward the bit, z up; the eye is centred on the haft)
-POLL, EYE_FRONT = -2.6, 2.6
-A_EYE = 0.34                    # Coons-patch parameter of the eye front column
-_top = PchipInterpolator([-2.6, 2.6, 5.2, 8.0, 10.8], [3.8, 3.8, 3.25, 3.6, 4.7])
-_bot = PchipInterpolator([-2.6, 2.6, 4.8, 6.8, 8.6, 10.0], [-3.8, -3.8, -3.75, -4.9, -6.8, -8.7])
-EDGE_TOP, EDGE_BOT = 10.8, 10.0
-
-
 def _amap(a, y_end):
     return POLL + (EYE_FRONT - POLL) * a / A_EYE if a <= A_EYE else EYE_FRONT + (y_end - EYE_FRONT) * (a - A_EYE) / (1 - A_EYE)
 
@@ -107,7 +177,7 @@ def left_c(b):
 
 def right_c(b):
     p = bot_c(1) * (1 - b) + top_c(1) * b
-    return p + np.array([0.95 * math.sin(math.pi * b ** 0.9), 0.0])
+    return p + np.array([CFG["bulge"] * math.sin(math.pi * b ** 0.9), 0.0])
 
 
 def head_yz(a, b):
@@ -118,40 +188,142 @@ def head_yz(a, b):
 
 
 def head_t(a, b):
-    """Full thickness (X) of the head: eye walls round the 22 mm haft, cheeks falling to a honed bit."""
+    """Full thickness (X) of the head: eye walls round the haft, cheeks falling to a honed bit."""
     if a <= A_EYE:
-        return 3.25 + 0.25 * min(1.0, a / 0.12)
+        return CFG["eye_t"] + 0.25 * min(1.0, a / 0.12)
     u = (a - A_EYE) / (1 - A_EYE)
-    t = 0.10 + 3.4 * (1 - u) ** 1.9
+    t = 0.10 + CFG["cheek_t"] * (1 - u) ** 1.9
     if u > 0.9:                                   # the honed bevel
         t = min(t, 0.10 + (1 - u) * 1.6)
     return t
 
 
-# --------------------------------------------------------------------------------------------- uv layout (UV0)
-# rows from the bottom: rim strips B (edge+bottom) and A (poll+top), head cheeks, caps, haft
-RIM_B = (0.012, 0.010)
-RIM_A = (0.012, 0.132)
-CHEEK_V = (0.256, 0.676)
-CAPS_V = (0.688, 0.790)
-HAFT_V = (0.800, 0.988)
-HAFT_U = (0.012, 0.988)
-K_HEAD = None                   # head texels per cm in UV units, fitted below
+# ------------------------------------------------------------------------------------------------ pickaxe head
+# Head-local frame like the axe: y toward the pick point (UE +Y, the "bit" the melee code uses), z up, x across.
+# One swept tube: pick point (+y) -> collar -> boss round the eye -> collar -> chisel (-y). Sections are chamfered
+# rectangles across the arm; the arms droop toward their ends.
+def pick_z(y):
+    a, b = CFG["droop"]
+    f = 1.0 if y > 0 else 0.75                    # the chisel arm droops less than the pick
+    return f * (-a * y * y - b * abs(y) ** 3)
 
 
-def _fit_head_scale():
-    ys, zs = [], []
-    for a in np.linspace(0, 1, 60):
-        for b in np.linspace(0, 1, 40):
-            y, z = head_yz(a, b)
-            ys.append(y)
-            zs.append(z)
-    ymin, ymax, zmin, zmax = min(ys), max(ys), min(zs), max(zs)
-    k = min(0.482 / (ymax - ymin), (CHEEK_V[1] - CHEEK_V[0]) / (zmax - zmin), 0.110 / 3.6)
-    return k, ymin, ymax, zmin, zmax
+def pick_section(y):
+    """(full width x, full height z) of the head at y."""
+    bw, bh, bl = CFG["boss"]
+    rw, rh, rl = CFG["arm_root"]
+    if abs(y) <= bl:
+        return bw, bh
+    if abs(y) <= rl:                              # collar: boss steps down to the arm
+        t = (abs(y) - bl) / (rl - bl)
+        t = t * t * (3 - 2 * t)
+        return bw + (rw - bw) * t, bh + (rh - bh) * t
+    if y > 0:                                     # pick: tapers to a point
+        t = min(1.0, (y - rl) / (CFG["pick_len"] - rl))
+        return 0.24 + (rw - 0.24) * (1 - t) ** 0.7, 0.26 + (rh - 0.26) * (1 - t) ** 0.65
+    t = min(1.0, (-y - rl) / (CFG["chisel_len"] - rl))  # chisel: flattens to a wide edge
+    return rw + 0.35 * t, 0.9 + (rh - 0.9) * (1 - t) ** 1.2
 
 
-K_HEAD, HY0, HY1, HZ0, HZ1 = _fit_head_scale()
+def pick_rings(lod):
+    P, C = CFG["pick_len"], CFG["chisel_len"]
+    bl, rl = CFG["boss"][2], CFG["arm_root"][2]
+    if lod == "hi":
+        ys = list(np.linspace(P, rl, 70)) + list(np.linspace(rl - 0.1, bl, 8)) + list(np.linspace(bl - 0.05, -bl + 0.05, 14)) \
+            + list(np.linspace(-bl, -rl + 0.1, 8)) + list(np.linspace(-rl, -C, 66))
+        return ys, 24
+    if lod == 0:
+        return [P, P - 1.4, P - 3.4, P - 5.8, 12.5, 10.0, 7.5, 5.5, rl, bl + 0.6, bl, -bl, -bl - 0.6, -rl, -6.5, -9.0,
+                -11.5, -14.0, -16.5, -18.5, -C], 8
+    if lod == 1:
+        return [P, P - 4.0, 12.0, 7.5, rl, bl, -bl, -rl, -9.0, -14.0, -18.0, -C], 8
+    return [P, 12.0, rl, bl, -bl, -rl, -12.0, -C], 8
+
+
+def pick_ring_pts(y, n):
+    """Section points of a ring (head-local x, y, z) with the perimeter position (cm) of each."""
+    w, h = pick_section(y)
+    dy = 0.05
+    t = Vector((0.0, 2 * dy, pick_z(y + dy) - pick_z(y - dy))).normalized()
+    nz = Vector((0.0, -t.z, t.y))                 # in-plane normal (up)
+    c = 0.22 * min(w, h)
+    if n == 24:                                   # bake source: rounded rectangle
+        pts2 = []
+        r = 0.3 * min(w, h)
+        for q, (sx, sz) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            cx, cz = sx * (w / 2 - r), sz * (h / 2 - r)
+            for k in range(6):
+                ang = math.pi / 2 * q + math.pi / 2 * k / 5
+                pts2.append((cx + r * math.cos(ang), cz + r * math.sin(ang)))
+    else:
+        pts2 = [(w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c),
+                (-w / 2, -h / 2 + c), (-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c)]
+    # start the ring at the top centre (UV seam on the top face)
+    k0 = min(range(len(pts2)), key=lambda i: (math.atan2(pts2[i][1], pts2[i][0]) - math.pi / 2) % (2 * math.pi))
+    pts2 = pts2[k0:] + pts2[:k0]
+    centre = Vector((0.0, y, pick_z(y)))
+    out, per, s = [], [], 0.0
+    for i, (px, pz) in enumerate(pts2):
+        out.append(centre + Vector((px, 0, 0)) + nz * pz)
+        per.append(s)
+        nx, nz2 = pts2[(i + 1) % len(pts2)]
+        s += math.hypot(nx - px, nz2 - pz)
+    return out, per, s
+
+
+def pick_layout():
+    """Head strip along the arms (true to size), caps, haft in two rows on top."""
+    P, C = CFG["pick_len"], CFG["chisel_len"]
+    ys = np.linspace(P, -C, 200)
+    arc = float(np.sum(np.hypot(np.diff(ys), np.diff([pick_z(y) for y in ys]))))
+    pmax = max(pick_ring_pts(y, 8)[2] for y in ys)
+    k = min(0.976 / arc, 0.50 / pmax)
+    cap_size = 0.06
+    cv = 0.012 + pmax * k + 0.012
+    return dict(k=k, arc=arc, pmax=pmax, head_v=(0.012, 0.012 + pmax * k), cap_size=cap_size,
+                caps=((0.012, cv), (0.084, cv)),                     # haft butt / top end grain
+                end_caps=((0.156, cv), (0.228, cv)),                 # pick point / chisel edge
+                haft_v=(0.012 + pmax * k + 0.012 + cap_size + 0.012, 0.988))
+
+
+def build_pick(mb, lod, mat=0):
+    ys, n = pick_rings(lod)
+    off = Vector((0.0, HEAD_Y, ZC))
+    k = PICK["k"]
+    v0, v1 = PICK["head_v"]
+    vmid = (v0 + v1) / 2
+    P, C = CFG["pick_len"], CFG["chisel_len"]
+    grid, uvs, s_arc = [], [], 0.0
+    prev = None
+    for y in ys:
+        pts, per, ptot = pick_ring_pts(y, n)
+        cz = pick_z(y)
+        if prev is not None:
+            s_arc += math.hypot(y - prev[0], cz - prev[1])
+        prev = (y, cz)
+        edge = (P - y) if y > 0 else (y + C)
+        row = []
+        for p in pts:
+            row.append(mb.vert(off + p, grain=tuple(p), wood=0.0, cap=0.0, rim=1.0, edge=edge, grip=0.0))
+        grid.append(row)
+        u = 0.012 + s_arc * k
+        uvs.append([(u, vmid + (pp - ptot / 2) * k) for pp in per] + [(u, vmid + ptot / 2 * k)])
+    for r in range(len(ys) - 1):
+        for i in range(n):
+            j = i + 1
+            a0, a1 = grid[r][i], grid[r][j % n]
+            b0, b1 = grid[r + 1][i], grid[r + 1][j % n]
+            mb.face((a0, a1, b1, b0), [uvs[r][i], uvs[r][j], uvs[r + 1][j], uvs[r + 1][i]], mat)
+    # end caps: the pick point and the chisel edge
+    for ri, (cu, cv) in ((0, PICK["end_caps"][0]), (len(ys) - 1, PICK["end_caps"][1])):
+        pts, per, ptot = pick_ring_pts(ys[ri], n)
+        w, h = pick_section(ys[ri])
+        ks = CAP_SIZE * 0.9 / max(w, h, 0.5)
+        idx = list(grid[ri])
+        uv = [(cu + CAP_SIZE / 2 + (p.x) * ks, cv + CAP_SIZE / 2 + (p.z - pick_z(ys[ri])) * ks) for p in pts]
+        if ri != 0:
+            idx, uv = idx[::-1], uv[::-1]
+        mb.face(tuple(idx), uv, mat)
 
 
 # ------------------------------------------------------------------------------------------------ mesh builder
@@ -170,20 +342,22 @@ class MB:
 
 def haft_rings(lod):
     """z positions of the haft rings and the butt rounding (scale) for each LOD."""
+    e = EYE_BOT - 0.4                             # last visible ring just under the head
     if lod == "hi":
-        butt = [(-27.5, 0.80), (-27.46, 0.88), (-27.38, 0.93), (-27.25, 0.97), (-27.1, 0.99)]
-        mid = list(np.arange(-26.9, 19.0, 0.25)) + [19.0, 19.5, 20.0, 27.0, 27.5]
+        butt = [(Z0, 0.80), (Z0 + 0.04, 0.88), (Z0 + 0.12, 0.93), (Z0 + 0.25, 0.97), (Z0 + 0.4, 0.99)]
+        mid = list(np.arange(Z0 + 0.6, e, 0.25)) + [e, e + 0.5, e + 1.0, Z1 - 0.5, Z1]
         return butt + [(z, 1.0) for z in mid], 48
+    n0, n1, n2 = CFG["mid_rings"]
     if lod == 0:
-        butt = [(-27.5, 0.82), (-27.38, 0.94), (-27.12, 0.99)]
-        rest = [-26.6, -25.6, -24.3] + list(np.linspace(-22.4, 17.4, 22)) + [19.0, 27.5]
+        butt = [(Z0, 0.82), (Z0 + 0.12, 0.94), (Z0 + 0.38, 0.99)]
+        rest = [Z0 + 0.9, Z0 + 1.9, Z0 + 3.2] + list(np.linspace(Z0 + 5.1, e - 1.6, n0)) + [e, Z1]
         return butt + [(z, 1.0) for z in rest], 14
     if lod == 1:
-        butt = [(-27.5, 0.86), (-27.2, 0.98)]
-        rest = [-26.4, -24.6] + list(np.linspace(-21.5, 17.0, 16)) + [19.0, 27.5]
+        butt = [(Z0, 0.86), (Z0 + 0.3, 0.98)]
+        rest = [Z0 + 1.1, Z0 + 2.9] + list(np.linspace(Z0 + 6.0, e - 2.0, n1)) + [e, Z1]
         return butt + [(z, 1.0) for z in rest], 10
-    butt = [(-27.5, 0.9)]
-    rest = [-26.5, -24.4] + list(np.linspace(-19.0, 16.0, 9)) + [19.0, 27.5]
+    butt = [(Z0, 0.9)]
+    rest = [Z0 + 1.0, Z0 + 3.1] + list(np.linspace(Z0 + 8.5, e - 3.0, n2)) + [e, Z1]
     return butt + [(z, 1.0) for z in rest], 6
 
 
@@ -197,34 +371,43 @@ def build_haft(mb, lod, mat=0):
         dz = 0.05
         t = Vector((0.0, haft_y(z + dz) - haft_y(z - dz), 2 * dz)).normalized()
         nrm = Vector((0.0, t.z, -t.y))           # in-plane normal (toward +Y)
+        grip = (z - Z0) / (EYE_BOT - Z0)          # 0 at the butt, 1 where the haft enters the head
         row = []
         for i in range(n):
             th = 2 * math.pi * i / n             # 0 = toward -Y (the back of the haft: the UV seam), CCW seen from +Z
             cx_, cy_ = -rx * math.sin(th), -ry * math.cos(th)
             p = Vector((0.0, cy, z)) + Vector((cx_, 0, 0)) + nrm * cy_
-            row.append(mb.vert(p, grain=(cx_, cy_, z), wood=1.0, cap=0.0, rim=1.0, edge=99.0, grip=z))
+            row.append(mb.vert(p, grain=(cx_, cy_, z), wood=1.0, cap=0.0, rim=1.0, edge=99.0, grip=grip))
         grid.append(row)
+    # UV: the haft unrolled along its length, in HAFT_ROWS rows (split at the ring nearest the middle)
     u0, u1 = HAFT_U
-    v0, v1 = HAFT_V
-    for r in range(len(rings) - 1):
-        ua = u0 + (u1 - u0) * (rings[r][0] - Z0) / (Z1 - Z0)
-        ub = u0 + (u1 - u0) * (rings[r + 1][0] - Z0) / (Z1 - Z0)
-        for i in range(n):
-            j = (i + 1) % n
-            va, vb = v0 + (v1 - v0) * i / n, v0 + (v1 - v0) * (i + 1) / n
-            mb.face((grid[r][i], grid[r][j], grid[r + 1][j], grid[r + 1][i]),
-                    [(ua, va), (ua, vb), (ub, vb), (ub, va)], mat)
+    zs = [r[0] for r in rings]
+    if HAFT_ROWS == 1:
+        rows = [(0, len(rings) - 1, HAFT_V)]
+    else:
+        rs = min(range(len(zs)), key=lambda i: abs(zs[i] - (Z0 + Z1) / 2))
+        hv = (HAFT_V[1] - HAFT_V[0] - 0.01) / 2
+        rows = [(0, rs, (HAFT_V[0], HAFT_V[0] + hv)), (rs, len(rings) - 1, (HAFT_V[1] - hv, HAFT_V[1]))]
+    for r_a, r_b, (v0, v1) in rows:
+        za, zb = zs[r_a], zs[r_b]
+        for r in range(r_a, r_b):
+            ua = u0 + (u1 - u0) * (zs[r] - za) / (zb - za)
+            ub = u0 + (u1 - u0) * (zs[r + 1] - za) / (zb - za)
+            for i in range(n):
+                j = (i + 1) % n
+                va, vb = v0 + (v1 - v0) * i / n, v0 + (v1 - v0) * (i + 1) / n
+                mb.face((grid[r][i], grid[r][j], grid[r + 1][j], grid[r + 1][i]),
+                        [(ua, va), (ua, vb), (ub, vb), (ub, va)], mat)
     # end grain caps. Butt cap faces -Z, top cap +Z.
-    for ring_i, (cu0, cv0), down in ((0, (0.012, CAPS_V[0]), True), (len(rings) - 1, (0.124, CAPS_V[0]), False)):
-        z, sc = rings[ring_i]
-        ks = (CAPS_V[1] - CAPS_V[0]) / 4.2
+    rmax = max(float(_ry(Z0)), float(_ry(Z1)), float(_rx(Z0)), float(_rx(Z1)))
+    ks = CAP_SIZE / max(4.2, 2 * rmax + 0.2)
+    for ring_i, (cu0, cv0), down in ((0, CAPS[0], True), (len(rings) - 1, CAPS[1], False)):
         idx, uvs = [], []
         for i in range(n):
             vi = grid[ring_i][i]
-            p = mb.v[vi]
             g = mb.attr[vi]["grain"]
             idx.append(vi)                       # shared ring verts (closed mesh); the hard edge comes from set_sharp
-            uvs.append((cu0 + 0.05 + g[0] * ks, cv0 + 0.051 + g[1] * ks))
+            uvs.append((cu0 + CAP_SIZE * 0.49 + g[0] * ks, cv0 + CAP_SIZE * 0.5 + g[1] * ks))
         if down:
             idx, uvs = idx[::-1], uvs[::-1]
         mb.face(tuple(idx), uvs, mat)
@@ -273,7 +456,8 @@ def build_head(mb, lod, mat=0):
     loopB = [(ni, j) for j in range(nj, -1, -1)] + [(i, 0) for i in range(ni - 1, -1, -1)]
     for loop, (u0, v0) in ((loopA, RIM_A), (loopB, RIM_B)):
         s = 0.0
-        vmid = v0 + 0.055
+        vmid = v0 + (0.055 if CFG["layout"] else (CFG["eye_t"] + 0.25) * k / 2)
+        limit = CAPS[0][0] - 0.008 if (loop is loopA and abs(CAPS[0][1] - RIM_A[1]) < 1e-6) else 0.99
         for c0, c1 in zip(loop[:-1], loop[1:]):
             p0, p1 = Vector(mb.v[fr[c0]]), Vector(mb.v[fr[c1]])
             s1 = s + (p1 - p0).yz.length
@@ -283,7 +467,7 @@ def build_head(mb, lod, mat=0):
             mb.face((fr[c0], bk[c0], bk[c1], fr[c1]),
                     [(ua, vmid + t0 * k), (ua, vmid - t0 * k), (ub, vmid - t1 * k), (ub, vmid + t1 * k)], mat)
             s = s1
-        assert u0 + s * k < 0.99, "rim strip overflows the atlas"
+        assert u0 + s * k < limit, "rim strip overflows the atlas (%.3f > %.3f)" % (u0 + s * k, limit)
 
 
 def make_object(name, mb, mats, smooth_angle=35.0):
@@ -448,19 +632,32 @@ def check_overlap(me, layer, res=512):
 def build(lod, mats):
     mb = MB()
     build_haft(mb, lod, 0)
-    build_head(mb, lod, 1 if len(mats) > 1 else 0)
-    name = "AxeHigh" if lod == "hi" else (NAME if lod == 0 else "%s_LOD%d" % (NAME, lod))
+    (build_head if CFG["head"] == "axe" else build_pick)(mb, lod, 1 if len(mats) > 1 else 0)
+    name = "BakeSource" if lod == "hi" else (NAME if lod == 0 else "%s_LOD%d" % (NAME, lod))
     return make_object(name, mb, mats)
 
 
 def hulls():
-    """Two convex hulls: the haft (16 points along its curve) and the head outline."""
+    """Convex hulls: the haft (points along its curve) and the head (axe: one; pickaxe: one per arm with the boss)."""
     obs = []
     pts_haft = []
     for z in np.linspace(Z0, EYE_BOT, 6):
         ry, rx, cy = float(_ry(z)), float(_rx(z)), haft_y(z)
         for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             pts_haft.append((sx * rx, cy + sy * ry, z))
+    if CFG["head"] == "pick":
+        arms = []
+        bl = CFG["boss"][2]
+        for ys in (np.linspace(-bl, CFG["pick_len"], 6), np.linspace(bl, -CFG["chisel_len"], 6)):
+            pts = []
+            for y in ys:
+                w, h = pick_section(y)
+                for sx in (1, -1):
+                    for sz in (1, -1):
+                        pts.append((sx * w / 2, HEAD_Y + y, ZC + pick_z(y) + sz * h / 2))
+            pts += [(sx * 1.2, HEAD_Y, Z1) for sx in (1, -1)]
+            arms.append(pts)
+        return make_hulls([pts_haft] + arms)
     pts_head = []
     off = np.array([HEAD_Y, ZC])
     for a, b in ((0, 0), (0, 1), (A_EYE, 0), (A_EYE, 1), (0.7, 0), (0.7, 1), (1, 0), (1, 0.5), (1, 1)):
@@ -469,7 +666,12 @@ def hulls():
         for sx in (1, -1):
             pts_head.append((sx * max(t, 0.4) / 2, y, z))
     pts_head += [(0, HEAD_Y, Z1), (1.1, HEAD_Y, Z1), (-1.1, HEAD_Y, Z1)]
-    for i, pts in enumerate((pts_haft, pts_head)):
+    return make_hulls([pts_haft, pts_head])
+
+
+def make_hulls(sets):
+    obs = []
+    for i, pts in enumerate(sets):
         bm = bmesh.new()
         vs = [bm.verts.new((p[0] * CM, -p[1] * CM, p[2] * CM)) for p in pts]
         bmesh.ops.convex_hull(bm, input=vs)
@@ -639,8 +841,9 @@ def bake_material(name, kind):
                                         s.math("MULTIPLY", gz, 1.6)), 1.0, 2.0, 0.5), 0.62, 0.72)
         # broad colour drift, hand polish/grime at the grip (the butt end) and below the head
         drift = s.noise(s.comb(gx, gy, s.math("MULTIPLY", gz, 0.08)), 0.8, 2.0, 0.5)
-        handwear = s.math("MULTIPLY", s.smooth(grip, -27.5, -24.0), s.math("SUBTRACT", 1.0, s.smooth(grip, -10.0, -4.0)))
-        headgrime = s.smooth(grip, 15.0, 19.4)
+        # grip: 0 at the butt, 1 where the haft enters the head
+        handwear = s.math("MULTIPLY", s.smooth(grip, 0.0, 0.075), s.math("SUBTRACT", 1.0, s.smooth(grip, 0.37, 0.5)))
+        headgrime = s.smooth(grip, 0.906, 1.0)
         c_early = (0.215, 0.10, 0.038)
         c_late = (0.105, 0.043, 0.014)
         col = s.mix(late, c_early, c_late)
@@ -801,7 +1004,7 @@ def main():
 
     report = {}
     # ---------------------------------------------------------------- game meshes
-    placeholder = bpy.data.materials.new("MI_RoanokeAxe")
+    placeholder = bpy.data.materials.new("MI_" + NAME[8:])
     lods = {}
     for lod in (0, 1, 2):
         ob = build(lod, [placeholder])
@@ -814,7 +1017,8 @@ def main():
         report["LOD%d" % lod] = dict(tris=tris, parts=[dict(faces=p[0], volume_cm3=round(p[1], 1)) for p in parts],
                                      faces_flipped_when_recalculated=flipped, lightmap_overlap_texels=clash)
         print("LOD%d %d tris, parts %s, flipped %d, lightmap overlaps %d" % (lod, tris, parts, flipped, clash))
-    assert report["LOD0"]["tris"] <= 1200 and report["LOD1"]["tris"] <= 600 and report["LOD2"]["tris"] <= 240
+    for i, tgt in enumerate(CFG["targets"]):
+        assert report["LOD%d" % i]["tris"] <= tgt, "LOD%d over its %d tri target" % (i, tgt)
     ucx = hulls()
     report["collision"] = [dict(name=o.name, verts=len(o.data.vertices), tris=sum(len(p.vertices) - 2 for p in o.data.polygons))
                            for o in ucx]
@@ -865,7 +1069,7 @@ def main():
         return a
 
     # save BaseColor (sRGB) and Normal straight from Blender, pack ORM with numpy
-    for key, fn in (("col", "T_RoanokeAxe_BC.png"), ("n", "T_RoanokeAxe_N.png")):
+    for key, fn in (("col", CFG["tex"] + "_BC.png"), ("n", CFG["tex"] + "_N.png")):
         im = imgs[key]
         if key == "n":
             out = bpy.data.images.new("save_n", TEX, TEX, alpha=False)
@@ -881,7 +1085,7 @@ def main():
     oim = bpy.data.images.new("save_orm", TEX, TEX, alpha=False)
     oim.colorspace_settings.name = "Non-Color"
     oim.pixels[:] = orm.ravel()
-    oim.filepath_raw = os.path.join(OUT_TEX, "T_RoanokeAxe_ORM.png")
+    oim.filepath_raw = os.path.join(OUT_TEX, CFG["tex"] + "_ORM.png")
     oim.file_format = "PNG"
     oim.save()
 
@@ -903,14 +1107,25 @@ def main():
                                  use_custom_props=False, use_tspace=True)
     report["frame"] = "UE cm: haft along +Z, bit toward +Y, origin at the middle of the 55 cm; butt Z -27.5, top Z +27.5"
     report["head_centre_ue"] = [0.0, round(HEAD_Y, 2), round(ZC, 2)]
-    report["edge_centre_ue"] = [0.0, round(HEAD_Y + float(head_yz(1, 0.5)[0]), 2), round(ZC + float(head_yz(1, 0.5)[1]), 2)]
-    report["grip_ue"] = [0.0, round(haft_y(-20.0), 2), -20.0]
+    if CFG["head"] == "axe":
+        ey, ez = float(head_yz(1, 0.5)[0]), float(head_yz(1, 0.5)[1])
+    else:
+        ey, ez = CFG["pick_len"], pick_z(CFG["pick_len"])
+    report["edge_centre_ue"] = [0.0, round(HEAD_Y + ey, 2), round(ZC + ez, 2)]   # axe bit / pick point
+    gz = Z0 + 0.27 * (Z1 - Z0)
+    report["grip_ue"] = [0.0, round(haft_y(gz), 2), round(gz, 2)]
+    report["tool"] = TOOL
+    report["length_cm"] = Z1 - Z0
+    report["targets"] = list(CFG["targets"])
     report["texel_density_px_per_cm"] = dict(head=round(K_HEAD * TEX, 1), haft_along=round((HAFT_U[1] - HAFT_U[0]) * TEX / 55, 1))
-    with open(os.path.join(OUT_FBX, "axe_meta.json"), "w") as f:
+    with open(os.path.join(OUT_FBX, CFG["meta"]), "w") as f:
         json.dump(report, f, indent=1)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join("/tmp", "axe_bake.blend") if len(sys.argv) < 2 else sys.argv[1])
+    if len(sys.argv) > 2:
+        bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2])
     print(json.dumps(report, indent=1))
 
 
 if __name__ == "__main__":
+    TOOL = sys.argv[1] if len(sys.argv) > 1 else "hatchet"
+    configure(TOOL)
     main()

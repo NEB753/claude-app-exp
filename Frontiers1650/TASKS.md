@@ -25,7 +25,7 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 11 | Flintlock variant | Compiled | same (`Lock = Flintlock`) | Not placed in level |
 | 12 | Ballistics, damage, impulse | Compiled | `Weapons/BallisticsSubsystem` | `f1650.DebugBallistics 1` to draw |
 | 13 | Misfire, hang-fire, fouling, wetness, wear | Compiled | `FFirearmTuning` | Wetness not driven by weather yet |
-| 14 | Hatchet / melee by swing speed | Compiled; Roanoke axe mesh made in cloud (2026-12-01), not imported yet | `Weapons/MeleeTool`, `SourceArt/Props/Tools/gen_axe.py`, `Content/Python/import_axe.py` | Run `import_axe.py` on the PC, then check grip and head zone in VR |
+| 14 | Hatchet / melee by swing speed | Compiled; Roanoke hatchet, felling axe and pickaxe meshes made in cloud (2026-12-01), not imported yet | `Weapons/MeleeTool`, `SourceArt/Props/Tools/gen_axe.py`, `Content/Python/import_axe.py` | Run `import_axe.py` on the PC, then check grip and head zone in VR |
 | 15 | Shooting range with scoring targets | Compiled | `World/ShootingTarget` + level script | |
 | 16 | Wood (chop trees → logs) and food (berries, groundnuts, fish) | Compiled | `World/HarvestableResource`, items | Fishing itself not implemented (raw fish placed) |
 | 17 | Hunger, thirst, stamina (+ health, warmth) | Compiled | `Survival/SurvivalComponent` | |

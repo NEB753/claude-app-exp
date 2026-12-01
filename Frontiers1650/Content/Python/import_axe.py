@@ -1,13 +1,20 @@
 """
-Import the Roanoke axe (SourceArt/Props/Tools/gen_axe.py, neb's 2026-12-01 sheet) and put it on BP_Hatchet.
+Import the cloud-made hand tools (SourceArt/Props/Tools/gen_axe.py, neb's 2026-12-01 sheets) and put each on its melee
+Blueprint (AMeleeTool children):
 
-  /Game/Art/Props/Tools/SM_Tool_RoanokeAxe      LOD0 1196 / LOD1 560 / LOD2 208 tris, 2 UCX hulls, UV1 lightmap
-  /Game/Art/Props/Tools/T_RoanokeAxe_BC|N|ORM    1024 maps (N is OpenGL: flip green on import; ORM linear)
-  /Game/Art/Props/Tools/M_RoanokeAxe            BaseColor, Normal, ORM (R AO, G roughness, B metallic)
-  BP_Hatchet: Haft = the axe at scale 1 (one mesh, one material), HeadMesh hidden, HeadZone moved onto the new bit.
+  tool      mesh                       LOD0/1/2 tris     hulls  Blueprint
+  hatchet   SM_Tool_RoanokeAxe (55 cm)  1196 / 560 / 208  2      BP_Hatchet (existing)
+  felling   SM_Tool_FellingAxe (85 cm)  1392 / 700 / 280  2      BP_FellingAxe (created if missing)
+  pickaxe   SM_Tool_Pickaxe (80 cm)     1196 / 584 / 240  3      BP_Pickaxe (created if missing; "Axe" tag removed so
+                                                                 it does not fell trees)
 
-Frame: haft along +Z, bit toward +Y, origin at the middle of the 55 cm, so it drops straight into AMeleeTool.
-Editor:  py import_axe.py     (or import import_axe; import_axe.build())
+Per tool, in /Game/Art/Props/Tools: the mesh with LOD1/LOD2 and its UCX hulls (UV1 lightmap, no generated UVs),
+T_<Tool>_BC (sRGB) / _N (OpenGL: flip green) / _ORM (linear masks), and M_<Tool> (BaseColor, Normal, ORM: R AO,
+G roughness, B metallic). On the Blueprint: Haft = the tool at scale 1 (one mesh, one material), HeadMesh hidden,
+HeadZone moved onto the bit / pick point (from FBX/<tool>_meta.json).
+
+Frame: haft along +Z, bit (or pick point) toward +Y, origin at the middle of the length: AMeleeTool's frame.
+Editor:  py import_axe.py            (all three)   or   import import_axe; import_axe.build(["pickaxe"])
 """
 import json
 import os
@@ -23,8 +30,14 @@ sm_sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 SRC = os.path.join(PROJECT_DIR, "SourceArt", "Props")
 DEST = "/Game/Art/Props/Tools"
-NAME = "SM_Tool_RoanokeAxe"
-BP = "/Game/Blueprints/Weapons/BP_Hatchet"
+BPDIR = "/Game/Blueprints/Weapons"
+
+# tool -> mesh, texture prefix, meta, Blueprint, keep the "Axe" tag (fells trees)
+TOOLS = {
+    "hatchet": ("SM_Tool_RoanokeAxe", "T_RoanokeAxe", "axe_meta.json", "BP_Hatchet", True),
+    "felling": ("SM_Tool_FellingAxe", "T_FellingAxe", "felling_meta.json", "BP_FellingAxe", True),
+    "pickaxe": ("SM_Tool_Pickaxe", "T_Pickaxe", "pickaxe_meta.json", "BP_Pickaxe", False),
+}
 
 
 def log(m):
@@ -35,18 +48,19 @@ def warn(m):
     unreal.log_warning("[import_axe] " + m)
 
 
-def material():
+def material(tex_prefix):
     tex = os.path.join(SRC, "Textures")
-    bc = it.import_texture(os.path.join(tex, "T_RoanokeAxe_BC.png"), DEST, srgb=True)
-    n = it.import_texture(os.path.join(tex, "T_RoanokeAxe_N.png"), DEST, normal=True)
-    orm = it.import_texture(os.path.join(tex, "T_RoanokeAxe_ORM.png"), DEST, srgb=False)
+    bc = it.import_texture(os.path.join(tex, tex_prefix + "_BC.png"), DEST, srgb=True)
+    n = it.import_texture(os.path.join(tex, tex_prefix + "_N.png"), DEST, normal=True)
+    orm = it.import_texture(os.path.join(tex, tex_prefix + "_ORM.png"), DEST, srgb=False)
     if orm:
         orm.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
         EAL.save_loaded_asset(orm)
-    path = DEST + "/M_RoanokeAxe"
+    mname = "M_" + tex_prefix[2:]
+    path = DEST + "/" + mname
     if EAL.does_asset_exist(path):
         EAL.delete_asset(path)
-    m = AT.create_asset("M_RoanokeAxe", DEST, unreal.Material, unreal.MaterialFactoryNew())
+    m = AT.create_asset(mname, DEST, unreal.Material, unreal.MaterialFactoryNew())
 
     def sample(name, t, x, y, kind):
         s = MEL.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, x, y)
@@ -68,16 +82,16 @@ def material():
     return m
 
 
-def import_mesh(mat):
+def import_mesh(name, mat, want_hulls):
     fbx = os.path.join(SRC, "FBX")
-    AT.import_asset_tasks([it.fbx_task(os.path.join(fbx, NAME + ".fbx"), DEST, NAME)])
-    mesh = EAL.load_asset(DEST + "/" + NAME)
+    AT.import_asset_tasks([it.fbx_task(os.path.join(fbx, name + ".fbx"), DEST, name)])
+    mesh = EAL.load_asset(DEST + "/" + name)
     if not mesh:
-        warn("import failed")
+        warn("import failed: " + name)
         return None
     for lod in (1, 2):
-        if sm_sub.import_lod(mesh, lod, os.path.join(fbx, "%s_LOD%d.fbx" % (NAME, lod))) < 0:
-            warn("LOD%d import failed" % lod)
+        if sm_sub.import_lod(mesh, lod, os.path.join(fbx, "%s_LOD%d.fbx" % (name, lod))) < 0:
+            warn("%s: LOD%d import failed" % (name, lod))
     for lod in range(sm_sub.get_lod_count(mesh)):
         bs = sm_sub.get_lod_build_settings(mesh, lod)
         bs.set_editor_property("generate_lightmap_u_vs", False)
@@ -95,20 +109,26 @@ def import_mesh(mat):
     mesh.set_material(0, mat)
     hulls = sm_sub.get_convex_collision_count(mesh)
     if hulls == 0:
-        warn("no UCX hulls came in; adding a box")
+        warn("%s: no UCX hulls came in; adding a box" % name)
         sm_sub.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
     EAL.save_loaded_asset(mesh)
-    log("%s: %d LODs, LOD0 %d verts, %d UV channels (want 2), %d convex hulls (want 2)" % (
-        NAME, sm_sub.get_lod_count(mesh), sm_sub.get_number_verts(mesh, 0), sm_sub.get_num_uv_channels(mesh, 0), hulls))
+    log("%s: %d LODs, LOD0 %d verts, %d UV channels (want 2), %d convex hulls (want %d)" % (
+        name, sm_sub.get_lod_count(mesh), sm_sub.get_number_verts(mesh, 0), sm_sub.get_num_uv_channels(mesh, 0),
+        hulls, want_hulls))
     return mesh
 
 
-def put_on_hatchet(mesh, mat):
-    bp = EAL.load_asset(BP)
+def put_on_blueprint(bp_name, mesh, mat, meta, keep_axe_tag):
+    path = BPDIR + "/" + bp_name
+    if not EAL.does_asset_exist(path):
+        f = unreal.BlueprintFactory()
+        f.set_editor_property("parent_class", unreal.MeleeTool)
+        AT.create_asset(bp_name, BPDIR, unreal.Blueprint, f)
+        log("created " + path)
+    bp = EAL.load_asset(path)
     if not bp:
-        warn("no " + BP)
+        warn("no " + path)
         return
-    meta = json.load(open(os.path.join(SRC, "FBX", "axe_meta.json")))
     sds = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     comps = {}
     for h in sds.k2_gather_subobject_data_for_blueprint(bp):
@@ -129,17 +149,33 @@ def put_on_hatchet(mesh, mat):
         e = meta["edge_centre_ue"]
         zone.set_editor_property("relative_location", unreal.Vector(0.0, e[1] - 4.0, e[2]))
         zone.set_box_extent(unreal.Vector(2.5, 5.0, 6.5))
+    grip = comps.get("Grip")
+    if grip and "grip_ue" in meta:
+        g = meta["grip_ue"]
+        grip.set_editor_property("relative_location", unreal.Vector(g[0], g[1], g[2]))
+    cdo = unreal.get_default_object(unreal.BlueprintEditorLibrary.generated_class(bp))
+    if not keep_axe_tag:
+        cdo.set_editor_property("tags", [t for t in cdo.get_editor_property("tags") if str(t) != "Axe"])
     unreal.BlueprintEditorLibrary.compile_blueprint(bp)
     EAL.save_loaded_asset(bp)
-    log("BP_Hatchet now uses %s (head zone on the bit)" % NAME)
+    log("%s now uses %s (head zone on the bit, grip at Z %.1f)" % (bp_name, mesh.get_name(), meta["grip_ue"][2]))
 
 
-def build():
-    mat = material()
-    mesh = import_mesh(mat)
-    if mesh:
-        put_on_hatchet(mesh, mat)
-    return mesh
+def build(tools=None):
+    out = {}
+    for tool in tools or list(TOOLS):
+        name, tex, meta_file, bp_name, keep_tag = TOOLS[tool]
+        meta_path = os.path.join(SRC, "FBX", meta_file)
+        if not os.path.exists(meta_path):
+            warn("missing " + meta_path)
+            continue
+        meta = json.load(open(meta_path))
+        mat = material(tex)
+        mesh = import_mesh(name, mat, len(meta.get("collision", [])))
+        if mesh:
+            put_on_blueprint(bp_name, mesh, mat, meta, keep_tag)
+            out[tool] = mesh
+    return out
 
 
 if __name__ == "__main__":

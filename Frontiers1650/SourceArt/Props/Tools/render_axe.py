@@ -5,7 +5,7 @@
   Previews/RoanokeAxe_{Hero,Front,Back,Side,Top,Bottom}.jpg   2048 x 2048, Cycles, seamless warm-grey studio sweep
   Previews/RoanokeAxe_Sheet.jpg                              all views + the maps and the UV0 layout
 
-Run (Blender 5.x bpy):  python3 render_axe.py [samples]      (~2 min per view on 4 cores at 128 samples)
+Run (Blender 5.x bpy):  python3 render_axe.py [samples] [all|Hero,Front,...] [hatchet|felling|pickaxe]      (~2 min per view on 4 cores at 128 samples)
 """
 import json
 import math
@@ -17,12 +17,18 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROPS = os.path.dirname(HERE)
-FBX = os.path.join(PROPS, "FBX", "SM_Tool_RoanokeAxe.fbx")
+# tool -> (mesh, texture prefix, preview prefix)
+TOOLS = {"hatchet": ("SM_Tool_RoanokeAxe", "T_RoanokeAxe", "RoanokeAxe"),
+         "felling": ("SM_Tool_FellingAxe", "T_FellingAxe", "FellingAxe"),
+         "pickaxe": ("SM_Tool_Pickaxe", "T_Pickaxe", "Pickaxe")}
+TOOL = sys.argv[3] if len(sys.argv) > 3 else "hatchet"
+MESH, TEXP, PREFIX = TOOLS[TOOL]
+FBX = os.path.join(PROPS, "FBX", MESH + ".fbx")
 TEX = os.path.join(PROPS, "Textures")
 OUT = os.path.join(PROPS, "Previews")
 RES = int(os.environ.get("AXE_RES", 2048))
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 128
-ONLY = sys.argv[2].split(",") if len(sys.argv) > 2 else None
+ONLY = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[2] != "all" else None
 
 
 def load_axe():
@@ -44,7 +50,7 @@ def load_axe():
         n.image.colorspace_settings.name = cs
         n.interpolation = "Cubic"
         return n
-    bc, nm, orm = img("T_RoanokeAxe_BC.png", "sRGB"), img("T_RoanokeAxe_N.png", "Non-Color"), img("T_RoanokeAxe_ORM.png", "Non-Color")
+    bc, nm, orm = img(TEXP + "_BC.png", "sRGB"), img(TEXP + "_N.png", "Non-Color"), img(TEXP + "_ORM.png", "Non-Color")
     sep = nt.nodes.new("ShaderNodeSeparateColor")
     nt.links.new(orm.outputs[0], sep.inputs[0])
     # AO darkens the albedo lightly (Unreal applies it to indirect light; Cycles already shades the rest)
@@ -223,7 +229,7 @@ def main():
             orient(axe, up, bit)
             margin = 1.5 if name in ("Top", "Bottom") else 1.16
             frame(cam, axe, ortho, margin, loc)
-        sc.render.filepath = os.path.join(OUT, "RoanokeAxe_%s.jpg" % name)
+        sc.render.filepath = os.path.join(OUT, "%s_%s.jpg" % (PREFIX, name))
         bpy.ops.render.render(write_still=True)
         print("rendered", name)
 
