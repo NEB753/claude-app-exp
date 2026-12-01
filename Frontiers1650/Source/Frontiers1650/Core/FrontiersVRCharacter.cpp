@@ -268,7 +268,7 @@ void AFrontiersVRCharacter::BeginPlay()
 	SatchelZone->Inventory = Inventory;
 	BandolierZone->Inventory = Inventory;
 	ShotBagZone->Inventory = Inventory;
-	Construction->AimSource = RightController;
+	Construction->AimSource = RightAim;	// the pointing pose: the grip pose aims up at the sky (no ghost)
 
 	// No gravity while the game mode's startup hold waits for the terrain collision (a pawn that moves in the first,
 	// long frames after a cold load falls under the island before the ground exists).
@@ -648,6 +648,13 @@ void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V)
 		HandleMenuCommand(FrontiersMenuCommands::Continue);   // A on the title board = Continue
 		return;
 	}
+	// In build mode an empty right hand's A picks the next structure (palisade, woodpile, drying rack, workbench...).
+	if (!RightHand->GetHeldActor() && Construction->IsBuildMode())
+	{
+		Construction->CycleSelection();
+		RightHand->PlayHaptic(0.3f, 0.04f);
+		return;
+	}
 	// 0.3.36 (neb): A jumps when the right hand is empty; with something in it, A does that item's action (cock,
 	// pan cover...).
 	if (!RightHand->GetHeldActor())
@@ -687,7 +694,7 @@ void AFrontiersVRCharacter::SprintCompleted(const FInputActionValue& V)
 
 void AFrontiersVRCharacter::ToggleBuildMode(const FInputActionValue& V)
 {
-	Construction->AimSource = bLeftHanded ? LeftController : RightController;
+	Construction->AimSource = bLeftHanded ? LeftAim : RightAim;
 	Construction->SetBuildMode(!Construction->IsBuildMode());
 }
 

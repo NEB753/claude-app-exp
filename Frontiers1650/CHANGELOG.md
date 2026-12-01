@@ -1106,3 +1106,11 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - neb: items should have sounds "when I drop it or move it around". SourceArt/Audio/gen_impacts.py synthesises 8 impact sounds in-project (modal synthesis: wood knocks, iron clanks, soft sack/leather thuds), no third-party audio.
 - UFrontiersImpactAudioSubsystem (World/): hooks the root body of every actor with a UGrabbableComponent, placed or spawned, and plays a knock / clank / thud at the hit point scaled by the hit's change in speed (silent under 60 cm/s, 0.12 s cooldown per body, lighter items pitched higher). Material from tags / class / label / mesh name.
 - Content/Python/import_impact_audio.py imports them (ADPCM, ATT_Impact 3D attenuation). /Game/Audio/Impact always cooked.
+
+## 0.3.40 — build mode shows ghosts, more buildables (2026-11-30, cloud, uncompiled)
+- neb: "I pressed B ... it popped open a build menu, but nothing showed up", and wants "ghost opacities" like Green Hell / The Forest.
+- The build aim now comes from the right controller's aim pose (it used the grip, which points down at the floor).
+- Previews draw every mesh with M_BuildGhost (translucent, fresnel rim): green when the spot is clear, red when blocked. A placed blueprint waiting for logs stays ghosted until it is built. Content/Python/setup_build_ghost.py makes the material.
+- The palisade preview shows all its logs (it showed only the footprint box). Built logs use the bark prop material.
+- Placement only fails on a pawn or a real obstacle (50 cm to 40 m across). Ground tiles, grass and the sky dome no longer block it.
+- New buildables from neb's props: woodpile (4 logs), drying rack (3), workbench (4), sawhorse (2). In build mode with an empty right hand, A cycles the structure.

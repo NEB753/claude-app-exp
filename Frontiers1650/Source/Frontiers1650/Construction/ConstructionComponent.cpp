@@ -1,6 +1,7 @@
 #include "Construction/ConstructionComponent.h"
 #include "Construction/BuildableStructure.h"
 #include "Construction/PalisadeSection.h"
+#include "Construction/BuildableMeshStructure.h"
 #include "Inventory/InventoryComponent.h"
 #include "Core/FrontiersTypes.h"
 #include "Components/BoxComponent.h"
@@ -12,6 +13,10 @@ UConstructionComponent::UConstructionComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
 	BuildableClasses.Add(APalisadeSection::StaticClass());
+	BuildableClasses.Add(ABuildWoodpile::StaticClass());
+	BuildableClasses.Add(ABuildDryingRack::StaticClass());
+	BuildableClasses.Add(ABuildWorkbench::StaticClass());
+	BuildableClasses.Add(ABuildSawhorse::StaticClass());
 }
 
 void UConstructionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -92,7 +97,19 @@ bool UConstructionComponent::IsPlacementClear(const FTransform& Xf) const
 	FCollisionObjectQueryParams Obj;
 	Obj.AddObjectTypesToQuery(ECC_WorldStatic);
 	Obj.AddObjectTypesToQuery(ECC_Pawn);
-	return !GetWorld()->OverlapAnyTestByObjectType(Centre, Xf.GetRotation(), Obj, FCollisionShape::MakeBox(Extent - FVector(0, 0, 10.f)), Params);
+	// Only real obstacles block: ground litter, grass, pickups (under ~50 cm) and whole terrain tiles / big shells
+	// (over 40 m) are ignored, so a palisade can stand on a forest floor or a slope (it read "(blocked)" everywhere).
+	TArray<FOverlapResult> Hits;
+	GetWorld()->OverlapMultiByObjectType(Hits, Centre, Xf.GetRotation(), Obj, FCollisionShape::MakeBox(Extent - FVector(0, 0, 10.f)), Params);
+	for (const FOverlapResult& H : Hits)
+	{
+		const UPrimitiveComponent* C = H.GetComponent();
+		if (!C) continue;
+		if (C->GetCollisionObjectType() == ECC_Pawn) return false;
+		const float R = C->Bounds.SphereRadius;
+		if (R > 50.f && R < 4000.f) return false;
+	}
+	return true;
 }
 
 void UConstructionComponent::UpdatePreview()
