@@ -19,6 +19,9 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/WidgetComponent.h"
+#include "Sound/SoundBase.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SphereComponent.h"
@@ -323,6 +326,7 @@ void AFrontiersVRCharacter::BuildDefaultInput()
 		IA_QuickSave = L(TEXT("IA_QuickSave"));
 		IA_QuickLoad = L(TEXT("IA_QuickLoad"));
 		IA_Menu = L(TEXT("IA_Menu"));
+		IA_Screenshot = L(TEXT("IA_Screenshot"));   // optional
 		if (IA_LeftStick && IA_RightStick && IA_GrabLeft && IA_GrabRight && IA_TriggerLeft && IA_TriggerRight && IA_PrimaryLeft
 			&& IA_PrimaryRight && IA_Sprint && IA_BuildMode && IA_QuickSave && IA_QuickLoad && IA_Menu)
 		{
@@ -456,6 +460,10 @@ void AFrontiersVRCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
 				UE_LOG(LogFrontiers, Log, TEXT("Input seen: %s (%s)"), *N, *V.ToString());
 			}
 		});
+	}
+	if (IA_Screenshot)
+	{
+		EIC->BindAction(IA_Screenshot, ETriggerEvent::Started, this, &AFrontiersVRCharacter::TakeScreenshot);
 	}
 	EIC->BindAction(IA_LeftStick, ETriggerEvent::Triggered, this, &AFrontiersVRCharacter::OnLeftStick);
 	EIC->BindAction(IA_LeftStick, ETriggerEvent::Completed, this, &AFrontiersVRCharacter::OnLeftStickReleased);
@@ -1266,4 +1274,16 @@ void AFrontiersVRCharacter::SetHandRollOffset(float Degrees)
 		const FTransform& B = i == 0 ? HandBaseL : HandBaseR;
 		C->SetRelativeLocationAndRotation(Roll.RotateVector(B.GetLocation()), Roll * B.GetRotation());
 	}
+}
+
+void AFrontiersVRCharacter::TakeScreenshot(const FInputActionValue& V)
+{
+	const FString Name = FPaths::Combine(FPaths::ScreenShotDir(), FString::Printf(TEXT("F1650_%s.png"), *FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S"))));
+	FScreenshotRequest::RequestScreenshot(Name, false, false);
+	LeftHand->PlayHaptic(0.4f, 0.05f);
+	if (USoundBase* Click = LoadObject<USoundBase>(nullptr, TEXT("/Game/Audio/UI/SW_UI_Click.SW_UI_Click")))
+	{
+		UGameplayStatics::PlaySound2D(this, Click, 0.6f);
+	}
+	UE_LOG(LogFrontiers, Log, TEXT("Screenshot: %s"), *Name);
 }

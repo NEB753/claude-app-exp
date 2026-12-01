@@ -74,3 +74,22 @@ def build():
 
     unreal.EditorLevelLibrary.save_current_level()
     log("done")
+
+
+def revert_to_dome():
+    """2026-11-30 PC check: with SkyAtmosphere + VolumetricCloud the packaged-style -game view showed a BLACK sky.
+    Until that is understood, put the HDRI dome back and remove the two actors (the sun / sky light changes stay)."""
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    out = []
+    for a in sub.get_all_level_actors():
+        if isinstance(a, (unreal.SkyAtmosphere, unreal.VolumetricCloud)):
+            out.append("removed " + a.get_actor_label())
+            sub.destroy_actor(a)
+        elif a.get_actor_label().lower().startswith("skydome"):
+            a.set_actor_hidden_in_game(False)
+            for c in a.get_components_by_class(unreal.StaticMeshComponent):
+                c.set_visibility(True)
+            out.append("dome shown")
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+    log("revert: %s" % out)

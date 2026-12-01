@@ -51,13 +51,8 @@ def build():
     fwd = unreal.Vector(look.x - base.x, look.y - base.y, 0).normal()
     side = unreal.Vector(-fwd.y, fwd.x, 0)
     pos = base + side * 300.0
-    # ground under it
-    hit = unreal.SystemLibrary.line_trace_single(unreal.EditorLevelLibrary.get_editor_world(), pos + unreal.Vector(0, 0, 3000),
-                                                 pos - unreal.Vector(0, 0, 3000), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
-                                                 False, [], unreal.DrawDebugTrace.NONE, True)
-    if hit:
-        pos.z = hit.to_tuple()[4].z
-    pos.z += 140.0
+    # height from the firing line itself (the old +30 m ground trace hit tree canopy: the board sat 23 m up, 2026-11-30)
+    pos.z = base.z + 100.0
     # the board's +X (text side) faces back toward the firing position
     import math
     yaw = math.degrees(math.atan2((base - pos).y, (base - pos).x)) + FACE_YAW_OFFSET
@@ -73,3 +68,8 @@ def build():
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     log("drill board at %s yaw %.0f" % (pos, yaw))
     return True
+
+
+def run_fix():
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/Maps/VerticalSlice")
+    build()

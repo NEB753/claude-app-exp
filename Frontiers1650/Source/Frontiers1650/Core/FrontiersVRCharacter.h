@@ -175,6 +175,10 @@ public:
 	TObjectPtr<UInputAction> IA_BuildMode;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> IA_QuickSave;
+	/** Y: a screenshot of the headset mirror to Saved/Screenshots (playtest aid, 0.3.36). */
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> IA_Screenshot;
+	void TakeScreenshot(const FInputActionValue& V);
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> IA_QuickLoad;
 	/** Opens/closes the pause menu (left Menu button; Tab on desktop). */
