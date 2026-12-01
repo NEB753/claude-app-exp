@@ -304,8 +304,12 @@ void AFrontiersVRCharacter::BeginPlay()
 	MenuPointer->SetComponentTickEnabled(false);
 
 	// Real hand meshes replace the placeholder spheres where the Blueprint assigned them.
-	if (LeftHandVisual->GetSkinnedAsset()) LeftHandMesh->SetVisibility(false);
-	if (RightHandVisual->GetSkinnedAsset()) RightHandMesh->SetVisibility(false);
+	// 0.3.39: the placeholder hand spheres never show (they read as the "giant grey spheres attached to me" in neb's
+	// sessions and in the self-test shots, where the hand visual's mesh wasn't set yet at BeginPlay).
+	LeftHandMesh->SetVisibility(false);
+	RightHandMesh->SetVisibility(false);
+	LeftHandMesh->SetHiddenInGame(true);
+	RightHandMesh->SetHiddenInGame(true);
 
 	if (UFrontiersSettingsSubsystem* Settings = UFrontiersSettingsSubsystem::Get(this))
 	{
