@@ -1101,3 +1101,8 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - AFrontiersVRCharacter::BodyMesh on BodyRoot. UpdateBody: the body follows head yaw only past 40 degrees of slack and eases back while walking; the waist sits 6 cm behind the eyes so the chest is under the chin.
 - gen_guns MB.grid: `tiles` / `vtiles` repeat a cell round and along big surfaces (the coat's hide at its real grain size).
 - Content/Python/import_body.py imports it to /Game/Art/Body. Preview: SourceArt/Body/Previews/body_preview.jpg.
+
+## 0.3.39 — handling sounds (2026-11-30, cloud, uncompiled)
+- neb: items should have sounds "when I drop it or move it around". SourceArt/Audio/gen_impacts.py synthesises 8 impact sounds in-project (modal synthesis: wood knocks, iron clanks, soft sack/leather thuds), no third-party audio.
+- UFrontiersImpactAudioSubsystem (World/): hooks the root body of every actor with a UGrabbableComponent, placed or spawned, and plays a knock / clank / thud at the hit point scaled by the hit's change in speed (silent under 60 cm/s, 0.12 s cooldown per body, lighter items pitched higher). Material from tags / class / label / mesh name.
+- Content/Python/import_impact_audio.py imports them (ADPCM, ATT_Impact 3D attenuation). /Game/Audio/Impact always cooked.
