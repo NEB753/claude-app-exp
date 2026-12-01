@@ -79,4 +79,6 @@ private:
 	class AFrontiersVRCharacter* GetPlayer() const;
 	FTimerHandle AutosaveTimer;
 	bool bPlayStarted = false;
+	TWeakObjectPtr<class UStaticMeshComponent> SkyDome;
+	FTimerHandle SkyDriftTimer;
 };

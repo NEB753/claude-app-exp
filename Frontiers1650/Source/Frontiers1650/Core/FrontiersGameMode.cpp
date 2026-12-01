@@ -44,6 +44,20 @@ void AFrontiersGameMode::BeginPlay()
 					*It->GetName(), *M->GetName(), M->Bounds.SphereRadius / 100.f);
 				M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				++Cleared;
+				// the HDRI sky dome: let its photo clouds drift (0.25 deg/s yaw), Quest-safe, no new art (0.3.38)
+				UMaterialInterface* Mat = M->GetMaterial(0);
+				if (Mat && Mat->GetName().Contains(TEXT("Sky")) && !SkyDome.IsValid())
+				{
+					SkyDome = M;
+					M->SetMobility(EComponentMobility::Movable);
+					GetWorldTimerManager().SetTimer(SkyDriftTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+					{
+						if (UStaticMeshComponent* D = SkyDome.Get())
+						{
+							D->AddWorldRotation(FRotator(0.f, 0.25f * 0.05f, 0.f));
+						}
+					}), 0.05f, true);
+				}
 			}
 		}
 	}
