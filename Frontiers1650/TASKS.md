@@ -124,3 +124,4 @@ As of 2026-11-29 the C++ module **compiles** (UE 5.7.4, `Frontiers1650Editor` Wi
 | 100 | PCVR input via OpenXR-visible IMC assets; menu placed after the HMD pose; turn options; ambience actor; PolyOne hands | **Built and packaged on the PC; untested in the headset** | `Content/Python/make_input_assets.py`, `run_vrfix.py`, `setup_hands_poly1.py`, `Core/FrontiersVRCharacter.cpp`, `Interaction/FrontiersHandVisualComponent.*` |
 | 100 | VR menu laser clicks (custom board trace) + stick always walks after startup hold (0.3.35) | untested (PC compile + headset) |
 | 101 | Musket drill board at the range (live next-step highlight) + prop scale audit (0.3.36) | untested (PC compile + headset) |
+| 102 | Visible player torso with bandolier, shot bag, snapsack, hip frogs; body yaw slack (0.3.38) | untested (PC import + compile + headset) |

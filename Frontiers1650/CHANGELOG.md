@@ -1095,3 +1095,9 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - neb: "no clear instructions on how to load and fire the muskets". New AFrontiersDrillBoard (World/DrillBoard): a board at the range that watches the nearest musket (a held one first) at 4 Hz and lights the next step of its drill (powder, ball, ram N strokes, open pan + prime, light match / cock + close frizzen, fire), with a wet-powder warning. Content/Python/setup_drill_board.py places it beside the firing line with a dark-wood backing (M_DrillBoard).
 - neb: crates at the dock and benches out of scale. Content/Python/scale_audit.py compares every known prop's largest dimension with its real size and rescales outliers (outside 0.7x-1.4x), keeping it on the ground.
 - gen_buildings.py: `wind_outward` turns any face wound against its authored normal. Ran over all buildings: none were inverted (no FBX change).
+
+## 0.3.38 — visible body (2026-11-30, cloud, uncompiled)
+- neb: "a clear and visible body ... holsters and inventory slots on my chest". SourceArt/Body/Tools/gen_body.py builds SM_Body_Torso (1,698 tris, neb's atlas): buff coat, belt with brass buckle, bandolier over the left shoulder with six chargers on the left chest (BandolierZone), shot bag on the right hip (ShotBagZone), snapsack on the left back hip (SatchelZone), leather frogs at both hip holsters. No arms, no collision, no shadow.
+- AFrontiersVRCharacter::BodyMesh on BodyRoot. UpdateBody: the body follows head yaw only past 40 degrees of slack and eases back while walking; the waist sits 6 cm behind the eyes so the chest is under the chin.
+- gen_guns MB.grid: `tiles` / `vtiles` repeat a cell round and along big surfaces (the coat's hide at its real grain size).
+- Content/Python/import_body.py imports it to /Game/Art/Body. Preview: SourceArt/Body/Previews/body_preview.jpg.

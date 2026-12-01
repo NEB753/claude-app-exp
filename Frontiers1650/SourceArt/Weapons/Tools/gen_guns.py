@@ -86,7 +86,7 @@ class MB:
         u0, v0, u1, v1 = CELLS[cell]
         return (u0 + (u1 - u0) * s, 1.0 - (v0 + (v1 - v0) * t))
 
-    def grid(self, rows, cell, closed=True, along_u=False, cap0=None, cap1=None):
+    def grid(self, rows, cell, closed=True, along_u=False, cap0=None, cap1=None, tiles=1, vtiles=1):
         """rows: list of rings (lists of UE points, same count). Quads between rings; UV0 maps the ring perimeter and
         the length along the rows into the cell (grain along the rows unless along_u); one lightmap island."""
         n = len(rows[0])
@@ -124,6 +124,12 @@ class MB:
                 sc = per[i + 1][j + 1] / per[i + 1][-1]
                 sd = per[i + 1][j] / per[i + 1][-1]
                 ta, tc = lens[i] / total, lens[i + 1] / total
+                if tiles > 1:   # repeat the cell round the ring (big surfaces: keeps the texture at its real scale)
+                    k = math.floor(sa * tiles + 1e-6)
+                    sa, sb, sc, sd = (sa * tiles - k, sb * tiles - k, sc * tiles - k, sd * tiles - k)
+                if vtiles > 1:
+                    k = math.floor(ta * vtiles + 1e-6)
+                    ta, tc = ta * vtiles - k, tc * vtiles - k
                 if along_u:
                     uv = [self._cell_uv(cell, ta, sa), self._cell_uv(cell, ta, sb), self._cell_uv(cell, tc, sc), self._cell_uv(cell, tc, sd)]
                 else:
