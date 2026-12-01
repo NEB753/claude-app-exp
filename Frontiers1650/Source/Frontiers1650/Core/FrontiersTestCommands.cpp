@@ -173,10 +173,10 @@ namespace F1650Test
 			if (R->T == 0.f) R->Note(TEXT("step: ") + S.Name);
 			R->T += World->GetDeltaSeconds();
 			bool bDone = false;
+			if (!Pawn(World)) { R->Check(false, TEXT("no Frontiers player pawn")); R->Index = R->Steps.Num(); return; }
 			GCurrent = &R.Get();
-			if (Pawn(World)) bDone = S.Tick(R->T);
+			bDone = S.Tick(R->T);
 			GCurrent = nullptr;
-			else { R->Check(false, TEXT("no Frontiers player pawn")); R->Index = R->Steps.Num(); return; }
 			if (!bDone && R->T > S.Timeout)
 			{
 				R->Check(false, FString::Printf(TEXT("%s timed out after %.1f s"), *S.Name, S.Timeout));
