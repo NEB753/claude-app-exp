@@ -1106,3 +1106,12 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - neb: items should have sounds "when I drop it or move it around". SourceArt/Audio/gen_impacts.py synthesises 8 impact sounds in-project (modal synthesis: wood knocks, iron clanks, soft sack/leather thuds), no third-party audio.
 - UFrontiersImpactAudioSubsystem (World/): hooks the root body of every actor with a UGrabbableComponent, placed or spawned, and plays a knock / clank / thud at the hit point scaled by the hit's change in speed (silent under 60 cm/s, 0.12 s cooldown per body, lighter items pitched higher). Material from tags / class / label / mesh name.
 - Content/Python/import_impact_audio.py imports them (ADPCM, ATT_Impact 3D attenuation). /Game/Audio/Impact always cooked.
+
+## 0.3.40 — Roanoke axe, 1650s (2026-12-01, cloud, not imported)
+- neb's concept sheet (SourceArt/Props/Ref/RoanokeAxe_Sheet.png): "model this in the cloud and send previews ... in 2k in a studio setting".
+- SourceArt/Props/Tools/gen_axe.py (Blender 5.3 bpy) builds SM_Tool_RoanokeAxe: 55 cm, curved hickory haft with a swelled knob, forged iron head (poll, eye, cheeks tapering to a flared bit, honed edge), haft end and wedge 5 mm above the head.
+  - LOD0 1196 / LOD1 560 / LOD2 208 tris (sheet targets 1200 / 600 / 240). One material. UV0 atlas, UV1 lightmap (checked: no overlaps). Two UCX convex hulls (haft, head).
+  - Every part checked outward in the script: 0 faces flip under a normals recalc, positive volume, no open edges (FBX/axe_meta.json).
+  - 1024 maps baked in Cycles from a high-res bevelled copy with procedural oiled hickory and forged iron: T_RoanokeAxe_BC (sRGB), _N (OpenGL, flip green), _ORM (R AO, G rough, B metal).
+- render_axe.py renders 2K studio previews from the exported FBX + maps (Previews/RoanokeAxe_*.jpg); sheet_axe.py makes the contact sheet.
+- Content/Python/import_axe.py imports mesh + LODs + maps, makes M_RoanokeAxe and puts the axe on BP_Hatchet (Haft = axe at scale 1, HeadMesh hidden, HeadZone moved onto the bit). Not run yet: needs the PC editor.

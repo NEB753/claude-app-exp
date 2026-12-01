@@ -1,0 +1,80 @@
+{
+ "LOD0": {
+  "tris": 1196,
+  "parts": [
+   {
+    "faces": 836,
+    "volume_cm3": 294.2
+   },
+   {
+    "faces": 360,
+    "volume_cm3": 226.1
+   }
+  ],
+  "faces_flipped_when_recalculated": 0,
+  "lightmap_overlap_texels": 0
+ },
+ "LOD1": {
+  "tris": 560,
+  "parts": [
+   {
+    "faces": 436,
+    "volume_cm3": 284.8
+   },
+   {
+    "faces": 124,
+    "volume_cm3": 225.9
+   }
+  ],
+  "faces_flipped_when_recalculated": 0,
+  "lightmap_overlap_texels": 0
+ },
+ "LOD2": {
+  "tris": 208,
+  "parts": [
+   {
+    "faces": 164,
+    "volume_cm3": 252.0
+   },
+   {
+    "faces": 44,
+    "volume_cm3": 234.3
+   }
+  ],
+  "faces_flipped_when_recalculated": 0,
+  "lightmap_overlap_texels": 0
+ },
+ "collision": [
+  {
+   "name": "UCX_SM_Tool_RoanokeAxe_00",
+   "verts": 19,
+   "tris": 34
+  },
+  {
+   "name": "UCX_SM_Tool_RoanokeAxe_01",
+   "verts": 16,
+   "tris": 28
+  }
+ ],
+ "bake_source_tris": 29704,
+ "frame": "UE cm: haft along +Z, bit toward +Y, origin at the middle of the 55 cm; butt Z -27.5, top Z +27.5",
+ "head_centre_ue": [
+  0.0,
+  -0.1,
+  23.2
+ ],
+ "edge_centre_ue": [
+  0.0,
+  11.24,
+  21.2
+ ],
+ "grip_ue": [
+  0.0,
+  0.9,
+  -20.0
+ ],
+ "texel_density_px_per_cm": {
+  "head": 31.3,
+  "haft_along": 18.2
+ }
+}
