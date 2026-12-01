@@ -164,6 +164,11 @@ void AFrontiersPickup::ApplyMesh()
 	if (Mesh->GetStaticMesh() != PickupMesh)
 	{
 		Mesh->SetStaticMesh(PickupMesh);
+		// 0.3.36 (neb got shoved by props): props light enough to carry never push the player
+		if (MassKg > 0.f && MassKg < 20.f)
+		{
+			Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		}
 	}
 	const UBodySetup* Body = PickupMesh->GetBodySetup();
 	const bool bHasSimple = Body && Body->AggGeom.GetElementCount() > 0;

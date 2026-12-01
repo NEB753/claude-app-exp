@@ -534,7 +534,9 @@ void UFrontiersHandComponent::Release(bool bThrow)
 			UPrimitiveComponent* RootPrim = Cast<UPrimitiveComponent>(Actor->GetRootComponent());
 			if (RootPrim)
 			{
-				RootPrim->SetCollisionResponseToChannel(ECC_Pawn, PreviousPawnResponse);
+				// 0.3.36 (neb got shoved by props): anything light enough to carry never pushes the player
+				const float MassKg = RootPrim->IsSimulatingPhysics() || bRootWasSimulating ? RootPrim->GetMass() : 1.f;
+				RootPrim->SetCollisionResponseToChannel(ECC_Pawn, MassKg < 20.f ? ECR_Ignore : PreviousPawnResponse);
 			}
 
 			// Interactable gets told before deposit, because deposit may destroy the actor.
@@ -556,8 +558,15 @@ void UFrontiersHandComponent::Release(bool bThrow)
 				return;
 			}
 
-			if (RootPrim && bRootWasSimulating)
+			// 0.3.36 (neb: released items floated): every loose grabbable falls when let go, not only ones that were
+			// simulating before the grab
+			const bool bCanSimulate = RootPrim && RootPrim->GetBodySetup() && RootPrim->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+			if (RootPrim && (bRootWasSimulating || bCanSimulate))
 			{
+				if (RootPrim->GetCollisionEnabled() == ECollisionEnabled::QueryOnly)
+				{
+					RootPrim->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				}
 				RootPrim->SetSimulatePhysics(true);
 				if (bThrow)
 				{

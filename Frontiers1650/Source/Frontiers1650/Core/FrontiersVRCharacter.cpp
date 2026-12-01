@@ -83,6 +83,7 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 	Move->BrakingDecelerationWalking = 2500.f; // stop crisply: comfort
 	Move->GroundFriction = 10.f;
 	Move->MaxStepHeight = 35.f;
+	Move->JumpZVelocity = 330.f;   // ~55 cm hop (default 420 gave 90 cm)
 	Move->SetWalkableFloorAngle(46.f);
 	Move->MaxFlySpeed = 400.f;
 	Move->BrakingDecelerationFlying = 4000.f;
@@ -626,6 +627,14 @@ void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V)
 	if (IsMenuOpen() && MenuActor->GetMenu() && MenuActor->GetMenu()->GetPage() == EFrontiersMenuPage::Start)
 	{
 		HandleMenuCommand(FrontiersMenuCommands::Continue);   // A on the title board = Continue
+		return;
+	}
+	// 0.3.36 (neb): A jumps when the right hand is empty; with something in it, A does that item's action (cock,
+	// pan cover...).
+	if (!RightHand->GetHeldActor())
+	{
+		Jump();
+		UE_LOG(LogFrontiers, Log, TEXT("Jump (A)"));
 		return;
 	}
 	RightHand->PrimaryButtonPressed();

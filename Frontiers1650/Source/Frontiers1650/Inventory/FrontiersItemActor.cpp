@@ -1,4 +1,5 @@
 #include "Inventory/FrontiersItemActor.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Inventory/FrontiersItemRegistry.h"
 #include "Interaction/GrabbableComponent.h"
 #include "Survival/SurvivalComponent.h"
@@ -63,6 +64,21 @@ void AFrontiersItemActor::ApplyRegistryVisual()
 	if (UStaticMesh* M = Info->Mesh.LoadSynchronous())
 	{
 		Mesh->SetStaticMesh(M);
+		// 0.3.36 (neb: grey world-grid spheres when picking things up): items still on an Engine basic shape get a
+		// plain material in a colour that suits what they are, instead of the shape's default grid look.
+		if (M->GetPathName().StartsWith(TEXT("/Engine/BasicShapes")))
+		{
+			static UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+			if (Base)
+			{
+				UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Base, this);
+				FLinearColor C(0.30f, 0.20f, 0.12f);                                                   // wood
+				if (Info->Category == EFrontiersItemCategory::Ammunition) C = FLinearColor(0.035f, 0.035f, 0.04f);   // iron
+				else if (Info->Category == EFrontiersItemCategory::Food) C = FLinearColor(0.32f, 0.22f, 0.12f);
+				MID->SetVectorParameterValue(TEXT("Color"), C);
+				Mesh->SetMaterial(0, MID);
+			}
+		}
 	}
 	Mesh->SetWorldScale3D(Info->MeshScale);
 	Mesh->BodyInstance.SetMassOverride(FMath::Max(0.05f, Info->UnitWeightKg * Count), true);

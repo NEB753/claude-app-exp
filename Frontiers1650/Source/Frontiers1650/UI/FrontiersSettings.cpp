@@ -734,6 +734,32 @@ static FAutoConsoleCommandWithWorldAndArgs GF1650TestWalk(TEXT("f1650.Test.Walk"
 			if (*Left <= 0.f) World->GetTimerManager().ClearTimer(*H);
 		}), 0.001f, true);   // every frame, like a held stick
 	}));
+// f1650.Test.Jump   jump once and log the peak height above the start
+static FAutoConsoleCommandWithWorld GF1650TestJump(TEXT("f1650.Test.Jump"), TEXT("Jump and log the peak"),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+	{
+		ACharacter* C = World ? Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+		if (!C) return;
+		C->Jump();
+		const float Z0 = C->GetActorLocation().Z;
+		TSharedRef<float> Peak = MakeShared<float>(Z0);
+		TSharedRef<int32> N = MakeShared<int32>(0);
+		TSharedRef<FTimerHandle> H = MakeShared<FTimerHandle>();
+		TWeakObjectPtr<ACharacter> WC(C);
+		World->GetTimerManager().SetTimer(*H, FTimerDelegate::CreateLambda([WC, Peak, N, H, World, Z0]()
+		{
+			ACharacter* Ch = WC.Get();
+			if (!Ch) return;
+			*Peak = FMath::Max(*Peak, (float)Ch->GetActorLocation().Z);
+			if (++*N == 2) Ch->StopJumping();
+			if (*N >= 60)
+			{
+				World->GetTimerManager().ClearTimer(*H);
+				UE_LOG(LogTemp, Log, TEXT("f1650.Test.Jump: peak %.0f cm above the start, back at %.0f, mode %d"), *Peak - Z0,
+					Ch->GetActorLocation().Z - Z0, (int32)Ch->GetCharacterMovement()->MovementMode);
+			}
+		}), 0.02f, true);
+	}));
 #endif
 
 #undef LOCTEXT_NAMESPACE

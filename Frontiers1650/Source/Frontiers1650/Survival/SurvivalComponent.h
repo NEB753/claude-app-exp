@@ -48,7 +48,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning", meta = (ClampMin = "0"))
 	float NeedsRateScale = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning")
-	float StaminaSprintPerSecond = 9.f;
+	float StaminaSprintPerSecond = 3.6f;   // 0.3.36: ~28 s of running from full (was 9: ~11 s)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Survival|Tuning")
 	float StaminaRegenPerSecond = 6.f;
 	/** Regen is slower when hungry or thirsty (multiplier at 0 hunger/thirst). */
