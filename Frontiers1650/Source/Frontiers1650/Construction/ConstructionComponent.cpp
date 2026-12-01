@@ -1,4 +1,5 @@
 #include "Construction/ConstructionComponent.h"
+#include "Engine/OverlapResult.h"
 #include "Construction/BuildableStructure.h"
 #include "Construction/PalisadeSection.h"
 #include "Construction/BuildableMeshStructure.h"
