@@ -208,6 +208,17 @@ AFrontiersVRCharacter::AFrontiersVRCharacter()
 	BodyRoot->SetupAttachment(VROrigin);
 	BodyRoot->SetUsingAbsoluteRotation(true);
 
+	// neb 2026-11-30: "a clear and visible body". Art from SourceArt/Body (gen_body.py), imported by import_body.py.
+	BodyMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BodyMesh"));
+	BodyMesh->SetupAttachment(BodyRoot);
+	BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BodyMesh->SetCastShadow(false);		// a floating torso's shadow without legs reads wrong
+	BodyMesh->SetGenerateOverlapEvents(false);
+	{
+		static ConstructorHelpers::FObjectFinder<UStaticMesh> TorsoMesh(TEXT("/Game/Art/Body/SM_Body_Torso.SM_Body_Torso"));
+		if (TorsoMesh.Succeeded()) BodyMesh->SetStaticMesh(TorsoMesh.Object);
+	}
+
 	HolsterHipLeft = CreateDefaultSubobject<UHolsterComponent>(TEXT("HolsterHipLeft"));
 	HolsterHipLeft->SetupAttachment(BodyRoot);
 	HolsterHipLeft->SetRelativeLocation(FVector(5.f, -22.f, 0.f));
@@ -257,7 +268,7 @@ void AFrontiersVRCharacter::BeginPlay()
 	SatchelZone->Inventory = Inventory;
 	BandolierZone->Inventory = Inventory;
 	ShotBagZone->Inventory = Inventory;
-	Construction->AimSource = RightController;
+	Construction->AimSource = RightAim;	// the pointing pose: the grip pose aims up at the sky (no ghost)
 
 	// No gravity while the game mode's startup hold waits for the terrain collision (a pawn that moves in the first,
 	// long frames after a cold load falls under the island before the ground exists).
@@ -637,6 +648,13 @@ void AFrontiersVRCharacter::PrimaryRight(const FInputActionValue& V)
 		HandleMenuCommand(FrontiersMenuCommands::Continue);   // A on the title board = Continue
 		return;
 	}
+	// In build mode an empty right hand's A picks the next structure (palisade, woodpile, drying rack, workbench...).
+	if (!RightHand->GetHeldActor() && Construction->IsBuildMode())
+	{
+		Construction->CycleSelection();
+		RightHand->PlayHaptic(0.3f, 0.04f);
+		return;
+	}
 	// 0.3.36 (neb): A jumps when the right hand is empty; with something in it, A does that item's action (cock,
 	// pan cover...).
 	if (!RightHand->GetHeldActor())
@@ -676,7 +694,7 @@ void AFrontiersVRCharacter::SprintCompleted(const FInputActionValue& V)
 
 void AFrontiersVRCharacter::ToggleBuildMode(const FInputActionValue& V)
 {
-	Construction->AimSource = bLeftHanded ? LeftController : RightController;
+	Construction->AimSource = bLeftHanded ? LeftAim : RightAim;
 	Construction->SetBuildMode(!Construction->IsBuildMode());
 }
 
@@ -795,10 +813,25 @@ void AFrontiersVRCharacter::UpdateClimbing()
 
 void AFrontiersVRCharacter::UpdateBody()
 {
-	// Waist ~60 cm below the eyes, rotated with head yaw only.
+	// Waist ~60 cm below the eyes. The body follows head yaw only past BodyYawSlack (so looking over a shoulder doesn't
+	// swing the chest), and eases back toward the head while walking or after a snap turn.
 	const FVector Head = Camera->GetComponentLocation();
-	BodyRoot->SetWorldLocation(Head - FVector(0.f, 0.f, 60.f));
-	BodyRoot->SetWorldRotation(FRotator(0.f, Camera->GetComponentRotation().Yaw, 0.f));
+	const float HeadYaw = Camera->GetComponentRotation().Yaw;
+	if (!bBodyYawSet) { BodyYaw = HeadYaw; bBodyYawSet = true; }
+	float Delta = FMath::FindDeltaAngleDegrees(BodyYaw, HeadYaw);
+	if (FMath::Abs(Delta) > BodyYawSlack)
+	{
+		BodyYaw += Delta - FMath::Sign(Delta) * BodyYawSlack;
+		Delta = FMath::Sign(Delta) * BodyYawSlack;
+	}
+	if (GetVelocity().Size2D() > 20.f)
+	{
+		BodyYaw += Delta * FMath::Min(1.f, GetWorld()->GetDeltaSeconds() * 4.f);
+	}
+	// Push the waist back a little so the chest sits under the chin, not under the eyes.
+	const FRotator BodyRot(0.f, BodyYaw, 0.f);
+	BodyRoot->SetWorldLocation(Head - FVector(0.f, 0.f, 60.f) - BodyRot.Vector() * 6.f);
+	BodyRoot->SetWorldRotation(BodyRot);
 }
 
 void AFrontiersVRCharacter::UpdateTeleportAim()

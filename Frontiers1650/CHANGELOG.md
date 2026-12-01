@@ -1095,3 +1095,22 @@ neb played the packaged build over Quest Link. They couldn't move, the menu sat 
 - neb: "no clear instructions on how to load and fire the muskets". New AFrontiersDrillBoard (World/DrillBoard): a board at the range that watches the nearest musket (a held one first) at 4 Hz and lights the next step of its drill (powder, ball, ram N strokes, open pan + prime, light match / cock + close frizzen, fire), with a wet-powder warning. Content/Python/setup_drill_board.py places it beside the firing line with a dark-wood backing (M_DrillBoard).
 - neb: crates at the dock and benches out of scale. Content/Python/scale_audit.py compares every known prop's largest dimension with its real size and rescales outliers (outside 0.7x-1.4x), keeping it on the ground.
 - gen_buildings.py: `wind_outward` turns any face wound against its authored normal. Ran over all buildings: none were inverted (no FBX change).
+
+## 0.3.38 — visible body (2026-11-30, cloud, uncompiled)
+- neb: "a clear and visible body ... holsters and inventory slots on my chest". SourceArt/Body/Tools/gen_body.py builds SM_Body_Torso (1,698 tris, neb's atlas): buff coat, belt with brass buckle, bandolier over the left shoulder with six chargers on the left chest (BandolierZone), shot bag on the right hip (ShotBagZone), snapsack on the left back hip (SatchelZone), leather frogs at both hip holsters. No arms, no collision, no shadow.
+- AFrontiersVRCharacter::BodyMesh on BodyRoot. UpdateBody: the body follows head yaw only past 40 degrees of slack and eases back while walking; the waist sits 6 cm behind the eyes so the chest is under the chin.
+- gen_guns MB.grid: `tiles` / `vtiles` repeat a cell round and along big surfaces (the coat's hide at its real grain size).
+- Content/Python/import_body.py imports it to /Game/Art/Body. Preview: SourceArt/Body/Previews/body_preview.jpg.
+
+## 0.3.39 — handling sounds (2026-11-30, cloud, uncompiled)
+- neb: items should have sounds "when I drop it or move it around". SourceArt/Audio/gen_impacts.py synthesises 8 impact sounds in-project (modal synthesis: wood knocks, iron clanks, soft sack/leather thuds), no third-party audio.
+- UFrontiersImpactAudioSubsystem (World/): hooks the root body of every actor with a UGrabbableComponent, placed or spawned, and plays a knock / clank / thud at the hit point scaled by the hit's change in speed (silent under 60 cm/s, 0.12 s cooldown per body, lighter items pitched higher). Material from tags / class / label / mesh name.
+- Content/Python/import_impact_audio.py imports them (ADPCM, ATT_Impact 3D attenuation). /Game/Audio/Impact always cooked.
+
+## 0.3.40 — build mode shows ghosts, more buildables (2026-11-30, cloud, uncompiled)
+- neb: "I pressed B ... it popped open a build menu, but nothing showed up", and wants "ghost opacities" like Green Hell / The Forest.
+- The build aim now comes from the right controller's aim pose (it used the grip, which points down at the floor).
+- Previews draw every mesh with M_BuildGhost (translucent, fresnel rim): green when the spot is clear, red when blocked. A placed blueprint waiting for logs stays ghosted until it is built. Content/Python/setup_build_ghost.py makes the material.
+- The palisade preview shows all its logs (it showed only the footprint box). Built logs use the bark prop material.
+- Placement only fails on a pawn or a real obstacle (50 cm to 40 m across). Ground tiles, grass and the sky dome no longer block it.
+- New buildables from neb's props: woodpile (4 logs), drying rack (3), workbench (4), sawhorse (2). In build mode with an empty right hand, A cycles the structure.

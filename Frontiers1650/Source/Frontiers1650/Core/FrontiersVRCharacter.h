@@ -87,6 +87,14 @@ public:
 	/** Follows head yaw at waist height; holsters hang off it. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
 	TObjectPtr<USceneComponent> BodyRoot;
+
+	/** The visible torso (buff coat, belt, bandolier, shot bag, snapsack), SM_Body_Torso on BodyRoot. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
+	TObjectPtr<UStaticMeshComponent> BodyMesh;
+
+	/** The body turns with the head only past this many degrees (look over a shoulder without the chest following). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Body")
+	float BodyYawSlack = 40.f;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
 	TObjectPtr<UHolsterComponent> HolsterHipLeft;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
@@ -307,4 +315,7 @@ private:
 	EFrontiersMenuPage MenuReturnPage = EFrontiersMenuPage::Pause;
 	bool bMenuPaused = false;
 	bool bRespawning = false;
+private:
+	float BodyYaw = 0.f;
+	bool bBodyYawSet = false;
 };
