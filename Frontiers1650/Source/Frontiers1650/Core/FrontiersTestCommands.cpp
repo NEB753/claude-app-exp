@@ -60,6 +60,7 @@ namespace F1650Test
 		TFunction<void()> OnDone;
 		/** One-shot actions within the current step (presses, screenshots), whatever the frame rate. */
 		TSet<FString> OnceKeys;
+		uint64 LastFrame = 0;
 
 		void Check(bool bOk, const FString& What)
 		{
@@ -118,9 +119,19 @@ namespace F1650Test
 	}
 
 	/** One press and release (A, B, trigger). */
+	/** One press and release (A, B, trigger), held for a tenth of a second like a real press. (A single-frame
+	 *  InjectInputForAction never reached the bound handlers in the first run: B and the trigger did nothing.) */
 	void Tap(UWorld* W, UInputAction* A)
 	{
-		if (UEnhancedInputLocalPlayerSubsystem* S = Input(W)) { if (A) S->InjectInputForAction(A, Pressed(A), {}, {}); }
+		if (!W || !A) return;
+		Hold(W, A, true);
+		TWeakObjectPtr<UWorld> WW(W);
+		TWeakObjectPtr<UInputAction> WA(A);
+		FTimerHandle H;
+		W->GetTimerManager().SetTimer(H, FTimerDelegate::CreateLambda([WW, WA]()
+		{
+			if (WW.IsValid() && WA.IsValid()) Hold(WW.Get(), WA.Get(), false);
+		}), 0.12f, false);
 	}
 
 	/** Put a hand (palm frame) at HandWorld by placing its motion controller, as tracking would. */
@@ -169,13 +180,17 @@ namespace F1650Test
 				if (R->OnDone) R->OnDone();
 				return;
 			}
+			// A looping timer shorter than the frame fires several times per frame (catch-up): run steps once a frame,
+			// so step times are real seconds and the game gets a frame to process each press (first run: the drill's
+			// checks ran before its grabs had been processed).
+			if (R->LastFrame == GFrameCounter) return;
+			R->LastFrame = GFrameCounter;
+			if (!Pawn(World)) { R->Check(false, TEXT("no Frontiers player pawn")); R->Index = R->Steps.Num(); return; }
 			FStep& S = R->Steps[R->Index];
 			if (R->T == 0.f) R->Note(TEXT("step: ") + S.Name);
 			R->T += World->GetDeltaSeconds();
-			bool bDone = false;
-			if (!Pawn(World)) { R->Check(false, TEXT("no Frontiers player pawn")); R->Index = R->Steps.Num(); return; }
 			GCurrent = &R.Get();
-			bDone = S.Tick(R->T);
+			bool bDone = S.Tick(R->T);
 			GCurrent = nullptr;
 			if (!bDone && R->T > S.Timeout)
 			{
